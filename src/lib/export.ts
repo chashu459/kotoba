@@ -15,7 +15,7 @@ export interface ExportedWord {
   romaji: string;
   meaning: string;
   partOfSpeech: string;
-  kind?: 'slang' | 'expression';
+  kind?: 'slang' | 'expression' | 'name';
   familiarity: Familiarity;
   encounters: number;
   firstSeen?: string;

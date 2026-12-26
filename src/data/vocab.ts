@@ -254,6 +254,10 @@ const vocabList: VocabEntry[] = [
 
   // Travel / slice of life
   V('kyouto', '京都', 'きょうと', 'Kyōto', 'Kyoto', 'noun (place)', '京 (capital) + 都 (capital). The old capital, twice over.'),
+  V('aoi', '葵', 'あおい', 'Aoi', 'Aoi (name); also hollyhock', 'proper noun', 'A name here — the convenience-store clerk. As a common noun 葵 is the hollyhock flower. Name readings are not always guessable from the kanji, so it carries furigana until familiar.'),
+  V('nihon', '日本', 'にほん', 'Nihon', 'Japan', 'proper noun (place)', '日 (sun) + 本 (origin) — land of the rising sun. Also read にっぽん (Nippon), more formal/emphatic.'),
+  V('toukyou', '東京', 'とうきょう', 'Tōkyō', 'Tokyo', 'proper noun (place)', '東 (east) + 京 (capital) — the eastern capital, as opposed to 京都 in the west.'),
+  V('kissatsuki', '喫茶つき', 'きっさつき', 'kissa Tsuki', 'Café Tsuki (shop name)', 'proper noun', '喫茶 = café/teahouse (as in 喫茶店); つき is the shop\'s name, written in kana.'),
   V('roji', '路地', 'ろじ', 'roji', 'alley; narrow lane', 'noun', '路地の奥 = deep in / at the back of an alley.'),
   V('kaori', '香り', 'かおり', 'kaori', 'fragrance; scent', 'noun', 'いい香り = a lovely smell. 匂い is neutral; 香り is pleasant.'),
   V('kanban', '看板', 'かんばん', 'kanban', 'sign; signboard', 'noun', '小さな看板 = a small sign. Yes, same word as the kanban method.'),
@@ -331,6 +335,7 @@ const KIND_TAGS: Record<string, VocabEntry['kind']> = {
   sugoku: 'slang', // すごく — casual intensifier
   konbini: 'slang', // コンビニ — spoken abbreviation
   reji: 'slang', // レジ — spoken abbreviation
+  aoi: 'name', nihon: 'name', toukyou: 'name', kissatsuki: 'name',
 };
 
 export const VOCAB: Record<string, VocabEntry> = Object.fromEntries(

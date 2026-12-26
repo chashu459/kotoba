@@ -37,7 +37,7 @@ interesting articles):
 | なぜ、人は忘れるのか | Article (psychology) | Why forgetting is a feature; retrieval practice, applied to vocabulary |
 | 路地の奥の喫茶店 | Travel / slice of life | A Kyoto alley café and unplanned time |
 
-83 sentences, 224 vocabulary entries, vocabulary deliberately recurring across
+83 sentences, 228 vocabulary entries, vocabulary deliberately recurring across
 pieces （見る, 一緒, 話, 予定, 静か, 少しずつ…) so words are met again in new
 contexts.
 

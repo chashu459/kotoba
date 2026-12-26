@@ -75,7 +75,7 @@ export interface VocabEntry {
    * whose meaning isn't just the sum of its parts. Shown as a tag in the
    * word sheet and included in the wordlist export.
    */
-  kind?: 'slang' | 'expression';
+  kind?: 'slang' | 'expression' | 'name';
   /** Short, learner-friendly note on how the word is actually used. */
   usage: string;
   examples?: VocabExample[];

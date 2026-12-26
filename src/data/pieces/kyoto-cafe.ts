@@ -20,7 +20,7 @@ export const travel: Piece = {
       [g('〜ていると', 'While doing ~, (something happens): a scene-setting pattern.'),
        g('香りがする', 'Smells are "done" in Japanese: 香りがする = there is a scent.')]),
     s('rc-2',
-      [w('chiisai', '小さな', 'ちいさな', 'chiisa na', [['小', 'ちい'], ['さな']]), w('kanban', '看板', 'かんばん', 'kanban', [['看板', 'かんばん']]), p('には、「喫茶つき」とだけ'), w('kaku', '書いてあった', 'かいてあった', 'kaite atta', [['書', 'か'], ['いてあった']]), p('。')],
+      [w('chiisai', '小さな', 'ちいさな', 'chiisa na', [['小', 'ちい'], ['さな']]), w('kanban', '看板', 'かんばん', 'kanban', [['看板', 'かんばん']]), p('には、「'), w('kissatsuki', '喫茶つき', 'きっさつき', 'kissa Tsuki', [['喫茶', 'きっさ'], ['つき']]), p('」とだけ'), w('kaku', '書いてあった', 'かいてあった', 'kaite atta', [['書', 'か'], ['いてあった']]), p('。')],
       'Chiisa na kanban ni wa, "kissa Tsuki" to dake kaite atta.',
       'On the small sign, it said only: "Café Tsuki."',
       [c('小さな看板には、', 'chiisa na kanban ni wa,', 'On the small sign,'), c('「喫茶つき」とだけ書いてあった。', '"kissa Tsuki" to dake kaite atta.', 'was written only "Café Tsuki."')],
