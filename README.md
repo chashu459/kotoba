@@ -66,7 +66,16 @@ contexts.
   予約し+た → 予約する, 笑って+いた → 笑う), grammar notes anchored on
   that word, meaning *in this sentence*, general usage note, example
   sentence, and where you've met it before. Mark
-  familiarity — Encountered / Recognized / Familiar / Mastered — which is
+  familiarity in the sheet's sticky footer, captioned "How well do you
+  know this word?" (the caption becomes the picked level, e.g. "Familiar
+  — got it — instant, no interruption") — four mochi stickers
+  (sweating Encountered — new word, just met it / thinking
+  Recognized — figuring it out / whistling Familiar — got it /
+  sunglasses Mastered, in `public/stickers/`; a ? box as the fifth in
+  the same row opens the guide mapping them to
+  the level names; custom SVG faces are the fallback if a sticker file
+  is missing), always visible
+  while the sheet scrolls — which is
   reading recognition, not flashcard state. Underlines fade as familiarity
   grows. Judge by the weaker of meaning and reading: context-only
   understanding is Encountered; meaning yes but pronunciation shaky is

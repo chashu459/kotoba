@@ -238,37 +238,61 @@ export interface Piece {
  */
 export type Familiarity = 'encountered' | 'recognized' | 'familiar' | 'mastered';
 
+/** Custom SVG face for each level (see FamiliarityIcon in App.tsx) —
+ * drawn in-app rather than emoji so the artwork matches the palette and
+ * renders identically on every platform. */
+export type FamiliarityIconKey = 'strained' | 'thinking' | 'whistling' | 'cool';
+
 export const FAMILIARITY_LEVELS: {
   id: Familiarity;
   label: string;
+  icon: FamiliarityIconKey;
+  /** Mochi sticker artwork under public/stickers/ (binary asset, uploaded
+   * separately from source pushes). If the file is missing the UI falls
+   * back to the custom SVG face for `icon`. */
+  sticker: string;
   hint: string;
+  /** One-line feedback shown in the word-sheet footer after picking. */
+  shortHint: string;
   definition: string;
 }[] = [
   {
     id: 'encountered',
+    sticker: 'stickers/familiarity-encountered.png',
     label: 'Encountered',
-    hint: 'Context only — still guessing',
+    icon: 'strained',
+    hint: 'New word — just met it',
+    shortHint: 'new word — just met it',
     definition:
       'Seen it, but the meaning only comes from context or guessing — or you don’t really know it yet.',
   },
   {
     id: 'recognized',
+    sticker: 'stickers/familiarity-recognized.png',
     label: 'Recognized',
-    hint: 'Meaning yes, reading shaky',
+    icon: 'thinking',
+    hint: 'Figuring it out — give me a sec',
+    shortHint: 'figuring it out — give me a sec',
     definition:
       'You know what it means when you see it, but the reading/pronunciation or recall is shaky.',
   },
   {
     id: 'familiar',
+    sticker: 'stickers/familiarity-familiar.png',
     label: 'Familiar',
-    hint: 'Meaning + reading come quickly',
+    icon: 'whistling',
+    hint: 'Got it — instant, no interruption',
+    shortHint: 'got it — instant, no interruption',
     definition:
       'Meaning and reading both come quickly, without needing the sentence to figure it out. Recognizing a compound as a whole word counts — this is per word, not per kanji. Furigana fades for Familiar words (toggle in reading controls).',
   },
   {
     id: 'mastered',
+    sticker: 'stickers/familiarity-mastered.png',
     label: 'Mastered',
-    hint: 'Read & use it without thinking',
+    icon: 'cool',
+    hint: 'Can use it myself',
+    shortHint: 'can use it myself',
     definition:
       'You could read it aloud and use it yourself without thinking. Furigana fades for Mastered words too.',
   },

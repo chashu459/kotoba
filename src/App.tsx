@@ -4,6 +4,7 @@ import type {
   Character,
   Chunk,
   Familiarity,
+  FamiliarityIconKey,
   GrammarLevel,
   GrammarNote,
   LearnerState,
@@ -1403,6 +1404,7 @@ function SheetShell({
   onClose,
   header,
   headerActions,
+  footer,
   children,
 }: {
   title: string;
@@ -1411,6 +1413,8 @@ function SheetShell({
   header?: React.ReactNode;
   /** Optional icon buttons shown in line with the close button. */
   headerActions?: React.ReactNode;
+  /** Optional sticky footer pinned to the bottom of the sheet. */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const closeButton = (
@@ -1446,6 +1450,7 @@ function SheetShell({
           </>
         )}
         <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-sticky-footer">{footer}</div>}
       </div>
     </div>
   );
@@ -1472,7 +1477,110 @@ function ChunkList({ chunks, showRomaji }: { chunks: Chunk[]; showRomaji: boolea
   );
 }
 
+/** Custom SVG faces for the familiarity levels — the strained / thinking /
+ * whistling / cool idea drawn in the app palette (warm-soft face, ink line,
+ * accent/warm details) so they render identically everywhere instead of
+ * depending on the platform emoji font. */
+function FamiliarityIcon({ icon, size = 34 }: { icon: FamiliarityIconKey; size?: number }) {
+  return (
+    <svg
+      className="familiarity-icon"
+      viewBox="0 0 32 32"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle className="fam-face" cx="16" cy="16" r="11.5" />
+      {icon === 'strained' && (
+        <>
+          {/* angled brows, tight >< eyes, wavy mouth, sweat drop */}
+          <path className="fam-line" d="M8.5 10.5 13 12.2" />
+          <path className="fam-line" d="M23.5 10.5 19 12.2" />
+          <path className="fam-line" d="M9 14.8 12.6 16.3 9 17.8" />
+          <path className="fam-line" d="M23 14.8 19.4 16.3 23 17.8" />
+          <path className="fam-line" d="M11 23q2.5-2.2 5 0t5 0" />
+          <path
+            className="fam-fill-accent"
+            d="M26.8 2.2c0 0 2.6 3.6 2.6 5.7a2.6 2.6 0 1 1-5.2 0c0-2.1 2.6-5.7 2.6-5.7Z"
+          />
+        </>
+      )}
+      {icon === 'thinking' && (
+        <>
+          {/* one raised brow, eyes glancing up, hand at the chin */}
+          <path className="fam-line" d="M8.5 10.2q2.6-1.7 5.2-.6" />
+          <path className="fam-line" d="M18.6 11.2q2.4-.9 4.8.1" />
+          <circle className="fam-fill-ink" cx="12.2" cy="13.6" r="1.45" />
+          <circle className="fam-fill-ink" cx="21.2" cy="13.6" r="1.45" />
+          <path className="fam-line" d="M12.4 21.8q2.4 1 4.8 0" />
+          <circle className="fam-fist" cx="24.2" cy="25.2" r="3.3" />
+          <path className="fam-line" d="M22.2 23.6q2 1.4 4.2.4" />
+        </>
+      )}
+      {icon === 'whistling' && (
+        <>
+          {/* closed content eyes, o mouth, music note, warm cheeks */}
+          <path className="fam-line" d="M8.4 14.2q3.1-3.1 6.2 0" />
+          <path className="fam-line" d="M17.4 14.2q3.1-3.1 6.2 0" />
+          <ellipse className="fam-cheek" cx="9.2" cy="19.2" rx="2.1" ry="1.3" />
+          <ellipse className="fam-cheek" cx="22.8" cy="19.2" rx="2.1" ry="1.3" />
+          <circle className="fam-line" cx="16" cy="21.6" r="2.15" />
+          <path className="fam-line fam-note" d="M28.4 1.8v8.2" />
+          <path className="fam-line fam-note" d="M28.4 1.8q3.2 1 3 4.4" />
+          <ellipse
+            className="fam-fill-accent"
+            cx="26.2"
+            cy="10.8"
+            rx="2.25"
+            ry="1.6"
+            transform="rotate(-18 26.2 10.8)"
+          />
+        </>
+      )}
+      {icon === 'cool' && (
+        <>
+          {/* sunglasses with shine, confident smirk */}
+          <path className="fam-line" d="M4.6 12.4h3.2M27.4 12.4h-3.2" />
+          <rect className="fam-fill-ink" x="7" y="10.8" width="8.2" height="6.2" rx="2.6" />
+          <rect className="fam-fill-ink" x="16.8" y="10.8" width="8.2" height="6.2" rx="2.6" />
+          <path className="fam-line" d="M15.2 13q.8-.9 1.6 0" />
+          <path className="fam-shine" d="M9.2 15.8l2.6-3.8M19 15.8l2.6-3.8" />
+          <path className="fam-line" d="M11.8 21.8q5 3 8.8-.8" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 /** Icon-only speaker button, sized and shaped like the sheet close button. */
+
+/** Mochi sticker for a familiarity level, with the custom SVG face as
+ * fallback while the binary sticker files are not yet uploaded to the
+ * repo (they cannot ride along with source pushes). */
+function FamiliaritySticker({
+  level,
+  size = 40,
+}: {
+  level: (typeof FAMILIARITY_LEVELS)[number];
+  size?: number;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <FamiliarityIcon icon={level.icon} size={size} />;
+  return (
+    <img
+      className="familiarity-sticker"
+      src={`${import.meta.env.BASE_URL}${level.sticker}`}
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 function ListenIconButton({
   label,
   disabled,
@@ -1677,6 +1785,12 @@ function WordSheet({
   const { voices } = useJapaneseVoices();
   const voiceReady = voices.length > 0;
   const [playing, setPlaying] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  // Level explicitly picked in this sheet session. Opening a word
+  // auto-records it as Encountered, so the caption keeps asking the
+  // question until the user actually picks (or the word already has a
+  // higher level from before).
+  const [pickedLevel, setPickedLevel] = useState<Familiarity | null>(null);
   if (!entry) return null;
   const progress = state.words[entry.id];
   const dictionaryForm = entry.dictionaryForm ?? entry.word;
@@ -1719,27 +1833,70 @@ function WordSheet({
           </div>
         </div>
       }
-    >
-      <div className="sheet-section familiarity-section">
-        <h3>How well do you recognize it while reading?</h3>
-        <div className="familiarity-grid" role="group" aria-label="Word familiarity">
-          {FAMILIARITY_LEVELS.map(({ id, label, hint }) => (
-            <button
-              key={id}
-              type="button"
-              className={`familiarity-option${progress?.level === id ? ' active' : ''}`}
-              aria-pressed={progress?.level === id}
-              onClick={() => onSetFamiliarity(entry.id, id)}
+      footer={
+        <div className="familiarity-footer">
+          {guideOpen && (
+            <div className="familiarity-footer-guide">
+              <FamiliarityGuideContent />
+            </div>
+          )}
+          <div className="familiarity-caption-row">
+            <p className="familiarity-caption" aria-live="polite">
+              {(() => {
+                const shownId =
+                  pickedLevel ??
+                  (progress?.level && progress.level !== 'encountered'
+                    ? progress.level
+                    : null);
+                const selected = FAMILIARITY_LEVELS.find(
+                  (level) => level.id === shownId,
+                );
+                return selected
+                  ? `${selected.label} — ${selected.shortHint}`
+                  : 'How well do you know this word?';
+              })()}
+            </p>
+          </div>
+          <div className="familiarity-footer-row">
+            <div
+              className="familiarity-grid"
+              role="group"
+              aria-label="How well do you know this word?"
             >
-              <span className="familiarity-label">{label}</span>
-              <span className="familiarity-hint">{hint}</span>
-            </button>
-          ))}
+              {FAMILIARITY_LEVELS.map((level) => {
+                const { id, label, hint } = level;
+                return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`familiarity-option${progress?.level === id ? ' active' : ''}`}
+                  aria-pressed={progress?.level === id}
+                  aria-label={`${label} — ${hint}`}
+                  title={`${label} — ${hint}`}
+                  onClick={() => {
+                    setPickedLevel(id);
+                    onSetFamiliarity(entry.id, id);
+                  }}
+                >
+                  <FamiliaritySticker level={level} size={40} />
+                </button>
+                );
+              })}
+              <button
+                type="button"
+                className="familiarity-guide-toggle"
+                aria-expanded={guideOpen}
+                aria-label="Which level should I pick?"
+                title="Which level should I pick?"
+                onClick={() => setGuideOpen((open) => !open)}
+              >
+                ?
+              </button>
+            </div>
+          </div>
         </div>
-        <FamiliarityGuide />
-      </div>
-
-
+      }
+    >
       <p className="word-meta">
         <span className="meta-chip">{entry.partOfSpeech}</span>
         {entry.kind && <span className="meta-chip kind-chip">{entry.kind}</span>}
@@ -2489,22 +2646,36 @@ function VoiceSheet({
 /** Plain-language guide to the familiarity levels, shared by the word
  * sheet and Words & progress. The rule of thumb: judge by the weaker of
  * meaning and reading; context-only understanding is Encountered. */
-function FamiliarityGuide() {
+function FamiliarityGuideContent() {
   return (
-    <details className="familiarity-guide">
-      <summary>Which level should I pick?</summary>
+    <>
       <p className="familiarity-guide-rule">
         Judge by the weaker of meaning and reading. Context-only understanding = Encountered;
         meaning yes but pronunciation shaky = Recognized.
       </p>
       <dl>
-        {FAMILIARITY_LEVELS.map(({ id, label, definition }) => (
+        {FAMILIARITY_LEVELS.map((level) => {
+          const { id, label, hint, definition } = level;
+          return (
           <div key={id} className="familiarity-guide-row">
-            <dt>{label}</dt>
+            <dt>
+              <FamiliaritySticker level={level} size={28} />{' '}
+              {label} <span className="familiarity-guide-hint">— {hint}</span>
+            </dt>
             <dd>{definition}</dd>
           </div>
-        ))}
+          );
+        })}
       </dl>
+    </>
+  );
+}
+
+function FamiliarityGuide() {
+  return (
+    <details className="familiarity-guide">
+      <summary>Which level should I pick?</summary>
+      <FamiliarityGuideContent />
     </details>
   );
 }

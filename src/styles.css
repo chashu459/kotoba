@@ -1137,14 +1137,77 @@ button:disabled {
   margin-top: 20px;
 }
 
-/* Familiarity is the primary action in the word sheet: first, compact. */
-.familiarity-section {
-  margin-top: 4px;
+/* Sticky sheet footer (word-sheet familiarity): pinned to the bottom of
+   the scrollport while content scrolls under it; in flow after the
+   content, so at scroll end nothing is hidden behind it. Negative
+   margins cancel the sheet padding like the sticky header. */
+.sheet-sticky-footer {
+  position: sticky;
+  bottom: calc(-24px - env(safe-area-inset-bottom));
+  z-index: 3;
+  margin: 20px -20px calc(-24px - env(safe-area-inset-bottom));
+  padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+  background: var(--paper-raised);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 14px rgba(38, 34, 28, 0.06);
 }
 
-.familiarity-section .familiarity-option {
-  min-height: 52px;
-  padding: 8px 12px;
+.familiarity-caption-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.familiarity-caption {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.familiarity-footer-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.familiarity-footer .familiarity-grid {
+  flex: 1 1 auto;
+  min-width: 0;
+  grid-template-columns: repeat(4, 1fr) 44px;
+}
+
+.familiarity-guide-toggle {
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink-faint);
+  font-size: 0.95rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.familiarity-footer-guide {
+  max-height: 38dvh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.familiarity-guide-hint {
+  font-weight: 400;
+  color: var(--ink-soft);
 }
 
 .sheet-section h3 {
@@ -1188,34 +1251,94 @@ button:disabled {
 
 .familiarity-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
 }
 
 .familiarity-option {
-  min-height: 56px;
-  text-align: left;
+  min-height: 48px;
+  min-width: 0;
+  text-align: center;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 10px 14px;
+  border-radius: 12px;
+  padding: 6px 2px;
   background: var(--paper);
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  justify-content: center;
 }
 
 .familiarity-option.active {
   border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.familiarity-label {
-  font-weight: 700;
+/* Custom SVG familiarity faces (see FamiliarityIcon in App.tsx). */
+.familiarity-sticker {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
 }
 
-.familiarity-hint {
-  font-size: 0.82rem;
-  color: var(--ink-soft);
+.familiarity-guide-row dt .familiarity-sticker {
+  display: inline-block;
+  vertical-align: -8px;
+}
+
+.familiarity-icon {
+  display: block;
+  flex: none;
+}
+
+.familiarity-guide-row dt .familiarity-icon {
+  display: inline-block;
+  vertical-align: -5px;
+}
+
+.fam-face {
+  fill: var(--warm-soft);
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+.fam-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fam-note {
+  stroke: var(--warm);
+}
+
+.fam-fill-ink {
+  fill: var(--ink);
+}
+
+.fam-fill-accent {
+  fill: var(--accent);
+}
+
+.fam-fist {
+  fill: var(--warm-soft);
+  stroke: var(--warm);
+  stroke-width: 1.9;
+}
+
+.fam-cheek {
+  fill: var(--warm);
+  opacity: 0.45;
+}
+
+.fam-shine {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 .encounter-list {
