@@ -259,7 +259,16 @@ the phrase overlaps — its head morpheme (はず for あるはずだ, 前 for
 試験の前に) — so tapping that word shows the note in
 the word sheet ("Grammar here"), from where it can open the sentence
 sheet scrolled to the note with the anchor highlighted in context. The
-reader itself stays marker-free. A grammar note must add usage, nuance,
+reader itself stays marker-free. Every grammar note is **specific
+first, general second**: `g(pattern, instance, explanation, anchor)`
+where `instance` is a short, plain line for *this* sentence — no
+grammar jargon (no "subject", "clause", "stem"), just how it works in
+plain words (香りがした: smells are "done" in Japanese — the bubble
+gloss and the first line in sheets) and `explanation` is the general pattern rule
+(sensory things "happen" with する: 香りがする, 音がする, 味がする),
+shared across instances so the same pattern name connects them in the
+tracker. Neither half alone: instance-only doesn't transfer,
+general-only doesn't land. A grammar note must add usage, nuance,
 or contrast beyond naming the form — the word sheet's conjugation
 breakdown already identifies forms (past, potential negative, passive…),
 so a note that only restates that is omitted; notes on verb forms lead
@@ -444,8 +453,10 @@ Annotation conventions for new pieces:
   sentence. Chunk Japanese must
   concatenate back to the exact sentence text, with romaji and English
   per chunk so the inline Guided view reads well.
-- **Grammar notes anchor to a phrase**: pass the exact sentence substring
-  as the third argument, `g('〜では', '…', '写真の中では')`, so the word
+- **Grammar notes anchor to a phrase**: short plain instance first,
+  general rule second — `g('〜がする', '香りがした: smells are "done" in Japanese', '…general rule…', '香りがした')`.
+  Keep the instance under ~65 characters, plain words, no jargon.
+  with the exact sentence substring as the last argument, so the word
   sheet and sentence sheet can attach the note to its
   context. In the word sheet the note surfaces on the last vocabulary
   word the anchor overlaps (the head morpheme), so end anchors on that

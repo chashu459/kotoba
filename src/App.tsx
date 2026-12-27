@@ -3980,14 +3980,71 @@ function grammarForToken(sentence: Sentence, token: Token): GrammarNote[] {
 
 /**
  * One-line gloss for a grammar note in the reading bubble: the
- * explanation's lead clause (notes are written usage-first, so the
- * text before the first colon/dash/semicolon/period is the gist —
- * "Background state", "Place of action"). The full explanation lives
- * one tap away in the sentence sheet.
+ * specific instance (what the phrase means in this sentence). The
+ * general pattern rule lives one tap away in the sentence sheet,
+ * where instance and rule show in that order.
  */
 function grammarGloss(note: GrammarNote): string {
-  const lead = note.explanation.split(/[:;—]|\.\s/)[0].trim().replace(/\.$/, '');
-  return lead || note.explanation;
+  return note.instance;
+}
+
+/**
+ * The form a grammar pattern actually takes in this sentence, when it
+ * differs from the dictionary-form pattern name: 〜がする met as
+ * 香りがした shows 〜がする（がした）, so the inflected する is visible
+ * instead of looking like a different construction. Derived from the
+ * note's anchor surface: strip the pattern to its core (〜, sense tags,
+ * [slot] placeholders, ／・alternatives, (ら) expansion), and when the
+ * anchor doesn't already end with that core, take the anchor tail from
+ * the longest core prefix it contains （がする → が… in がした; する's
+ * stem changes す→し, so one shared character can be enough).
+ * Discontinuous patterns (〜しか〜ない) and placeholder patterns
+ * ([plain-form verb] + noun) get no derived form — the anchor beside
+ * the pattern in the sheets carries those.
+ */
+function grammarActualForm(note: GrammarNote): string | null {
+  const anchor = note.anchor?.replace(/[？?]$/, '');
+  if (!anchor || note.pattern.slice(1).includes('〜')) return null;
+  const cores: string[] = [];
+  for (const alt of note.pattern.split(/[／・]/)) {
+    const core = alt
+      .replace(/^〜/, '')
+      .replace(/[？?]$/, '')
+      .replace(/\s*\([^)]*\)$/, '')
+      .replace(/\[[^\]]*\]/g, '')
+      .trim();
+    if (!core || /[A-Za-z+]/.test(core)) continue;
+    if (core.includes('(ら)')) {
+      cores.push(core.replace('(ら)', 'ら'), core.replace('(ら)', ''));
+    } else {
+      cores.push(core);
+    }
+  }
+  if (cores.length === 0 || cores.some((core) => anchor.endsWith(core))) {
+    return null;
+  }
+  let best: { prefix: number; actual: string } | null = null;
+  for (const core of cores) {
+    if (core.length < 2) continue;
+    for (let len = core.length; len >= 1; len--) {
+      const prefix = core.slice(0, len);
+      // Last occurrence: the construction sits at the anchor's tail,
+      // not on a matching character inside the lexical material.
+      const at = anchor.lastIndexOf(prefix);
+      if (at === -1) continue;
+      const actual = anchor.slice(at);
+      if (actual.length < 2 || actual.length > core.length + 4) break;
+      if (!best || len > best.prefix) best = { prefix: len, actual };
+      break;
+    }
+  }
+  return best?.actual ?? null;
+}
+
+/** Pattern name plus its actual form here, e.g. 〜がする（がした）. */
+function grammarPatternLabel(note: GrammarNote): string {
+  const actual = grammarActualForm(note);
+  return actual ? `${note.pattern}（${actual}）` : note.pattern;
 }
 
 /**
@@ -4145,7 +4202,7 @@ function ReadingBubble({
           key={note.pattern}
           type="button"
           className="reading-bubble-grammar"
-          aria-label={`Grammar ${note.pattern}: ${grammarGloss(note)}. Tap for the full grammar note`}
+          aria-label={`Grammar ${grammarPatternLabel(note)}: ${grammarGloss(note)}. Tap for the full grammar note`}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
@@ -4156,7 +4213,7 @@ function ReadingBubble({
             文
           </span>
           <span className="reading-bubble-grammar-text">
-            <strong lang="ja">{note.pattern}</strong> {grammarGloss(note)}
+            <strong lang="ja">{grammarPatternLabel(note)}</strong> {grammarGloss(note)}
           </span>
           <span className="reading-bubble-grammar-more" aria-hidden="true">
             ›
@@ -5040,7 +5097,9 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
             吹 Bubble, 辞 dictionary sheet directly, or あ toggle that
             word's furigana. When grammar
             anchors on the word, the bubble also shows a 文 gloss line —
-            tap it to open the sentence sheet at that grammar note. Its small
+            the pattern plus the form it takes here in brackets when
+            that differs (〜がする（がした）) — tap it to open the
+            sentence sheet at that grammar note. Its small
             ふりがな toggle is the familiarity fade for that word:
             on = Recognized, off = Familiar, applied immediately.
             <strong>解説 Explain</strong> under a sentence
@@ -5360,9 +5419,10 @@ function WordSheet({
           {anchoredGrammar.map((note, i) => (
             <div key={i} className="grammar-note">
               <p className="grammar-pattern">
-                {note.pattern}
+                {grammarPatternLabel(note)}
                 {note.anchor && <span className="grammar-anchor"> · {note.anchor}</span>}
               </p>
+              <p className="grammar-instance">{note.instance}</p>
               <p>{note.explanation}</p>
               {sheet.piece && sheet.sentence && (
                 <button
@@ -5541,7 +5601,7 @@ function SentenceSheet({
                     setOpenGrammar(open ? null : note.pattern);
                   }}
                 >
-                  <span className="grammar-pattern">{note.pattern}</span>
+                  <span className="grammar-pattern">{grammarPatternLabel(note)}</span>
                   {note.anchor && (
                     <span className="grammar-accordion-anchor">{note.anchor}</span>
                   )}
@@ -5561,6 +5621,7 @@ function SentenceSheet({
                         />
                       </p>
                     )}
+                    <p className="grammar-instance">{note.instance}</p>
                     <p>{note.explanation}</p>
                     <GrammarCounts state={state} pattern={note.pattern} />
                   </div>

@@ -62,8 +62,11 @@ export function w(
 }
 
 export const c = (jp: string, romaji: string, meaning: string): Chunk => ({ jp, romaji, meaning });
-export const g = (pattern: string, explanation: string, anchor?: string): GrammarNote => ({
+// g(pattern, instance, explanation, anchor): short plain instance
+// first (no jargon), general rule second — see GrammarNote.
+export const g = (pattern: string, instance: string, explanation: string, anchor?: string): GrammarNote => ({
   pattern,
+  instance,
   explanation,
   anchor,
 });

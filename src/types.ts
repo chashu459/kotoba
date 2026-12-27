@@ -121,6 +121,15 @@ export interface Chunk {
 
 export interface GrammarNote {
   pattern: string;
+  /**
+   * Short plain instance first, no jargon: 香りがした: smells are "done" in Japanese. Bubble gloss + sheets.
+   */
+  instance: string;
+  /**
+   * General pattern rule second: the reusable construction, contrasts
+   * and family — shared across every instance of the pattern, so the
+   * tracker connects them. Same pattern = same point.
+   */
   explanation: string;
   /**
    * Exact phrase in the sentence this note attaches to, e.g. "写真の中では"

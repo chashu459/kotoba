@@ -3545,6 +3545,11 @@ button.weekly-mochi-row:active {
   margin-bottom: 10px;
 }
 
+.grammar-instance {
+  font-weight: 600;
+  margin-bottom: 4px !important;
+}
+
 .grammar-pattern {
   font-family: var(--serif-ja);
   font-weight: 700;
