@@ -1137,6 +1137,16 @@ button:disabled {
   margin-top: 20px;
 }
 
+/* Familiarity is the primary action in the word sheet: first, compact. */
+.familiarity-section {
+  margin-top: 4px;
+}
+
+.familiarity-section .familiarity-option {
+  min-height: 52px;
+  padding: 8px 12px;
+}
+
 .sheet-section h3 {
   margin: 0 0 8px;
   font-size: 0.82rem;

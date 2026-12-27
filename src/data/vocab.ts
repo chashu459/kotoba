@@ -180,7 +180,7 @@ const vocabList: VocabEntry[] = [
   V('heiten', '閉店', 'へいてん', 'heiten', 'closing of a shop (permanently or for the day)', 'noun', '閉店する can mean closing for the day or closing for good — context decides. 閉店の話 = talk of the shop closing.'),
   V('tenchou', '店長', 'てんちょう', 'tenchō', 'shop manager', 'noun', '店 (shop) + 長 (chief).'),
   V('shiru', '知る', 'しる', 'shiru', 'to know; to learn of', 'godan verb', '知っている = know (state). 知らない = don\'t know. 知る alone = come to know.'),
-  V('hazu', 'はず', 'はず', 'hazu', 'should be; expected to', 'noun (grammar)', '知らないはずだった = "should not have known" — expectation violated.'),
+  V('hazu', 'はず', 'はず', 'hazu', 'should be; expected to', 'noun (grammar)', '[plain form] + はずだ = must be so, by reasoning (あるはずだ = there must be). 〜はずだった = was supposed to be; 〜はずがない = cannot possibly be. Not 〜べきだ (should do — obligation).'),
   V('furui', '古い', 'ふるい', 'furui', 'old (things)', 'i-adjective', 'For people\'s age use 年を取った, not 古い.'),
   V('shashin', '写真', 'しゃしん', 'shashin', 'photograph', 'noun', '写真を撮る = take a photo.'),
   V('toridasu', '取り出す', 'とりだす', 'toridasu', 'to take out', 'godan verb', '取る (take) + 出す (out) = take out of a pocket/bag.'),

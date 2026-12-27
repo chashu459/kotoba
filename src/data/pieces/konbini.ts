@@ -81,7 +81,7 @@ export const mystery: Piece = {
       'Aoi was stunned. The closing was supposed to be known only to the manager and Aoi.',
       [c('葵は驚いた。', 'Aoi wa odoroita.', 'Aoi was surprised.'), c('閉店の話は、', 'heiten no hanashi wa,', 'The talk of closing —'), c('まだ', 'mada', 'still,'), c('店長と葵しか', 'tenchō to Aoi shika', 'only the manager and Aoi'), c('知らない', 'shiranai', 'knew'), c('はずだった。', 'hazu datta.', 'should have.')],
       [g('〜しか〜ない', 'Only: 店長と葵しか知らない = no one but the manager and Aoi knows.', 'しか知らない'),
-       g('〜はずだった', 'Was supposed to be: expectation now broken.', 'はずだった')]),
+       g('〜はずだった', 'Was supposed to be: [plain form] + はずだった = expectation from reasoning, now broken — 知らないはずだった = only they should have known (but someone else did). Present form 〜はずだ = must be so; 〜はずがない = cannot possibly be.', 'はずだった')]),
     s('kb-11',
       [p('「どうして、それを……」')],
       '"Dōshite, sore o……"',

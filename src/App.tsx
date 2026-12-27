@@ -1310,23 +1310,37 @@ function anchorRange(sentence: Sentence, note: GrammarNote): [number, number] | 
   return at === -1 ? null : [at, at + note.anchor.length];
 }
 
-/** Grammar notes anchored on (overlapping) a given token of a sentence. */
+/**
+ * Grammar notes anchored on a given token of a sentence. An anchor is a
+ * phrase and may span several tokens (あるはずだ = ある + はず + だ);
+ * the note attaches to the last vocabulary token the anchor overlaps —
+ * the head morpheme the construction hangs on (はず for 〜はずだ, 前
+ * for 〜前に, 中 for 写真の中では) — so it shows in that word's sheet
+ * only, not duplicated on every word in the phrase. Anchors overlapping
+ * no vocabulary token surface in the sentence sheet only.
+ */
 function grammarForToken(sentence: Sentence, token: Token): GrammarNote[] {
-  const text = sentenceText(sentence);
   let pos = 0;
-  let range: [number, number] | null = null;
-  for (const t of sentence.tokens) {
-    if (t === token) range = [pos, pos + t.surface.length];
+  const ranges = sentence.tokens.map((t) => {
+    const range: [number, number] = [pos, pos + t.surface.length];
     pos += t.surface.length;
-  }
-  if (!range) {
-    const at = text.indexOf(token.surface);
-    if (at === -1) return [];
-    range = [at, at + token.surface.length];
+    return { token: t, range };
+  });
+  let tapped = ranges.find((r) => r.token === token);
+  if (!tapped) {
+    // Token object not from this sentence (defensive): first surface match.
+    tapped = ranges.find((r) => r.token.surface === token.surface);
+    if (!tapped) return [];
   }
   return (sentence.grammar ?? []).filter((note) => {
     const anchor = anchorRange(sentence, note);
-    return anchor !== null && anchor[0] < range![1] && range![0] < anchor[1];
+    if (!anchor) return false;
+    const head = ranges
+      .filter(
+        (r) => r.token.vocabId && anchor[0] < r.range[1] && r.range[0] < anchor[1],
+      )
+      .at(-1);
+    return head === tapped;
   });
 }
 
@@ -1706,6 +1720,26 @@ function WordSheet({
         </div>
       }
     >
+      <div className="sheet-section familiarity-section">
+        <h3>How well do you recognize it while reading?</h3>
+        <div className="familiarity-grid" role="group" aria-label="Word familiarity">
+          {FAMILIARITY_LEVELS.map(({ id, label, hint }) => (
+            <button
+              key={id}
+              type="button"
+              className={`familiarity-option${progress?.level === id ? ' active' : ''}`}
+              aria-pressed={progress?.level === id}
+              onClick={() => onSetFamiliarity(entry.id, id)}
+            >
+              <span className="familiarity-label">{label}</span>
+              <span className="familiarity-hint">{hint}</span>
+            </button>
+          ))}
+        </div>
+        <FamiliarityGuide />
+      </div>
+
+
       <p className="word-meta">
         <span className="meta-chip">{entry.partOfSpeech}</span>
         {entry.kind && <span className="meta-chip kind-chip">{entry.kind}</span>}
@@ -1732,37 +1766,6 @@ function WordSheet({
             → {conjugation.dictionaryForm}
           </span>
         </p>
-      )}
-
-      {anchoredGrammar.length > 0 && (
-        <div className="sheet-section">
-          <h3>Grammar here</h3>
-          {anchoredGrammar.map((note, i) => (
-            <div key={i} className="grammar-note">
-              <p className="grammar-pattern">
-                {note.pattern}
-                {note.anchor && <span className="grammar-anchor"> · {note.anchor}</span>}
-              </p>
-              <p>{note.explanation}</p>
-              {sheet.piece && sheet.sentence && (
-                <button
-                  type="button"
-                  className="grammar-open-sentence"
-                  onClick={() =>
-                    onOpenSentenceGrammar(sheet.piece!, sheet.sentence!, note.pattern)
-                  }
-                >
-                  Open in sentence
-                </button>
-              )}
-              <GrammarLevelSelector
-                pattern={note.pattern}
-                level={state.grammar?.[note.pattern]?.level}
-                onSetGrammarLevel={onSetGrammarLevel}
-              />
-            </div>
-          ))}
-        </div>
       )}
 
       {sheet.contextMeaning && (
@@ -1796,25 +1799,6 @@ function WordSheet({
         </div>
       )}
 
-      <div className="sheet-section">
-        <h3>How well do you recognize it while reading?</h3>
-        <div className="familiarity-grid" role="group" aria-label="Word familiarity">
-          {FAMILIARITY_LEVELS.map(({ id, label, hint }) => (
-            <button
-              key={id}
-              type="button"
-              className={`familiarity-option${progress?.level === id ? ' active' : ''}`}
-              aria-pressed={progress?.level === id}
-              onClick={() => onSetFamiliarity(entry.id, id)}
-            >
-              <span className="familiarity-label">{label}</span>
-              <span className="familiarity-hint">{hint}</span>
-            </button>
-          ))}
-        </div>
-        <FamiliarityGuide />
-      </div>
-
       {progress && progress.encounters.length > 0 && (
         <div className="sheet-section">
           <h3>Where you have met it</h3>
@@ -1837,6 +1821,37 @@ function WordSheet({
           </ul>
         </div>
       )}
+      {anchoredGrammar.length > 0 && (
+        <div className="sheet-section">
+          <h3>Grammar here</h3>
+          {anchoredGrammar.map((note, i) => (
+            <div key={i} className="grammar-note">
+              <p className="grammar-pattern">
+                {note.pattern}
+                {note.anchor && <span className="grammar-anchor"> · {note.anchor}</span>}
+              </p>
+              <p>{note.explanation}</p>
+              {sheet.piece && sheet.sentence && (
+                <button
+                  type="button"
+                  className="grammar-open-sentence"
+                  onClick={() =>
+                    onOpenSentenceGrammar(sheet.piece!, sheet.sentence!, note.pattern)
+                  }
+                >
+                  Open in sentence
+                </button>
+              )}
+              <GrammarLevelSelector
+                pattern={note.pattern}
+                level={state.grammar?.[note.pattern]?.level}
+                onSetGrammarLevel={onSetGrammarLevel}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
     </SheetShell>
   );
 }

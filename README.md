@@ -147,7 +147,9 @@ the tracker with no second list to maintain. Each point can be marked
 unmarked until you rate it. Mark from the Grammar section in Words &
 progress, directly in a sentence's grammar notes, or from the word sheet.
 Grammar notes are **anchored** to the exact phrase they explain
-(`anchor` on the note): tapping a word in the phrase shows the note in
+(`anchor` on the note): the note attaches to the last vocabulary word
+the phrase overlaps — its head morpheme (はず for あるはずだ, 前 for
+試験の前に) — so tapping that word shows the note in
 the word sheet ("Grammar here"), from where it can open the sentence
 sheet scrolled to the note with the anchor highlighted in context. The
 reader itself stays marker-free. A grammar note must add usage, nuance,
@@ -316,7 +318,9 @@ Annotation conventions for new pieces:
 - **Grammar notes anchor to a phrase**: pass the exact sentence substring
   as the third argument, `g('〜では', '…', '写真の中では')`, so the word
   sheet and sentence sheet can attach the note to its
-  context. Cover particle combinations and constructions a learner would
+  context. In the word sheet the note surfaces on the last vocabulary
+  word the anchor overlaps (the head morpheme), so end anchors on that
+  word where you can. Cover particle combinations and constructions a learner would
   stumble on （では, には, ても, たら, てしまう…), not just headline
   patterns; reuse the same pattern string so the tracker groups examples.
 - **Usage is general, context is specific**: a vocab entry's `usage` is
