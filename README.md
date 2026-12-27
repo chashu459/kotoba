@@ -65,8 +65,8 @@ by it, e.g. `#/browse?category=conversation`), newest/oldest
 sort, and
 Detailed/Compact/Grid layouts (persisted). Each serial also has a
 **home page** (`#/serial/<id>`, tap its chip on any card or preview):
-cover art, a spoiler-free blurb, the cast with the voice each character
-currently speaks in, episodes in story order with read states, a
+cover art, a spoiler-free blurb, the cast with each character's traits
+and a short description, episodes in story order with read states, a
 Start/Continue button for the first unread piece, and a
 ＋ Reading list / ✓ On reading list toggle for the Mochi shelf
 (ongoing serials only). The page is themed in

@@ -11,7 +11,6 @@ export const kyotoCafe: Piece = {
     'Lost in a Kyoto alley, following the smell of coffee. A quiet piece about an old café, its regulars, and the luxury of unplanned time.',
   category: 'story',
   level: 'N4-ish',
-  estimatedMinutes: 5,
   cast: ['narrator', 'cafe-owner'],
   quiz: {
     question: 'How did the narrator find Café Tsuki?',

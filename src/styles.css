@@ -268,6 +268,9 @@ button:disabled {
   border-radius: var(--radius);
   padding: 16px 14px 10px;
   margin: 18px 0 4px;
+  /* Side swipe changes week; vertical pans stay native scroll. */
+  touch-action: pan-y;
+  overflow: hidden;
 }
 
 .weekly-mochi-head {
@@ -315,6 +318,19 @@ button:disabled {
   list-style: none;
   margin: 0;
   padding: 0;
+  transition: transform 0.18s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.weekly-mochi-list.dragging {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weekly-mochi-list {
+    transition: none;
+  }
 }
 
 .weekly-mochi-list li + li {
@@ -1399,6 +1415,13 @@ button.weekly-mochi-row:active {
   color: var(--ink-soft);
 }
 
+.serial-cast-description {
+  margin-top: 3px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
 .serial-episodes {
   list-style: none;
   margin: 0;
@@ -1408,25 +1431,30 @@ button.weekly-mochi-row:active {
 }
 
 .serial-episode {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   width: 100%;
-  min-height: 60px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid
     color-mix(in srgb, var(--serial-color, var(--accent)) 24%, var(--line));
   background: var(--paper-raised);
 }
+.serial-episode.is-read {
+  background: color-mix(in srgb, var(--paper-raised) 55%, var(--paper));
+  border-style: dashed;
+}
+.serial-episode.is-read .serial-episode-title {
+  color: var(--ink-soft);
+}
+.serial-episode.is-progress {
+  border-color: color-mix(in srgb, var(--serial-color, var(--accent)) 55%, var(--line));
+  box-shadow: inset 3px 0 0 var(--serial-color, var(--accent));
+}
 
 .serial-episode-main {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  flex: 1;
-  min-width: 0;
+  width: 100%;
   min-height: 44px;
   text-align: left;
 }
@@ -1437,16 +1465,27 @@ button.weekly-mochi-row:active {
   place-items: center;
   width: 30px;
   height: 30px;
+  margin-top: 2px;
   border-radius: 999px;
   font-size: 0.88rem;
   font-weight: 700;
   color: #fff;
   background: var(--serial-color, var(--accent));
 }
+.is-read .serial-episode-number {
+  background: color-mix(in srgb, var(--serial-color, var(--accent)) 45%, var(--paper-raised));
+  color: var(--ink-soft);
+}
+.is-new .serial-episode-number {
+  background: transparent;
+  color: var(--serial-color, var(--accent));
+  border: 1.5px solid color-mix(in srgb, var(--serial-color, var(--accent)) 55%, var(--line));
+}
 
 .serial-episode-text {
   display: grid;
-  gap: 1px;
+  gap: 3px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -1464,12 +1503,40 @@ button.weekly-mochi-row:active {
   color: var(--ink-faint);
 }
 
-/* Plain muted format label — deliberately not a pill, so it doesn't
-   read as a Read button beside the episode row. */
-.serial-episode-category {
+.serial-episode-progress {
+  display: block;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--serial-color, var(--accent)) 18%, var(--line));
+  overflow: hidden;
+}
+.serial-episode-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--serial-color, var(--accent));
+}
+
+.serial-episode-status {
   flex: 0 0 auto;
-  font-size: 0.82rem;
+  margin-top: 2px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.serial-episode-status.is-new {
+  color: var(--serial-color, var(--accent));
+  background: color-mix(in srgb, var(--serial-color, var(--accent)) 14%, transparent);
+}
+.serial-episode-status.is-progress {
+  color: #fff;
+  background: var(--serial-color, var(--accent));
+}
+.serial-episode-status.is-read {
   color: var(--ink-faint);
+  background: color-mix(in srgb, var(--ink-faint) 14%, transparent);
 }
 
 /* ---------- Reader ---------- */

@@ -11,7 +11,6 @@ export const konbini: Piece = {
     'Every night at 2 a.m., the same man buys the same pudding and leaves without a word.',
   category: 'story',
   level: 'N4–N3',
-  estimatedMinutes: 6,
   cast: ['narrator', 'aoi', 'konbini-man'],
   series: '連載 · 第1話',
   quiz: {

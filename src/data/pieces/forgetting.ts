@@ -11,7 +11,6 @@ export const forgetting: Piece = {
     'You crammed vocabulary last night and it is gone by morning. Psychology says forgetting is not a defect — it might be the mechanism that makes words stick.',
   category: 'article',
   level: 'N3-ish',
-  estimatedMinutes: 6,
   cast: ['narrator'],
   quiz: {
     question: 'According to the article, what makes a memory stronger?',

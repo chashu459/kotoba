@@ -11,7 +11,6 @@ export const christmas: Piece = {
     'A quiet Christmas morning: a little snow, a message from a friend, and how Christmas in Japan is spent with friends and partners rather than family.',
   category: 'story',
   level: 'N4-ish',
-  estimatedMinutes: 4,
   cast: ['narrator'],
   quiz: {
     question: 'How did the narrator spend Christmas morning?',

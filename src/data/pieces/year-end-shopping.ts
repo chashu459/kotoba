@@ -10,7 +10,6 @@ export const yearEndShopping: Piece = {
   description: 'Year-end shopping, a movie moved to January 3, and a message from Misaki.',
   category: 'conversation',
   level: 'N4-ish',
-  estimatedMinutes: 4,
   cast: ['narrator', 'yui', 'ren', 'misaki'],
   quiz: {
     question: 'When will Yui and Ren see the movie?',

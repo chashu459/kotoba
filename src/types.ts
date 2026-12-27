@@ -234,7 +234,6 @@ export interface Piece {
   category: CategoryId;
   /** Rough level label shown in the library, e.g. "N4-ish". */
   level: string;
-  estimatedMinutes: number;
   /** Series label for serialized stories, e.g. "連載 · 第1話". */
   series?: string;
   /**

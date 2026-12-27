@@ -11,7 +11,6 @@ export const dayAfterChristmas: Piece = {
     'Yui has leftover cake, a room that needs tidying before the year ends, and a plan.',
   category: 'conversation',
   level: 'N4-ish',
-  estimatedMinutes: 4,
   cast: ['narrator', 'yui', 'ren'],
   quiz: {
     question: 'What was Ren’s condition for helping with the big clean?',

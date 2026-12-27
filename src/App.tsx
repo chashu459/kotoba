@@ -1092,8 +1092,7 @@ function PieceCard({
       <p className="piece-romaji">{piece.titleRomaji}</p>
       <p className="piece-desc">{piece.description}</p>
       <p className="piece-meta">
-        <LevelLabel piece={piece} /> ~{piece.estimatedMinutes} min ·{' '}
-        {piece.sentences.length} sentences
+        <LevelLabel piece={piece} /> {piece.sentences.length} sentences
       </p>
       {progress && progress.progress > 0.01 && (
         <span className="progress-track" aria-hidden="true">
@@ -1119,7 +1118,7 @@ function PieceCard({
 
 /**
  * Piece preview popup (bottom sheet): date, serial, title, description,
- * level/minutes, read state, Read/Continue + Close. Used by weekly-agenda
+ * level, read state, Read/Continue + Close. Used by weekly-agenda
  * day taps (one or several pieces) and Mochi storage compact/grid taps.
  */
 function PiecePreviewSheet({
@@ -1202,8 +1201,7 @@ function PiecePreviewSheet({
               <p className="piece-romaji">{piece.titleRomaji}</p>
               <p className="piece-desc">{piece.description}</p>
               <p className="piece-meta">
-                <LevelLabel piece={piece} /> ~{piece.estimatedMinutes} min ·{' '}
-                {piece.sentences.length} sentences
+                <LevelLabel piece={piece} /> {piece.sentences.length} sentences
               </p>
               <p className="piece-preview-status">{readStateLabel(state, piece)}</p>
               {started && !progress?.completed && (
@@ -1226,7 +1224,8 @@ function PiecePreviewSheet({
  * per day (Sunday-first), piece title, plain serial label chip (rows
  * are too small for chip taps), and read state. Empty/future days are
  * muted. Tapping a day with pieces opens the preview popup.
- * Prev/next week navigation; opens on the current week, falling back
+ * Prev/next week navigation via arrows or side swipe (left = next
+ * week, right = previous); opens on the current week, falling back
  * to the most recent piece's week so it never opens empty after a gap.
  */
 function startOfWeek(d: Date): Date {
@@ -1281,8 +1280,85 @@ function WeeklyMochi({
   };
   const selectedPieces = selected ? (byDate.get(selected) ?? []) : [];
 
+  // Side swipe changes week: left = next, right = previous. The list
+  // follows the finger (damped) once the gesture reads horizontal;
+  // vertical movement is left to native scroll (touch-action: pan-y
+  // in CSS, so the browser takes over and fires pointercancel). A
+  // recognised swipe suppresses the click that follows pointerup so
+  // it never also opens the day preview; plain taps pass through.
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const swipeRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    horizontal: boolean | null;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  const onSwipePointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (!event.isPrimary || selected) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    suppressNextClickRef.current = false;
+    if ((event.target as HTMLElement).closest('.weekly-mochi-nav')) return;
+    swipeRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      horizontal: null,
+    };
+  };
+  const onSwipePointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    const swipe = swipeRef.current;
+    if (!swipe || swipe.pointerId !== event.pointerId) return;
+    const dx = event.clientX - swipe.startX;
+    const dy = event.clientY - swipe.startY;
+    if (swipe.horizontal === null) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      swipe.horizontal = Math.abs(dx) > Math.abs(dy);
+      if (!swipe.horizontal) {
+        swipeRef.current = null;
+        return;
+      }
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* capture is best-effort; move/up still tracked without it */
+      }
+      setDragging(true);
+    }
+    setDragX(Math.max(-72, Math.min(72, dx * 0.55)));
+  };
+  const endSwipe = (event: React.PointerEvent<HTMLElement>, cancelled = false) => {
+    const swipe = swipeRef.current;
+    if (!swipe || swipe.pointerId !== event.pointerId) return;
+    swipeRef.current = null;
+    setDragging(false);
+    setDragX(0);
+    if (cancelled || !swipe.horizontal) return;
+    const dx = event.clientX - swipe.startX;
+    if (Math.abs(dx) < 56) return;
+    suppressNextClickRef.current = true;
+    shiftWeek(dx < 0 ? 1 : -1);
+  };
+  const onSwipeClickCapture = (event: React.MouseEvent<HTMLElement>) => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
   return (
-    <section className="weekly-mochi" aria-label="Mochi schedule">
+    <section
+      className="weekly-mochi"
+      aria-label="Mochi schedule"
+      onPointerDown={onSwipePointerDown}
+      onPointerMove={onSwipePointerMove}
+      onPointerUp={(event) => endSwipe(event)}
+      onPointerCancel={(event) => endSwipe(event, true)}
+      onClickCapture={onSwipeClickCapture}
+    >
       <div className="weekly-mochi-head">
         <h2 className="weekly-mochi-title">
           もちスケジュール <span className="weekly-mochi-title-sub">Mochi schedule</span>
@@ -1309,7 +1385,10 @@ function WeeklyMochi({
           </button>
         </div>
       </div>
-      <ol className="weekly-mochi-list">
+      <ol
+        className={`weekly-mochi-list${dragging ? ' dragging' : ''}`}
+        style={{ transform: `translateX(${dragX}px)` }}
+      >
         {days.map((day) => {
           const key = dateKey(day);
           const pieces = byDate.get(key) ?? [];
@@ -1850,8 +1929,7 @@ function Browse({
               >
                 <span className="browse-row-title">{piece.title}</span>
                 <span className="browse-row-meta">
-                  <LevelLabel piece={piece} /> {formatPieceDate(piece.date)} · ~
-                  {piece.estimatedMinutes} min · {readStateLabel(state, piece)}
+                  <LevelLabel piece={piece} /> {formatPieceDate(piece.date)} · {readStateLabel(state, piece)}
                 </span>
               </button>
               <SerialChip piece={piece} onOpenSerial={onOpenSerial} />
@@ -1874,7 +1952,7 @@ function Browse({
                 <span className="browse-grid-date">{formatPieceDate(piece.date)}</span>
                 <span className="browse-grid-title">{piece.title}</span>
                 <span className="browse-grid-meta">
-                  <LevelLabel piece={piece} /> ~{piece.estimatedMinutes} min
+                  <LevelLabel piece={piece} />
                 </span>
                 <span className="browse-grid-status">{readStateLabel(state, piece)}</span>
               </button>
@@ -2101,30 +2179,25 @@ function SerialPage({
         <section className="serial-section" aria-label="Cast">
           <h2 className="serial-section-title">Cast</h2>
           <ul className="serial-cast">
-            {cast.map((character) => {
-              const voice = VOICEVOX_VOICES.find(
-                (v) =>
-                  v.id ===
-                  voiceIdForCharacter(character, castVoicesOf(state)),
-              );
-              return (
-                <li key={character.id} className="serial-cast-row">
-                  <span className="serial-cast-name">
-                    {character.name}
-                    {character.nameRomaji && (
-                      <span className="serial-cast-romaji">
-                        {' '}
-                        {character.nameRomaji}
-                      </span>
-                    )}
-                  </span>
-                  <span className="serial-cast-meta">
-                    {character.traits.join(' · ')}
-                    {voice ? ` — voice ${voice.name}` : ''}
-                  </span>
-                </li>
-              );
-            })}
+            {cast.map((character) => (
+              <li key={character.id} className="serial-cast-row">
+                <span className="serial-cast-name">
+                  {character.name}
+                  {character.nameRomaji && (
+                    <span className="serial-cast-romaji">
+                      {' '}
+                      {character.nameRomaji}
+                    </span>
+                  )}
+                </span>
+                <span className="serial-cast-meta">
+                  {character.traits.join(' · ')}
+                </span>
+                <span className="serial-cast-description">
+                  {character.personality}
+                </span>
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -2135,8 +2208,16 @@ function SerialPage({
           <p className="empty-note">No pieces yet — this serial is still warming up.</p>
         ) : (
           <ol className="serial-episodes">
-            {episodes.map((piece, index) => (
-              <li key={piece.id} className="serial-episode">
+            {episodes.map((piece, index) => {
+              const progress = state.pieces[piece.id];
+              const pct = Math.round((progress?.progress ?? 0) * 100);
+              const status = progress?.completed
+                ? 'read'
+                : pct > 1
+                  ? 'progress'
+                  : 'new';
+              return (
+              <li key={piece.id} className={`serial-episode is-${status}`}>
                 <button
                   type="button"
                   className="serial-episode-main"
@@ -2144,22 +2225,31 @@ function SerialPage({
                   onClick={() => onOpen(piece.id)}
                 >
                   <span className="serial-episode-number" aria-hidden="true">
-                    {index + 1}
+                    {status === 'read' ? '✓' : index + 1}
                   </span>
                   <span className="serial-episode-text">
                     <span className="serial-episode-title">{piece.title}</span>
                     <span className="serial-episode-meta">
                       <LevelLabel piece={piece} /> {formatPieceDate(piece.date)}
-                      {piece.series ? ` · ${piece.series}` : ''} · ~
-                      {piece.estimatedMinutes} min · {readStateLabel(state, piece)}
+                      {piece.series ? ` · ${piece.series}` : ''}
                     </span>
+                    {status === 'progress' && (
+                      <span className="serial-episode-progress" aria-hidden="true">
+                        <span style={{ width: `${pct}%` }} />
+                      </span>
+                    )}
+                  </span>
+                  <span className={`serial-episode-status is-${status}`}>
+                    {status === 'read'
+                      ? '✓ Read'
+                      : status === 'progress'
+                        ? `${pct}%`
+                        : 'New'}
                   </span>
                 </button>
-                <span className="serial-episode-category" aria-hidden="true">
-                  {CATEGORIES.find((c) => c.id === piece.category)?.labelJa}
-                </span>
               </li>
-            ))}
+              );
+            })}
           </ol>
         )}
       </section>
@@ -4720,7 +4810,8 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
           <h3>今日のもち &amp; serials</h3>
           <p>
             The home screen's もちスケジュール (Mochi schedule) shows the
-            week's pieces day by day — tap a day to preview its piece.
+            week's pieces day by day — tap a day to preview its piece,
+            or swipe sideways to change week.
             ゆいとれん is the daily main story, 午前二時のコンビニ a weekly
             mystery, 喫茶つき a Kyoto café every other week, and 読みもの
             articles and one-offs. Diary pieces appear irregularly,

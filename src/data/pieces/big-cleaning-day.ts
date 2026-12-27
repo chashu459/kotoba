@@ -11,7 +11,6 @@ export const bigCleaningDay: Piece = {
     'Leftover cake first, then the year-end big clean: a box with last year’s letter, a walk, New Year mikan, and warm tea.',
   category: 'conversation',
   level: 'N4-ish',
-  estimatedMinutes: 4,
   cast: ['narrator', 'yui', 'ren'],
   quiz: {
     question: 'What did Yui and Ren find while cleaning?',

@@ -11,7 +11,6 @@ export const weekendMovie: Piece = {
     'Yui saw a film that made her cry and wants to see it again.',
   category: 'conversation',
   level: 'N4-ish',
-  estimatedMinutes: 4,
   cast: ['yui', 'ren'],
   quiz: {
     question: 'Why does Yui want to see the movie again?',
