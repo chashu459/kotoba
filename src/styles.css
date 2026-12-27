@@ -13,10 +13,65 @@
   --warm: #b4552d;
   --warm-soft: #f7e8df;
   --highlight: #fdf3d8;
+  --on-accent: #ffffff;
+  color-scheme: light;
   --radius: 16px;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Kaku Gothic ProN',
     'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif;
   --serif-ja: 'Hiragino Mincho ProN', 'YuMincho', 'Yu Mincho', 'Noto Serif JP', serif;
+}
+
+/* Dark mode: warm-neutral paper, light ink; serial/accent colours are
+   lightened for contrast on dark. Set by data-mode on <html> (auto
+   resolves prefers-color-scheme in App). */
+:root[data-mode='dark'] {
+  --paper: #1d1a16;
+  --paper-raised: #29241e;
+  --ink: #f0e9dc;
+  --ink-soft: #c9bda9;
+  --ink-faint: #a3967f;
+  --line: #453c31;
+  --accent: #7fb8bd;
+  --accent-soft: #24393b;
+  --warm: #e08a5f;
+  --warm-soft: #3d2a20;
+  --highlight: #4a3d1e;
+  --on-accent: #221a13;
+  color-scheme: dark;
+}
+
+:root[data-mode='dark'] .reader-themed {
+  --accent: color-mix(in srgb, var(--reader-color, #b4552d) 55%, #ffffff);
+  --warm: color-mix(in srgb, var(--reader-color, #b4552d) 55%, #ffffff);
+  --accent-soft: color-mix(in srgb, var(--reader-color, #b4552d) 26%, var(--paper));
+  --warm-soft: color-mix(in srgb, var(--reader-color, #b4552d) 26%, var(--paper));
+  --highlight: color-mix(in srgb, var(--reader-color, #b4552d) 25%, #3a2f16);
+}
+
+:root[data-mode='dark'] .progress-track {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-mode='dark'] .sheet.reader-themed .sheet-section.side-note {
+  background: #3d2a20;
+  border-color: color-mix(in srgb, #e08a5f 55%, transparent);
+}
+
+:root[data-mode='dark'] .sheet.reader-themed .sheet-section.side-note h3 {
+  color: color-mix(in srgb, #e08a5f 82%, var(--ink));
+}
+
+:root[data-mode='dark'] .segmented {
+  background: color-mix(in srgb, var(--ink) 10%, var(--paper));
+}
+
+:root[data-mode='dark'] .continue-card .progress-fill {
+  background: var(--on-accent);
+}
+
+:root[data-mode='dark'] .dock-toggle.play:disabled {
+  background: var(--line);
+  border-color: var(--line);
 }
 
 * {
@@ -119,7 +174,7 @@ button:disabled {
 
 .badge {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-radius: 999px;
   min-width: 22px;
   height: 22px;
@@ -148,7 +203,7 @@ button:disabled {
   width: 100%;
   text-align: left;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-radius: var(--radius);
   padding: 16px 18px;
   margin: 18px 0 4px;
@@ -699,7 +754,7 @@ button.weekly-mochi-row:active {
   padding: 12px 22px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
   width: 100%;
 }
@@ -904,7 +959,7 @@ button.weekly-mochi-row:active {
 
 .browse-mode-button.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .browse-filter-panel {
@@ -1392,11 +1447,30 @@ button.weekly-mochi-row:active {
   );
 }
 
-.reader-themed .segment.active {
+/* Assistance slider: the track takes a quiet wash of the reader colour
+   instead of the generic beige, so it sits with the serial theme. The
+   active pill stays paper-white; its label and ring carry the colour. */
+.reader-themed .assistance-segmented {
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 12%, var(--paper));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--reader-color, #b4552d) 22%, var(--line));
+}
+
+.reader-themed .assistance-segmented .segment {
+  color: var(--ink-soft);
+}
+
+.reader-themed .assistance-segmented .segment-ja {
+  opacity: 0.9;
+}
+
+.reader-themed .assistance-segmented .segment.active {
+  background: var(--paper-raised);
   color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
   box-shadow:
     0 1px 6px rgba(0, 0, 0, 0.12),
-    inset 0 0 0 1.5px color-mix(in srgb, var(--reader-color, #b4552d) 55%, transparent);
+    inset 0 0 0 1.5px
+      color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
 }
 
 /* Chunk alternation: theme tint vs neutral, since accent/warm now match. */
@@ -1405,11 +1479,9 @@ button.weekly-mochi-row:active {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
-.reader-themed .chunk-item:nth-child(even) {
-  border-left-color: color-mix(in srgb, var(--ink) 18%, var(--line));
-}
-
-/* Sheet accents under the reader theme. */
+/* Sheet accents under the reader theme. Headings already carried the
+   colour; the section surfaces below now do too, replacing the generic
+   beige paper/line fills that clashed with non-warm serials. */
 .sheet.reader-themed {
   border-top: 3px solid var(--reader-color, #b4552d);
 }
@@ -1419,9 +1491,144 @@ button.weekly-mochi-row:active {
   color: color-mix(in srgb, var(--reader-color, #b4552d) 78%, var(--ink));
 }
 
+.sheet.reader-themed .sheet-handle {
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 35%, var(--line));
+}
+
+.sheet.reader-themed .sheet-sticky-header {
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 4%, var(--paper-raised));
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--reader-color, #b4552d) 22%,
+    var(--line)
+  );
+}
+
+.sheet.reader-themed .sheet-close {
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 7%, var(--paper));
+}
+
 .sheet.reader-themed .meta-chip {
   border-color: color-mix(in srgb, var(--reader-color, #b4552d) 38%, var(--line));
   background: color-mix(in srgb, var(--reader-color, #b4552d) 8%, var(--paper));
+}
+
+/* Chunk by chunk: alternating reader tint / neutral rows, with the
+   left rule carrying the serial colour at two strengths. */
+.sheet.reader-themed .chunk-list {
+  border-color: color-mix(in srgb, var(--reader-color, #b4552d) 24%, var(--line));
+  background: var(--paper-raised);
+}
+
+.sheet.reader-themed .chunk-item {
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 6%, var(--paper-raised));
+  border-left-color: color-mix(
+    in srgb,
+    var(--reader-color, #b4552d) 62%,
+    var(--paper-raised)
+  );
+}
+
+.sheet.reader-themed .chunk-item + .chunk-item {
+  border-top-color: color-mix(
+    in srgb,
+    var(--reader-color, #b4552d) 14%,
+    var(--line)
+  );
+}
+
+.sheet.reader-themed .chunk-item:nth-child(even) {
+  background: color-mix(in srgb, var(--ink) 3%, var(--paper-raised));
+  border-left-color: color-mix(
+    in srgb,
+    var(--reader-color, #b4552d) 30%,
+    var(--paper-raised)
+  );
+}
+
+.sheet.reader-themed .chunk-romaji {
+  color: var(--ink-soft);
+}
+
+/* Vocabulary rows: quiet themed fill, word in the serial colour. */
+.sheet.reader-themed .vocab-chip {
+  border-color: color-mix(in srgb, var(--reader-color, #b4552d) 28%, var(--line));
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 6%, var(--paper-raised));
+  box-shadow: inset 3px 0 0
+    color-mix(in srgb, var(--reader-color, #b4552d) 45%, transparent);
+}
+
+.sheet.reader-themed .vocab-chip:active {
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 12%, var(--paper-raised));
+}
+
+.sheet.reader-themed .vocab-chip-word {
+  color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
+  font-weight: 600;
+}
+
+/* Grammar: already themed through the remapped accent vars; pattern and
+   level-selector borders now carry the colour explicitly too. */
+.sheet.reader-themed .grammar-note {
+  border-left-color: var(--reader-color, #b4552d);
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 10%, var(--paper));
+}
+
+.sheet.reader-themed .grammar-pattern {
+  color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink)) !important;
+}
+
+.sheet.reader-themed .grammar-level-option {
+  border-color: color-mix(in srgb, var(--reader-color, #b4552d) 24%, var(--line));
+}
+
+.sheet.reader-themed .grammar-note.focused {
+  outline-color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
+}
+
+/* Side note stays deliberately warm — a dashed aside distinct from the
+   serial theme, whatever serial is being read. */
+.sheet.reader-themed .sheet-section.side-note {
+  background: #f7e8df;
+  border-color: color-mix(in srgb, #b4552d 55%, transparent);
+}
+
+.sheet.reader-themed .sheet-section.side-note h3 {
+  color: color-mix(in srgb, #b4552d 82%, var(--ink));
+}
+
+/* My note + other sheet surfaces that used generic beige fills. */
+.sheet.reader-themed .note-textarea {
+  border-color: color-mix(in srgb, var(--reader-color, #b4552d) 26%, var(--line));
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 4%, var(--paper-raised));
+}
+
+.sheet.reader-themed .note-textarea:focus {
+  border-color: var(--reader-color, #b4552d);
+  outline-color: color-mix(in srgb, var(--reader-color, #b4552d) 70%, transparent);
+}
+
+.sheet.reader-themed .note-hint {
+  color: var(--ink-soft) !important;
+}
+
+.sheet.reader-themed .note-saved {
+  color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
+}
+
+.sheet.reader-themed .sheet-section.highlight {
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 10%, var(--paper));
+}
+
+.sheet.reader-themed .usage-pattern-row,
+.sheet.reader-themed .familiarity-option,
+.sheet.reader-themed .familiarity-guide-toggle {
+  border-color: color-mix(in srgb, var(--reader-color, #b4552d) 22%, var(--line));
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 4%, var(--paper-raised));
+}
+
+.sheet.reader-themed .encounter-piece {
+  color: var(--ink-soft);
 }
 
 .reader-header {
@@ -1670,15 +1877,37 @@ button.weekly-mochi-row:active {
 
 .sentence-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+/* Listen sits at the right end of the row, away from the quiet text
+   actions on the left. */
+.sentence-listen {
+  margin-left: auto;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.sentence-listen .listen-icon-button {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+}
+
+.sentence-listen .listen-icon-button.playing {
+  background: var(--warm);
+}
+
+.sentence-listen .listen-icon-button:disabled {
+  opacity: 0.45;
 }
 
 .sentence-action {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: 8px 10px;
   border-radius: 999px;
   font-size: 0.88rem;
   color: var(--accent);
@@ -1686,9 +1915,22 @@ button.weekly-mochi-row:active {
   opacity: 0.85;
 }
 
+.sentence-actions > .sentence-action:first-child {
+  margin-left: -10px;
+}
+
 .sentence-action:disabled {
   color: var(--ink-faint);
   opacity: 0.6;
+}
+
+/* Per-sentence 区切り toggle, on: themed pill so the chunked sentence's
+   control reads as active. */
+.sentence-action.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  opacity: 1;
+  font-weight: 600;
 }
 
 /* Chunked reading: one quiet interlinear list. Japanese carries the line;
@@ -1763,6 +2005,8 @@ button.weekly-mochi-row:active {
   right: 0;
   bottom: 0;
   z-index: 30;
+  display: flex;
+  flex-direction: column;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--paper-raised) 94%, transparent);
   backdrop-filter: blur(10px);
@@ -1829,6 +2073,72 @@ button.weekly-mochi-row:active {
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
 }
 
+/* Reader settings: three category buttons anchored at the bottom;
+   the open panel renders above them (DOM order keeps buttons first). */
+.dock-categories {
+  order: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.dock-category {
+  min-height: 44px;
+  padding: 8px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dock-category-ja {
+  font-family: var(--serif-ja);
+  font-weight: 400;
+  margin-right: 2px;
+}
+
+.reader-themed .dock-category.active {
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 14%, var(--paper));
+  border-color: color-mix(in srgb, var(--reader-color, #b4552d) 65%, var(--line));
+  color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
+}
+
+.dock-panel {
+  order: 1;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto 8px;
+  animation: dock-panel-in 0.18s ease;
+  transform-origin: bottom center;
+}
+
+@keyframes dock-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-panel {
+    animation: none;
+  }
+}
+
+.dock-panel .segmented {
+  margin-bottom: 8px;
+}
+
 .dock-row {
   display: flex;
   gap: 6px;
@@ -1854,14 +2164,14 @@ button.weekly-mochi-row:active {
 .dock-toggle.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
 .dock-toggle.play {
   background: var(--warm);
   border-color: var(--warm);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -1995,7 +2305,7 @@ button.weekly-mochi-row:active {
 }
 
 .listen-icon-button.playing {
-  color: #ffffff;
+  color: var(--on-accent);
   background: var(--warm);
 }
 
@@ -2689,6 +2999,12 @@ button.weekly-mochi-row:active {
   .dock-row::-webkit-scrollbar {
     display: none;
   }
+  /* Reading toggles wrap so none hide offscreen in the panel. */
+  #dock-panel-reading .dock-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    justify-content: center;
+  }
   .dock-toggle {
     flex: 0 0 auto;
     padding: 8px 9px;
@@ -3026,7 +3342,7 @@ button.weekly-mochi-row:active {
   padding: 12px 16px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 .export-status {
@@ -3095,7 +3411,7 @@ button.weekly-mochi-row:active {
 .grammar-level-option.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .level-pill.gram-mastered {
   background: var(--accent-soft);
@@ -3305,4 +3621,73 @@ button.weekly-mochi-row:active {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Home settings sheet (gear in the home header): reuses the dock
+   controls, so segmented/toggle/theme-picker styles come along. */
+.settings-sheet .settings-section {
+  margin-top: 24px;
+}
+
+.settings-sheet .segmented {
+  margin: 0 0 8px;
+  max-width: none;
+}
+
+.settings-sheet .dock-row {
+  justify-content: flex-start;
+  margin: 0;
+  max-width: none;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.settings-row-label {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.settings-sheet .dock-theme {
+  background: var(--paper);
+}
+
+.settings-note {
+  margin-top: 8px !important;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.settings-note-first {
+  margin: 0 0 12px !important;
+}
+
+.settings-link-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.settings-link-button .ui-icon {
+  color: var(--accent);
+}
+
+.settings-link-chevron {
+  margin-left: auto;
+  display: inline-flex;
+  color: var(--ink-faint);
 }

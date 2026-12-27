@@ -11,6 +11,7 @@ import type {
   LearnerState,
   Piece,
   ReaderTheme,
+  ColorMode,
   Sentence,
   Serial,
   SerialId,
@@ -139,7 +140,8 @@ type IconName =
   | 'play'
   | 'pause'
   | 'stop'
-  | 'voice';
+  | 'voice'
+  | 'settings';
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, React.ReactNode> = {
@@ -212,6 +214,12 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
         <path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2" />
       </>
     ),
+    settings: (
+      <>
+        <polygon points="17.9,10.0 18.1,10.9 21.1,10.8 21.1,13.2 18.1,13.1 17.9,14.0 17.5,14.8 17.1,15.5 19.3,17.6 17.6,19.3 15.5,17.1 14.8,17.5 14.0,17.9 13.1,18.1 13.2,21.1 10.8,21.1 10.9,18.1 10.0,17.9 9.2,17.5 8.5,17.1 6.4,19.3 4.7,17.6 6.9,15.5 6.5,14.8 6.1,14.0 5.9,13.1 2.9,13.2 2.9,10.8 5.9,10.9 6.1,10.0 6.5,9.2 6.9,8.5 4.7,6.4 6.4,4.7 8.5,6.9 9.2,6.5 10.0,6.1 10.9,5.9 10.8,2.9 13.2,2.9 13.1,5.9 14.0,6.1 14.8,6.5 15.5,6.9 17.6,4.7 19.3,6.4 17.1,8.5 17.5,9.2" />
+        <circle cx="12" cy="12" r="3.2" />
+      </>
+    ),
   };
   return (
     <svg
@@ -236,10 +244,13 @@ function HeaderActions({
   wordCount,
   onHelp,
   onWords,
+  onSettings,
 }: {
   wordCount: number;
   onHelp: () => void;
   onWords: () => void;
+  /** Home only: gear opening the settings sheet. */
+  onSettings?: () => void;
 }) {
   return (
     <span className="hero-actions">
@@ -266,6 +277,17 @@ function HeaderActions({
           </span>
         )}
       </button>
+      {onSettings && (
+        <button
+          type="button"
+          className="icon-nav-button"
+          onClick={onSettings}
+          aria-label="Settings"
+          title="Settings"
+        >
+          <Icon name="settings" />
+        </button>
+      )}
     </span>
   );
 }
@@ -309,6 +331,7 @@ type Sheet =
     }
   | { type: 'voice' }
   | { type: 'help' }
+  | { type: 'settings' }
   | null;
 
 function viewFromHash(): View {
@@ -454,6 +477,19 @@ export default function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  // Colour mode: resolve auto against the system, live-switch on change.
+  useEffect(() => {
+    const mode = state.colorMode ?? 'auto';
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      document.documentElement.dataset.mode =
+        mode === 'dark' || (mode === 'auto' && mq.matches) ? 'dark' : 'light';
+    };
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [state.colorMode]);
 
   useEffect(() => {
     document.body.style.overflow = sheet ? 'hidden' : '';
@@ -672,6 +708,7 @@ export default function App() {
           onOpenSerial={(serialId) => navigate({ kind: 'serial', serialId })}
           onWords={() => navigate({ kind: 'words' })}
           onHelp={() => setSheet({ type: 'help' })}
+          onSettings={() => setSheet({ type: 'settings' })}
         />
       )}
       {view.kind === 'browse' && (
@@ -768,6 +805,16 @@ export default function App() {
         />
       )}
       {sheet?.type === 'help' && <HelpSheet onClose={dismissHelp} />}
+      {sheet?.type === 'settings' && (
+        <SettingsSheet
+          state={state}
+          update={update}
+          onClose={() => setSheet(null)}
+          onOpenVoice={() => setSheet({ type: 'voice' })}
+          onHelp={() => setSheet({ type: 'help' })}
+          onRestoreBackup={restoreBackup}
+        />
+      )}
       {sheet?.type === 'voice' && (
         <VoiceSheet
           state={state}
@@ -1405,6 +1452,7 @@ function Library({
   onOpenSerial,
   onWords,
   onHelp,
+  onSettings,
 }: {
   state: LearnerState;
   onOpen: (pieceId: string) => void;
@@ -1413,6 +1461,7 @@ function Library({
   onOpenSerial: OpenSerialHandler;
   onWords: () => void;
   onHelp: () => void;
+  onSettings: () => void;
 }) {
   const lastPiece = state.lastPieceId
     ? PIECES.find((p) => p.id === state.lastPieceId)
@@ -1439,7 +1488,7 @@ function Library({
           <p className="brand">
             もぐもぐ <span>Mogumogu</span>
           </p>
-          <HeaderActions wordCount={wordCount} onHelp={onHelp} onWords={onWords} />
+          <HeaderActions wordCount={wordCount} onHelp={onHelp} onWords={onWords} onSettings={onSettings} />
         </div>
         <h1>A mochi a day.</h1>
         <p className="hero-sub">
@@ -2012,6 +2061,141 @@ const ASSISTANCE_LABELS: { id: AssistanceLevel; label: string; ja: string }[] = 
   { id: 'guided', label: 'Guided', ja: 'ガイド' },
 ];
 
+type UpdateState = (fn: (prev: LearnerState) => LearnerState) => void;
+
+/* Settings controls shared by the reader dock and the home settings
+   sheet, so both surfaces edit the same persisted state. */
+
+function AssistancePresetControl({
+  state,
+  update,
+}: {
+  state: LearnerState;
+  update: UpdateState;
+}) {
+  return (
+    <div className="segmented assistance-segmented" role="group" aria-label="Assistance level">
+      {ASSISTANCE_LABELS.map(({ id, label, ja }) => (
+        <button
+          key={id}
+          type="button"
+          className={state.assistance.level === id ? 'segment active' : 'segment'}
+          aria-pressed={state.assistance.level === id}
+          onClick={() =>
+            update((prev) => ({
+              ...prev,
+              assistance: { level: id, ...ASSISTANCE_PRESETS[id] },
+            }))
+          }
+        >
+          <span className="segment-ja">{ja}</span>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function AssistanceToggles({
+  state,
+  update,
+}: {
+  state: LearnerState;
+  update: UpdateState;
+}) {
+  const settings = state.assistance;
+  const toggle = (key: 'furigana' | 'romaji' | 'translation' | 'chunked') =>
+    update((prev) => ({
+      ...prev,
+      assistance: { ...prev.assistance, [key]: !prev.assistance[key] },
+    }));
+  const options = [
+    ['furigana', 'ふりがな'],
+    ['romaji', 'Romaji'],
+    ['translation', '訳'],
+    ['chunked', 'Chunks'],
+  ] as const;
+  return (
+    <div className="dock-row">
+      {options.map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          className={settings[key] ? 'dock-toggle active' : 'dock-toggle'}
+          aria-pressed={settings[key]}
+          onClick={() => toggle(key)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ColorModeControl({
+  state,
+  update,
+}: {
+  state: LearnerState;
+  update: UpdateState;
+}) {
+  return (
+    <div className="segmented color-mode-segmented" role="group" aria-label="Colour mode">
+      {(
+        [
+          ['auto', '自動 Auto'],
+          ['light', '明るい Light'],
+          ['dark', '暗い Dark'],
+        ] as [ColorMode, string][]
+      ).map(([mode, label]) => (
+        <button
+          key={mode}
+          type="button"
+          className={`segment${(state.colorMode ?? 'auto') === mode ? ' active' : ''}`}
+          aria-pressed={(state.colorMode ?? 'auto') === mode}
+          onClick={() => update((prev) => ({ ...prev, colorMode: mode }))}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReaderThemeControl({
+  state,
+  update,
+}: {
+  state: LearnerState;
+  update: UpdateState;
+}) {
+  return (
+    <label className="dock-theme">
+      <span className="dock-theme-dot" aria-hidden="true" />
+      <select
+        className="dock-theme-select"
+        aria-label="Reader theme"
+        title="Reader theme"
+        value={state.readerTheme ?? 'follow-serial'}
+        onChange={(e) =>
+          update((prev) => ({
+            ...prev,
+            readerTheme: e.target.value as ReaderTheme,
+          }))
+        }
+      >
+        <option value="follow-serial">Follow serial</option>
+        <option value="mogumogu">Mogumogu warm</option>
+        {SERIALS.map((serial) => (
+          <option key={serial.id} value={serial.id}>
+            {serial.labelJa} {serial.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function Reader({
   piece,
   state,
@@ -2036,7 +2220,11 @@ function Reader({
     () => state.pieces[piece.id]?.progress ?? 0,
   );
   const [dockVisible, setDockVisible] = useState(true);
+  const [dockCategory, setDockCategory] = useState<'reading' | 'sound' | 'theme' | null>(null);
   const [revealedTranslations, setRevealedTranslations] = useState<Set<string>>(new Set());
+  // Per-sentence chunking (区切り): session-only, one hard sentence at a
+  // time without switching the whole piece to Guided.
+  const [chunkedSentences, setChunkedSentences] = useState<Set<string>>(new Set());
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const { voices, loaded: voicesLoaded } = useJapaneseVoices();
@@ -2199,20 +2387,6 @@ function Reader({
     [audioAvailable, audioSource, voicevoxSelection, state.speechRate, state.speechVoiceURI],
   );
 
-  const setLevel = (level: AssistanceLevel) => {
-    update((prev) => ({
-      ...prev,
-      assistance: { level, ...ASSISTANCE_PRESETS[level] },
-    }));
-  };
-
-  const toggleSetting = (key: 'furigana' | 'romaji' | 'translation' | 'chunked') => {
-    update((prev) => ({
-      ...prev,
-      assistance: { ...prev.assistance, [key]: !prev.assistance[key] },
-    }));
-  };
-
   const cycleRate = () => {
     const rates = [0.7, 0.85, 1];
     const next = rates[(rates.indexOf(state.speechRate) + 1) % rates.length] ?? 0.85;
@@ -2294,6 +2468,7 @@ function Reader({
         {piece.sentences.map((sentence, index) => {
           const showTranslation =
             settings.translation || revealedTranslations.has(sentence.id);
+          const sentenceChunked = settings.chunked || chunkedSentences.has(sentence.id);
           return (
             <section
               key={sentence.id}
@@ -2304,33 +2479,24 @@ function Reader({
               <SentenceText
                 sentence={sentence}
                 furigana={settings.furigana}
-                chunked={settings.chunked}
-                showChunkRomaji={settings.romaji}
-                showChunkMeaning={settings.translation}
-                hideFamiliarFurigana={state.hideFamiliarFurigana !== false}
+                chunked={sentenceChunked}
+                showChunkMeaning={showTranslation}
                 state={state}
                 onOpenWord={(token) =>
                   token.vocabId && onOpenWord(token.vocabId, piece, sentence, token)
                 }
                 onOpenSentence={() => onOpenSentence(sentence, index)}
               />
-              {settings.romaji && !settings.chunked && (
+              {settings.romaji && !sentenceChunked && (
                 <p className="sentence-romaji">{sentence.romaji}</p>
               )}
-              {/* In chunked view the per-chunk meanings already carry the
-                  translation; the full sentence translation only appears
-                  when explicitly revealed. */}
-              {(revealedTranslations.has(sentence.id) ||
-                (showTranslation && !settings.chunked)) && (
+              {/* Chunked sentences move romaji (always) and, when
+                  translation is on/revealed, English into the chunks, so
+                  neither full-sentence line duplicates them underneath. */}
+              {showTranslation && !sentenceChunked && (
                 <p className="sentence-translation">{sentence.translation}</p>
               )}
               <div className="sentence-actions">
-                <ListenIconButton
-                  label="Listen to this sentence"
-                  disabled={!audioAvailable}
-                  playing={playingIndex === index}
-                  onClick={() => playSentence(sentence, index)}
-                />
                 {!settings.translation && (
                   <button
                     type="button"
@@ -2355,6 +2521,25 @@ function Reader({
                     <span className="note-dot" aria-hidden="true" />
                   )}
                 </button>
+                {!settings.chunked && (
+                  <button
+                    type="button"
+                    className={`sentence-action${chunkedSentences.has(sentence.id) ? ' active' : ''}`}
+                    aria-pressed={chunkedSentences.has(sentence.id)}
+                    aria-label="Chunk this sentence into phrases"
+                    onClick={() => toggleInSet(setChunkedSentences, sentence.id)}
+                  >
+                    区切り Chunks
+                  </button>
+                )}
+                <span className="sentence-listen">
+                  <ListenIconButton
+                    label="Listen to this sentence"
+                    disabled={!audioAvailable}
+                    playing={playingIndex === index}
+                    onClick={() => playSentence(sentence, index)}
+                  />
+                </span>
               </div>
             </section>
           );
@@ -2379,7 +2564,7 @@ function Reader({
         <button
           type="button"
           className="dock-handle"
-          onClick={() => setDockVisible(true)}
+          onClick={() => { setDockCategory(null); setDockVisible(true); }}
           aria-label="Show reading controls"
           title="Reading controls"
         >
@@ -2387,151 +2572,117 @@ function Reader({
         </button>
       )}
       <div className={`dock${dockVisible ? '' : ' dock-hidden'}`}>
-        <div className="segmented" role="group" aria-label="Assistance level">
-          {ASSISTANCE_LABELS.map(({ id, label, ja }) => (
-            <button
-              key={id}
-              type="button"
-              className={settings.level === id ? 'segment active' : 'segment'}
-              aria-pressed={settings.level === id}
-              onClick={() => setLevel(id)}
-            >
-              <span className="segment-ja">{ja}</span>
-              {label}
-            </button>
-          ))}
+        <div className="dock-categories" role="group" aria-label="Reading settings">
+          <button
+            key="reading"
+            type="button"
+            className={dockCategory === 'reading' ? 'dock-category active' : 'dock-category'}
+            aria-expanded={dockCategory === 'reading'}
+            aria-controls="dock-panel-reading"
+            onClick={() => setDockCategory(dockCategory === 'reading' ? null : 'reading')}
+          >
+            <span className="dock-category-ja">読み方</span> Reading
+          </button>
+          <button
+            key="sound"
+            type="button"
+            className={dockCategory === 'sound' ? 'dock-category active' : 'dock-category'}
+            aria-expanded={dockCategory === 'sound'}
+            aria-controls="dock-panel-sound"
+            onClick={() => setDockCategory(dockCategory === 'sound' ? null : 'sound')}
+          >
+            <span className="dock-category-ja">音</span> Sound
+          </button>
+          <button
+            key="theme"
+            type="button"
+            className={dockCategory === 'theme' ? 'dock-category active' : 'dock-category'}
+            aria-expanded={dockCategory === 'theme'}
+            aria-controls="dock-panel-theme"
+            onClick={() => setDockCategory(dockCategory === 'theme' ? null : 'theme')}
+          >
+            <span className="dock-category-ja">色</span> Theme
+          </button>
         </div>
-        <div className="dock-row">
-          <button
-            type="button"
-            className={settings.furigana ? 'dock-toggle active' : 'dock-toggle'}
-            aria-pressed={settings.furigana}
-            onClick={() => toggleSetting('furigana')}
-          >
-            ふりがな
-          </button>
-          <button
-            type="button"
-            className={state.hideFamiliarFurigana !== false ? 'dock-toggle active' : 'dock-toggle'}
-            aria-pressed={state.hideFamiliarFurigana !== false}
-            aria-label="Hide furigana for familiar words"
-            title="Hide furigana for words marked Familiar or Mastered"
-            onClick={() =>
-              update((prev) => ({
-                ...prev,
-                hideFamiliarFurigana: prev.hideFamiliarFurigana === false,
-              }))
-            }
-          >
-            Familiar: no ふりがな
-          </button>
-          <button
-            type="button"
-            className={settings.romaji ? 'dock-toggle active' : 'dock-toggle'}
-            aria-pressed={settings.romaji}
-            onClick={() => toggleSetting('romaji')}
-          >
-            Romaji
-          </button>
-          <button
-            type="button"
-            className={settings.translation ? 'dock-toggle active' : 'dock-toggle'}
-            aria-pressed={settings.translation}
-            onClick={() => toggleSetting('translation')}
-          >
-            訳
-          </button>
-          <button
-            type="button"
-            className={settings.chunked ? 'dock-toggle active' : 'dock-toggle'}
-            aria-pressed={settings.chunked}
-            onClick={() => toggleSetting('chunked')}
-          >
-            Chunks
-          </button>
-          {playingIndex === null ? (
-            <button
-              type="button"
-              className="dock-toggle play"
-              disabled={!audioAvailable}
-              aria-label="Play whole passage"
-              title={audioAvailable ? 'Play whole passage' : 'No Japanese voice available'}
-              onClick={() => playFrom(0)}
-            >
-              <Icon name="play" />
-            </button>
-          ) : (
-            <>
+        {dockCategory === 'reading' && (
+          <div className="dock-panel" id="dock-panel-reading">
+            <AssistancePresetControl state={state} update={update} />
+            <AssistanceToggles state={state} update={update} />
+          </div>
+        )}
+        {dockCategory === 'sound' && (
+          <div className="dock-panel" id="dock-panel-sound">
+            <div className="dock-row">
+            {playingIndex === null ? (
               <button
                 type="button"
                 className="dock-toggle play"
-                aria-label={paused ? 'Resume playback' : 'Pause playback'}
-                title={paused ? 'Resume' : 'Pause'}
-                onClick={() => {
-                  if (paused) {
-                    controllerRef.current?.resume();
-                    setPaused(false);
-                  } else {
-                    controllerRef.current?.pause();
-                    setPaused(true);
-                  }
-                }}
+                disabled={!audioAvailable}
+                aria-label="Play whole passage"
+                title={audioAvailable ? 'Play whole passage' : 'No Japanese voice available'}
+                onClick={() => playFrom(0)}
               >
-                <Icon name={paused ? 'play' : 'pause'} />
+                <Icon name="play" />
               </button>
-              <button
-                type="button"
-                className="dock-toggle"
-                onClick={stopPlayback}
-                aria-label="Stop playback"
-                title="Stop"
-              >
-                <Icon name="stop" />
-              </button>
-            </>
-          )}
-          <label className="dock-theme">
-            <span className="dock-theme-dot" aria-hidden="true" />
-            <select
-              className="dock-theme-select"
-              aria-label="Reader theme"
-              title="Reader theme"
-              value={state.readerTheme ?? 'follow-serial'}
-              onChange={(e) =>
-                update((prev) => ({
-                  ...prev,
-                  readerTheme: e.target.value as ReaderTheme,
-                }))
-              }
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="dock-toggle play"
+                  aria-label={paused ? 'Resume playback' : 'Pause playback'}
+                  title={paused ? 'Resume' : 'Pause'}
+                  onClick={() => {
+                    if (paused) {
+                      controllerRef.current?.resume();
+                      setPaused(false);
+                    } else {
+                      controllerRef.current?.pause();
+                      setPaused(true);
+                    }
+                  }}
+                >
+                  <Icon name={paused ? 'play' : 'pause'} />
+                </button>
+                <button
+                  type="button"
+                  className="dock-toggle"
+                  onClick={stopPlayback}
+                  aria-label="Stop playback"
+                  title="Stop"
+                >
+                  <Icon name="stop" />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="dock-toggle"
+              onClick={cycleRate}
+              aria-label="Playback speed"
+              title="Playback speed"
             >
-              <option value="follow-serial">Theme: Follow serial</option>
-              <option value="mogumogu">Theme: Mogumogu warm</option>
-              {SERIALS.map((serial) => (
-                <option key={serial.id} value={serial.id}>
-                  Theme: {serial.labelJa} {serial.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="dock-toggle"
-            onClick={onOpenVoice}
-            aria-label="Choose Japanese voice"
-            title="Choose Japanese voice"
-          >
-            <Icon name="voice" />
-          </button>
-          <button
-            type="button"
-            className="dock-toggle"
-            onClick={cycleRate}
-            aria-label="Playback speed"
-            title="Playback speed"
-          >
-            {state.speechRate}×
-          </button>
-        </div>
+              Speed {state.speechRate}×
+            </button>
+            <button
+              type="button"
+              className="dock-toggle"
+              onClick={onOpenVoice}
+              aria-label="Choose Japanese voice"
+              title="Choose Japanese voice"
+            >
+              <Icon name="voice" /> Voice settings
+            </button>
+            </div>
+          </div>
+        )}
+        {dockCategory === 'theme' && (
+          <div className="dock-panel" id="dock-panel-theme">
+            <ColorModeControl state={state} update={update} />
+            <div className="dock-row">
+              <ReaderThemeControl state={state} update={update} />
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );
@@ -2586,9 +2737,7 @@ function SentenceText({
   sentence,
   furigana,
   chunked = false,
-  showChunkRomaji = false,
   showChunkMeaning = false,
-  hideFamiliarFurigana,
   state,
   onOpenWord,
   onOpenSentence,
@@ -2596,16 +2745,14 @@ function SentenceText({
   sentence: Sentence;
   furigana: boolean;
   /**
-   * Guided/chunked view: phrases flow inline as wrapped groups, each with
-   * its romaji and English meaning underneath, instead of one row per
-   * chunk. Words stay tappable inside their chunk; tapping elsewhere in
-   * the sentence still opens the sentence sheet.
+   * Guided/chunked view: phrases flow inline as wrapped groups instead
+   * of one row per chunk. Romaji always sits under each chunk; English
+   * joins it only when translation is on (or revealed for this
+   * sentence). Words stay tappable inside their chunk; tapping
+   * elsewhere in the sentence still opens the sentence sheet.
    */
   chunked?: boolean;
-  showChunkRomaji?: boolean;
   showChunkMeaning?: boolean;
-  /** Fade furigana on Familiar/Mastered words (training wheels off). */
-  hideFamiliarFurigana: boolean;
   state: LearnerState;
   onOpenWord: (token: Token) => void;
   onOpenSentence: () => void;
@@ -2620,9 +2767,8 @@ function SentenceText({
         furigana={
           furigana &&
           !(
-            hideFamiliarFurigana &&
-            (state.words[token.vocabId]?.level === 'familiar' ||
-              state.words[token.vocabId]?.level === 'mastered')
+            state.words[token.vocabId]?.level === 'familiar' ||
+            state.words[token.vocabId]?.level === 'mastered'
           )
         }
         level={state.words[token.vocabId]?.level}
@@ -2694,16 +2840,12 @@ function SentenceText({
           <span className="inline-chunk-jp" lang="ja">
             {tokens.map((token, j) => renderToken(token, `${i}-${j}`))}
           </span>
-          {(showChunkRomaji || showChunkMeaning) && (
-            <span className="inline-chunk-meta">
-              {showChunkRomaji && (
-                <span className="inline-chunk-romaji">{chunk.romaji}</span>
-              )}
-              {showChunkMeaning && (
-                <span className="inline-chunk-meaning">{chunk.meaning}</span>
-              )}
-            </span>
-          )}
+          <span className="inline-chunk-meta">
+            <span className="inline-chunk-romaji">{chunk.romaji}</span>
+            {showChunkMeaning && (
+              <span className="inline-chunk-meaning">{chunk.meaning}</span>
+            )}
+          </span>
         </span>
       ))}
     </p>
@@ -3313,14 +3455,16 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         <div className="sheet-section">
           <h3>Assistance that fades</h3>
           <p>
-            The dock at the bottom of a piece switches between <strong>Independent</strong>{' '}
+            The dock at the bottom of a piece has three settings — 読み方 Reading, 音 Sound, and 色 Theme. Reading switches between <strong>Independent</strong>{' '}
             (Japanese only), <strong>Light</strong> (furigana over kanji), and{' '}
             <strong>Guided</strong> (the sentence in inline phrase chunks, each with
             romaji + meaning underneath). Furigana, romaji, translation,
             and chunks also toggle individually, any time, mid-read. Use as much
             help as you need today; turn it down as reading gets easier.
             The reader's colours follow the piece's serial by default —
-            change that with the Theme picker in the dock.
+            change that under 色 Theme in the dock, where you can also pick light, dark, or follow your system （自動 Auto).
+            The gear in the home header （設定 Settings) has the same
+            theme and reading controls, plus voice, export, and backup.
           </p>
         </div>
 
@@ -3331,7 +3475,10 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
             used, and grammar anchored on it. Tap a whole <strong>sentence</strong> (or
             解説 Explain) for the translation, a chunk-by-chunk breakdown, grammar
             notes, and occasionally a side note explaining why that sentence works
-            the way it does. Both sheets have a{' '}
+            the way it does. One hard sentence? <strong>区切り Chunks</strong> under it
+            breaks just that sentence into phrases, without switching the whole
+            piece to Guided — romaji sits under each phrase, and English joins
+            it when translation is on. Both sheets have a{' '}
             <strong>My note</strong> box for your own words — a small dot marks words and
             sentences you've noted.
           </p>
@@ -3359,7 +3506,7 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         <div className="sheet-section">
           <h3>Listen</h3>
           <p>
-            Every sentence has a listen button, and ▶ in the dock plays the whole piece.
+            Every sentence has a listen button, and ▶ under 音 Sound in the dock plays the whole piece.
             Dialogue is cast — each character keeps their own voice across stories, with
             a calm narrator for narration. Change voices and speed in the voice settings.
           </p>
@@ -3977,7 +4124,7 @@ function VoiceSheet({
 
   return (
     <SheetShell
-      themeStyle={piece ? readerThemeStyle(state, piece) : undefined}
+      themeStyle={readerThemeStyle(state, piece)}
       title="Japanese voice"
       onClose={onClose}
     >
@@ -4329,25 +4476,54 @@ function FamiliarityGuide() {
 
 /* ---------------- Words & progress ---------------- */
 
-function WordsView({
+/* ---------------- Home settings ---------------- */
+
+/** Wordlist export buttons + status; shared by settings and Words. */
+function ExportControls({ state }: { state: LearnerState }) {
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+  return (
+    <>
+      <div className="export-buttons">
+        <button
+          type="button"
+          className="export-button"
+          onClick={() => {
+            downloadExport(buildExport(state));
+            setExportStatus('JSON downloaded — attach it in chat.');
+          }}
+        >
+          Download JSON
+        </button>
+        <button
+          type="button"
+          className="export-button"
+          onClick={async () => {
+            const ok = await copyText(exportToMarkdown(buildExport(state)));
+            setExportStatus(
+              ok ? 'Markdown copied — paste it into chat.' : 'Copy failed — use Download JSON.',
+            );
+          }}
+        >
+          Copy markdown
+        </button>
+      </div>
+      {exportStatus && (
+        <p className="export-status" role="status">
+          {exportStatus}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Backup download + restore-from-file; shared by settings and Words. */
+function BackupControls({
   state,
-  onBack,
-  onOpenPiece,
-  onOpenWord,
-  onSetGrammarLevel,
-  onHelp,
   onRestoreBackup,
 }: {
   state: LearnerState;
-  onBack: () => void;
-  onOpenPiece: (pieceId: string) => void;
-  onOpenWord: (vocabId: string) => void;
-  onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
-  onHelp: () => void;
   onRestoreBackup: (state: LearnerState) => void;
 }) {
-  const [filter, setFilter] = useState<Familiarity | 'all'>('all');
-  const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -4372,6 +4548,167 @@ function WordsView({
     }
     onRestoreBackup(restored);
   };
+
+  return (
+    <>
+      <div className="export-buttons">
+        <button
+          type="button"
+          className="export-button"
+          onClick={() => {
+            downloadBackup(state);
+            setBackupStatus('Backup downloaded — keep it somewhere safe.');
+          }}
+        >
+          Download backup
+        </button>
+        <button
+          type="button"
+          className="export-button secondary"
+          onClick={() => backupInputRef.current?.click()}
+        >
+          Restore from file…
+        </button>
+        <input
+          ref={backupInputRef}
+          type="file"
+          accept="application/json,.json"
+          className="visually-hidden"
+          aria-label="Choose a Mogumogu backup file to restore"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void importBackupFile(file);
+          }}
+        />
+      </div>
+      {backupStatus && (
+        <p className="export-status" role="status">
+          {backupStatus}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Settings from the home gear: the same theme/reading controls as the
+ * reader dock, plus voice, export, backup, and help — so nothing
+ * requires opening a piece first.
+ */
+function SettingsSheet({
+  state,
+  update,
+  onClose,
+  onOpenVoice,
+  onHelp,
+  onRestoreBackup,
+}: {
+  state: LearnerState;
+  update: UpdateState;
+  onClose: () => void;
+  onOpenVoice: () => void;
+  onHelp: () => void;
+  onRestoreBackup: (state: LearnerState) => void;
+}) {
+  return (
+    <SheetShell
+      title="Settings"
+      onClose={onClose}
+      themeStyle={readerThemeStyle(state)}
+    >
+      <div className="settings-sheet">
+        <p className="sheet-eyebrow">もぐもぐ · Mogumogu</p>
+        <h2 className="help-title">設定 Settings</h2>
+
+        <div className="sheet-section settings-section">
+          <h3>色 Theme</h3>
+          <ColorModeControl state={state} update={update} />
+          <div className="settings-row">
+            <span className="settings-row-label">Reader colour</span>
+            <ReaderThemeControl state={state} update={update} />
+          </div>
+          <p className="settings-note">
+            Follow serial tints each piece with its serial's colour; pin
+            Mogumogu warm or one serial to use it everywhere.
+          </p>
+        </div>
+
+        <div className="sheet-section settings-section">
+          <h3>読み方 Reading</h3>
+          <AssistancePresetControl state={state} update={update} />
+          <AssistanceToggles state={state} update={update} />
+          <p className="settings-note">
+            Your default assistance — still changeable mid-read from the
+            dock. Familiar words always lose their furigana.
+          </p>
+        </div>
+
+        <div className="sheet-section settings-section">
+          <h3>音 Sound</h3>
+          <button type="button" className="settings-link-button" onClick={onOpenVoice}>
+            <Icon name="voice" /> Voice settings
+            <span className="settings-link-chevron" aria-hidden="true">
+              <Icon name="chevron-right" size={18} />
+            </span>
+          </button>
+          <p className="settings-note">
+            Cast voices per character, a single VOICEVOX voice, or your
+            device voice.
+          </p>
+        </div>
+
+        <div className="sheet-section settings-section">
+          <h3>Export wordlist</h3>
+          <p className="settings-note settings-note-first">
+            Send this to Muse to get new pieces calibrated to what you
+            actually know.
+          </p>
+          <ExportControls state={state} />
+        </div>
+
+        <div className="sheet-section settings-section">
+          <h3>Backup &amp; restore</h3>
+          <p className="settings-note settings-note-first">
+            Progress lives only in this browser — no account. A backup
+            carries everything to another device; restoring replaces
+            everything here.
+          </p>
+          <BackupControls state={state} onRestoreBackup={onRestoreBackup} />
+        </div>
+
+        <div className="sheet-section settings-section">
+          <h3>Help</h3>
+          <button type="button" className="settings-link-button" onClick={onHelp}>
+            <Icon name="help" /> How Mogumogu works
+            <span className="settings-link-chevron" aria-hidden="true">
+              <Icon name="chevron-right" size={18} />
+            </span>
+          </button>
+        </div>
+      </div>
+    </SheetShell>
+  );
+}
+
+function WordsView({
+  state,
+  onBack,
+  onOpenPiece,
+  onOpenWord,
+  onSetGrammarLevel,
+  onHelp,
+  onRestoreBackup,
+}: {
+  state: LearnerState;
+  onBack: () => void;
+  onOpenPiece: (pieceId: string) => void;
+  onOpenWord: (vocabId: string) => void;
+  onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
+  onHelp: () => void;
+  onRestoreBackup: (state: LearnerState) => void;
+}) {
+  const [filter, setFilter] = useState<Familiarity | 'all'>('all');
   const grammarCounts = useMemo(() => {
     const result: Record<GrammarLevel | 'unmarked', number> = {
       learning: 0,
@@ -4470,35 +4807,7 @@ function WordsView({
           Send this to Muse to get new stories and articles calibrated to what you
           actually know — words by familiarity, grammar by level, slang flagged.
         </p>
-        <div className="export-buttons">
-          <button
-            type="button"
-            className="export-button"
-            onClick={() => {
-              downloadExport(buildExport(state));
-              setExportStatus('JSON downloaded — attach it in chat.');
-            }}
-          >
-            Download JSON
-          </button>
-          <button
-            type="button"
-            className="export-button"
-            onClick={async () => {
-              const ok = await copyText(exportToMarkdown(buildExport(state)));
-              setExportStatus(
-                ok ? 'Markdown copied — paste it into chat.' : 'Copy failed — use Download JSON.',
-              );
-            }}
-          >
-            Copy markdown
-          </button>
-        </div>
-        {exportStatus && (
-          <p className="export-status" role="status">
-            {exportStatus}
-          </p>
-        )}
+        <ExportControls state={state} />
       </section>
 
       <section className="words-section export-section">
@@ -4509,42 +4818,7 @@ function WordsView({
           notes, reading position, settings, and cast voices, all in one file.
           Restoring replaces everything on this device.
         </p>
-        <div className="export-buttons">
-          <button
-            type="button"
-            className="export-button"
-            onClick={() => {
-              downloadBackup(state);
-              setBackupStatus('Backup downloaded — keep it somewhere safe.');
-            }}
-          >
-            Download backup
-          </button>
-          <button
-            type="button"
-            className="export-button secondary"
-            onClick={() => backupInputRef.current?.click()}
-          >
-            Restore from file…
-          </button>
-          <input
-            ref={backupInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="visually-hidden"
-            aria-label="Choose a Mogumogu backup file to restore"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void importBackupFile(file);
-            }}
-          />
-        </div>
-        {backupStatus && (
-          <p className="export-status" role="status">
-            {backupStatus}
-          </p>
-        )}
+        <BackupControls state={state} onRestoreBackup={onRestoreBackup} />
       </section>
 
       {recentPieces.length > 0 && (

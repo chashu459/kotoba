@@ -86,11 +86,17 @@ contexts.
   (the chunked view: inline phrase chunks with furigana, romaji, and
   meaning). Individual toggles for furigana, romaji,
   translation, and chunks sit next to them, so any preset can be
-  customized mid-read. Romaji is a transitional
+  customized mid-read. Chunked sentences (Guided, or 区切り on one
+  sentence) always carry romaji under each chunk; English appears in
+  the chunks only when translation is on/revealed, replacing the
+  full-sentence romaji/translation lines. Romaji is a transitional
   aid you can keep as long as it helps. The reader's colours follow the
   piece's serial by default (accents, dock, progress, sheets, a subtle
-  background tint); the dock's Theme picker can pin Mogumogu warm or any
-  one serial's colour instead (persisted).
+  background tint); the dock's 色 Theme picker can pin Mogumogu warm or any
+  one serial's colour instead (persisted). The same panel has light/dark mode: 自動 Auto follows the system, or pin 明るい Light / 暗い Dark (persisted).
+  All of it — theme, reading defaults, voice, wordlist export,
+  backup/restore, help — is also in **設定 Settings**, the gear in the
+  home header, so nothing requires opening a piece first.
 - **Tap a word** → bottom sheet (side panel on desktop): reading, romaji,
   meaning, dictionary form, part of speech, a **conjugation breakdown**
   when the met form is inflected (form name + stem/ending split, e.g.
@@ -114,9 +120,8 @@ contexts.
   recognized as a whole word counts — per word, not per kanji) is
   Familiar; being able to read it aloud and use it yourself is Mastered.
   The same guide is in the word sheet and Words & progress. In
-  Light/Guided, furigana fades for Familiar/Mastered words by default
-  ("Hide furigana for familiar words" toggle in the reading controls,
-  persisted) — tapping the word still shows its reading. Romaji is
+  Light/Guided, furigana always fades for Familiar/Mastered words —
+  tapping the word still shows its reading. Romaji is
   sentence/chunk-level, so it does not fade per word.
 - **Tap a sentence** (or 解説 Explain) → sheet with furigana, romaji, natural
   translation, chunk-by-chunk breakdown, vocabulary list, and concise
@@ -269,7 +274,7 @@ encounter contexts, grammar levels, personal notes, onboarding state.
 Refreshing mid-piece returns you to the same sentence
 (hash routes: `#/read/<piece-id>`, `#/words`).
 
-**Backup & restore** — in Words & progress: **Download backup** saves the
+**Backup & restore** — in 設定 Settings (home gear) and Words & progress: **Download backup** saves the
 full state (familiarity, grammar levels, notes, reading position,
 settings, cast voices) as `mogumogu-backup-YYYY-MM-DD.json` (backups
 from before the rename, `kotoba-backup-*.json`, still restore fine);

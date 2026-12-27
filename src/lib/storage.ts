@@ -4,6 +4,7 @@ import type {
   GrammarLevel,
   LearnerState,
   ReaderTheme,
+  ColorMode,
   SerialId,
 } from '../types.ts';
 import { ASSISTANCE_PRESETS } from '../types.ts';
@@ -19,7 +20,6 @@ export const defaultState: LearnerState = {
   audioSource: 'voicevox',
   voicevoxSelection: 'cast',
   castVoices: {},
-  hideFamiliarFurigana: true,
   pieces: {},
   words: {},
   grammar: {},
@@ -49,6 +49,7 @@ const GRAMMAR_LEVELS: GrammarLevel[] = ['learning', 'familiar', 'mastered'];
 const ASSISTANCE_LEVELS: AssistanceLevel[] = ['independent', 'light', 'guided'];
 const SERIAL_IDS: SerialId[] = ['yui-ren', 'konbini', 'cafe', 'article'];
 const READER_THEMES: ReaderTheme[] = ['follow-serial', 'mogumogu', ...SERIAL_IDS];
+const COLOR_MODES: ColorMode[] = ['auto', 'light', 'dark'];
 
 /**
  * Validate + normalize an untrusted learner-state object (localStorage or
@@ -163,6 +164,9 @@ export function normalizeState(
     readerTheme: READER_THEMES.includes(input.readerTheme as ReaderTheme)
       ? (input.readerTheme as ReaderTheme)
       : undefined,
+    colorMode: COLOR_MODES.includes(input.colorMode as ColorMode)
+      ? (input.colorMode as ColorMode)
+      : undefined,
     speechRate: [0.7, 0.85, 1].includes(input.speechRate as number)
       ? (input.speechRate as number)
       : 0.85,
@@ -172,7 +176,6 @@ export function normalizeState(
     voicevoxSelection:
       typeof input.voicevoxSelection === 'string' ? input.voicevoxSelection : 'cast',
     castVoices: asStringRecord(input.castVoices),
-    hideFamiliarFurigana: bool(input.hideFamiliarFurigana, true),
     pieces,
     words,
     grammar,

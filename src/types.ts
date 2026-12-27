@@ -354,6 +354,9 @@ export type AssistanceLevel = 'independent' | 'light' | 'guided';
  */
 export type ReaderTheme = 'follow-serial' | 'mogumogu' | SerialId;
 
+/** Colour mode: follow the system (default), or pin light/dark. */
+export type ColorMode = 'auto' | 'light' | 'dark';
+
 export interface AssistanceSettings {
   level: AssistanceLevel;
   furigana: boolean;
@@ -391,12 +394,6 @@ export interface LearnerState {
    * their voice in every story. Missing entry = the character's default.
    */
   castVoices?: Record<string, string>;
-  /**
-   * Hide furigana for words marked Familiar/Mastered in Light/Guided, so
-   * known words stop carrying training wheels. Default on (undefined =
-   * on); tapping the word still shows its reading in the sheet.
-   */
-  hideFamiliarFurigana?: boolean;
   pieces: Record<string, PieceProgress>;
   words: Record<string, WordProgress>;
   /** Personal notes, keyed by vocab id / sentence id. Local to this
@@ -427,6 +424,8 @@ export interface LearnerState {
   followedSerials?: SerialId[];
   /** Reader colour theme. Undefined = 'follow-serial'. */
   readerTheme?: ReaderTheme;
+  /** Light/dark mode. Undefined = 'auto' (system). */
+  colorMode?: ColorMode;
   /** Grammar progress keyed by pattern (GrammarPoint.id). Unmarked = absent. */
   grammar?: Record<string, GrammarProgress>;
   /** Most recently opened piece, for "continue reading". */
