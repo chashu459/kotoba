@@ -5,7 +5,6 @@ import type {
   ReaderTheme,
   ColorMode,
   SerialId,
-  TapMode,
 } from '../types.ts';
 import { ASSISTANCE_PRESETS } from '../types.ts';
 
@@ -51,7 +50,6 @@ const ASSISTANCE_LEVELS: AssistanceLevel[] = ['independent', 'light', 'guided'];
 const SERIAL_IDS: SerialId[] = ['yui-ren', 'konbini', 'cafe', 'article'];
 const READER_THEMES: ReaderTheme[] = ['follow-serial', 'mogumogu', ...SERIAL_IDS];
 const COLOR_MODES: ColorMode[] = ['auto', 'light', 'dark'];
-const TAP_MODES: TapMode[] = ['bubble', 'furigana'];
 
 /**
  * Validate + normalize an untrusted learner-state object (localStorage or
@@ -200,14 +198,8 @@ export function normalizeState(
     colorMode: COLOR_MODES.includes(input.colorMode as ColorMode)
       ? (input.colorMode as ColorMode)
       : undefined,
-    // Legacy 'sheet' (direct-to-sheet, briefly shipped in settings)
-    // migrates to the Bubble default; unknown values drop to default.
-    tapMode:
-      input.tapMode === 'sheet'
-        ? 'bubble'
-        : TAP_MODES.includes(input.tapMode as TapMode)
-          ? (input.tapMode as TapMode)
-          : undefined,
+    // Legacy tapMode ('bubble'/'furigana'/'sheet') is dropped: word
+    // taps always show the reading bubble now.
     speechRate: [0.7, 0.85, 1].includes(input.speechRate as number)
       ? (input.speechRate as number)
       : 0.85,

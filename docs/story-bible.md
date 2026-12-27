@@ -62,6 +62,13 @@ each serial is a register lane — business-polite lives in the konbini,
 slang in 美咲 scenes, argumentative prose in articles, literary
 narration in the café.
 
+**Difficulty rule: at least one easier piece every day.** The daily
+main piece normally satisfies this. A harder piece — especially an
+article-register piece — may appear only on the same day as an easier
+piece, never as the day's only piece. Harder pieces are optional
+stretch reading alongside the day's accessible piece, not a replacement
+for it.
+
 **Cap: three serials + articles.** Continuity load is the constraint,
 not writing speed. No new serial starts until an arc concludes — the
 konbini ends Jan 31 (§5.2), which frees the first slot; decide then
@@ -406,6 +413,10 @@ format, not just narration with a name attached:
   would plausibly rest, and seasonal explainers （お正月, 節分, 桜）.
 - Article voice is 語り手; keep the explanatory register distinct from
   dialogue pieces — it teaches a different Japanese.
+- Articles count as harder pieces under the slate difficulty rule (§1):
+  schedule one only alongside an easier piece that day, never alone.
+  なぜ、人は忘れるのか stays as written — a stretch piece, not one to
+  simplify after the fact.
 
 ## 6. Future plans ledger
 

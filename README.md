@@ -88,8 +88,9 @@ contexts.
   meaning). Individual toggles for furigana, romaji,
   translation, and chunks sit next to them, so any preset can be
   customized mid-read. Chunked sentences (Guided, or 区切り on one
-  sentence) always carry romaji under each chunk; English appears in
-  the chunks only when translation is on for that sentence, replacing the
+  sentence) carry romaji under each chunk only when the Romaji toggle
+  is on; English appears in the chunks only when translation is on for
+  that sentence, replacing the
   full-sentence romaji/translation lines. Romaji is a transitional
   aid you can keep as long as it helps. The reader's colours follow the
   piece's serial by default (accents, dock, progress, sheets, a subtle
@@ -98,8 +99,7 @@ contexts.
   All of it — theme, reading defaults, voice, wordlist export,
   backup/restore, help — is also in **設定 Settings**, the gear in the
   home header, so nothing requires opening a piece first.
-- **Tap a word** → two tap modes in 読み方 Reading settings (dock +
-  home), no direct-to-sheet. Default 吹き出し Bubble: a small bubble
+- **Tap a word** → a 吹き出し Bubble (no direct-to-sheet): a small bubble
   anchored to the exact word tapped (caret tracks it even when the
   bubble clamps to a screen edge) with reading, romaji, and short
   meaning; tapping the bubble opens the full dictionary sheet (side
@@ -107,9 +107,6 @@ contexts.
   bubble also has a compact ふりがな toggle — the familiarity fade for
   that word (on = Recognized, off = Familiar), applied immediately
   while the bubble stays open.
-  ふりがな Furigana mode: tapping a word toggles that occurrence's
-  furigana inline for the session — overriding the familiarity fade
-  and the global furigana setting either way; tap again to restore.
   The sheet has: reading, romaji,
   meaning, dictionary form, part of speech, a **conjugation breakdown**
   when the met form is inflected (form name + stem/ending split, e.g.

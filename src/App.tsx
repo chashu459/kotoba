@@ -13,7 +13,6 @@ import type {
   ColorMode,
   Sentence,
   Serial,
-  TapMode,
   SerialId,
   Token,
   VocabEntry,
@@ -1025,6 +1024,20 @@ function CategoryChip({
   );
 }
 
+/** Consistent small reading-level label (e.g. N4-ish) shown wherever a
+ * piece is listed, so difficulty is visible before opening it. */
+function LevelLabel({ piece }: { piece: Piece }) {
+  return (
+    <span
+      className="level-label"
+      aria-label={`Reading level ${piece.level}`}
+      title={`Reading level ${piece.level}`}
+    >
+      {piece.level}
+    </span>
+  );
+}
+
 function readStateLabel(state: LearnerState, piece: Piece): string {
   const progress = state.pieces[piece.id];
   if (progress?.completed) return 'Read ✓';
@@ -1079,8 +1092,8 @@ function PieceCard({
       <p className="piece-romaji">{piece.titleRomaji}</p>
       <p className="piece-desc">{piece.description}</p>
       <p className="piece-meta">
-        {piece.level} · ~{piece.estimatedMinutes} min · {piece.sentences.length} sentences ·{' '}
-        {pieceVocabIds(piece).length} tappable words
+        <LevelLabel piece={piece} /> ~{piece.estimatedMinutes} min ·{' '}
+        {piece.sentences.length} sentences
       </p>
       {progress && progress.progress > 0.01 && (
         <span className="progress-track" aria-hidden="true">
@@ -1189,8 +1202,8 @@ function PiecePreviewSheet({
               <p className="piece-romaji">{piece.titleRomaji}</p>
               <p className="piece-desc">{piece.description}</p>
               <p className="piece-meta">
-                {piece.level} · ~{piece.estimatedMinutes} min · {piece.sentences.length}{' '}
-                sentences
+                <LevelLabel piece={piece} /> ~{piece.estimatedMinutes} min ·{' '}
+                {piece.sentences.length} sentences
               </p>
               <p className="piece-preview-status">{readStateLabel(state, piece)}</p>
               {started && !progress?.completed && (
@@ -1320,6 +1333,7 @@ function WeeklyMochi({
                       <span className="weekly-mochi-piece-title">{piece.title}</span>
                       <span className="weekly-mochi-piece-meta">
                         <SerialChip piece={piece} />
+                        <LevelLabel piece={piece} />
                         <span className="weekly-mochi-state">
                           {readStateLabel(state, piece)}
                         </span>
@@ -1836,8 +1850,8 @@ function Browse({
               >
                 <span className="browse-row-title">{piece.title}</span>
                 <span className="browse-row-meta">
-                  {formatPieceDate(piece.date)} · ~{piece.estimatedMinutes} min ·{' '}
-                  {readStateLabel(state, piece)}
+                  <LevelLabel piece={piece} /> {formatPieceDate(piece.date)} · ~
+                  {piece.estimatedMinutes} min · {readStateLabel(state, piece)}
                 </span>
               </button>
               <SerialChip piece={piece} onOpenSerial={onOpenSerial} />
@@ -1859,7 +1873,9 @@ function Browse({
               >
                 <span className="browse-grid-date">{formatPieceDate(piece.date)}</span>
                 <span className="browse-grid-title">{piece.title}</span>
-                <span className="browse-grid-meta">~{piece.estimatedMinutes} min</span>
+                <span className="browse-grid-meta">
+                  <LevelLabel piece={piece} /> ~{piece.estimatedMinutes} min
+                </span>
                 <span className="browse-grid-status">{readStateLabel(state, piece)}</span>
               </button>
               <SerialChip piece={piece} onOpenSerial={onOpenSerial} />
@@ -1963,13 +1979,11 @@ function SerialPage({
   );
   const wordCount = Object.keys(state.words).length;
   const ctaLabel =
-    readCount === episodes.length
+    readCount === episodes.length && episodes.length > 0
       ? 'Read again'
-      : nextStarted
+      : nextStarted || readCount > 0
         ? 'Continue'
-        : readCount > 0
-          ? 'Next piece'
-          : 'Start reading';
+        : 'Start reading';
 
   return (
     <main
@@ -2135,7 +2149,7 @@ function SerialPage({
                   <span className="serial-episode-text">
                     <span className="serial-episode-title">{piece.title}</span>
                     <span className="serial-episode-meta">
-                      {formatPieceDate(piece.date)}
+                      <LevelLabel piece={piece} /> {formatPieceDate(piece.date)}
                       {piece.series ? ` · ${piece.series}` : ''} · ~
                       {piece.estimatedMinutes} min · {readStateLabel(state, piece)}
                     </span>
@@ -2228,36 +2242,6 @@ function AssistanceToggles({
           className={settings[key] ? 'dock-toggle active' : 'dock-toggle'}
           aria-pressed={settings[key]}
           onClick={() => toggle(key)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function TapModeControl({
-  state,
-  update,
-}: {
-  state: LearnerState;
-  update: UpdateState;
-}) {
-  const tapMode = state.tapMode ?? 'bubble';
-  return (
-    <div className="segmented tap-mode-segmented" role="group" aria-label="Word tap mode">
-      {(
-        [
-          ['bubble', '吹き出し Bubble'],
-          ['furigana', 'ふりがな Furigana'],
-        ] as [TapMode, string][]
-      ).map(([mode, label]) => (
-        <button
-          key={mode}
-          type="button"
-          className={`segment${tapMode === mode ? ' active' : ''}`}
-          aria-pressed={tapMode === mode}
-          onClick={() => update((prev) => ({ ...prev, tapMode: mode }))}
         >
           {label}
         </button>
@@ -2874,7 +2858,7 @@ function Reader({
   // Per-sentence chunking (区切り): session-only, one hard sentence at a
   // time without switching the whole piece to Guided.
   const [chunkedSentences, setChunkedSentences] = useState<Set<string>>(new Set());
-  // Reading bubble (tapMode 'bubble'): anchored to the exact token
+  // Reading bubble: anchored to the exact token
   // occurrence tapped — sentence + token index identify it, anchorRect
   // is that fragment's viewport rect (午前, not the 二時 beside it).
   const [bubble, setBubble] = useState<{
@@ -2883,20 +2867,11 @@ function Reader({
     tokenIndex: number;
     anchorRect: { left: number; top: number; right: number; bottom: number };
   } | null>(null);
-  const tapMode = state.tapMode ?? 'bubble';
-  // ふりがな Furigana tap mode: session-only per-occurrence flips of a
-  // word's furigana visibility (sentenceId:tokenIndex), overriding both
-  // the global furigana setting and the familiarity fade. Tap again
-  // restores the default for that occurrence.
-  const [furiganaOverrides, setFuriganaOverrides] = useState<Set<string>>(new Set());
   // Words bubbled/looked up this session, in tap order — the
   // reflection quiz prefers these for its questions.
   const [lookedUpIds, setLookedUpIds] = useState<string[]>([]);
   const noteLookedUp = (vocabId: string) =>
     setLookedUpIds((prev) => (prev.includes(vocabId) ? prev : [...prev, vocabId]));
-  useEffect(() => {
-    if (tapMode !== 'bubble') setBubble(null);
-  }, [tapMode]);
   // Tap elsewhere / scroll / resize / Escape dismisses the bubble. Word
   // taps are exempt here: they replace (or toggle off) the bubble via
   // handleWordTap on pointer-up, and the bubble itself opens the sheet.
@@ -2930,17 +2905,6 @@ function Reader({
     anchorRect: { left: number; top: number; right: number; bottom: number },
   ) => {
     if (!token.vocabId) return;
-    if (tapMode === 'furigana') {
-      onRecordWordEncounter(token.vocabId, piece, sentence);
-      setFuriganaOverrides((prev) => {
-        const next = new Set(prev);
-        const key = `${sentence.id}:${tokenIndex}`;
-        if (next.has(key)) next.delete(key);
-        else next.add(key);
-        return next;
-      });
-      return;
-    }
     if (bubble?.sentence.id === sentence.id && bubble.tokenIndex === tokenIndex) {
       setBubble(null);
       return;
@@ -2987,11 +2951,15 @@ function Reader({
   // While resetting, ignore scroll saves: the jump back to the top would
   // otherwise re-record the bottom position and re-complete the piece.
   const resettingRef = useRef(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   // Scroll anchor for assistance preset changes: sentence heights change
   // a lot between Independent/Light/Guided, so remember the topmost
   // visible sentence and its viewport offset, then restore it after the
   // new layout so the reader doesn't lose their place.
   const scrollAnchorRef = useRef<{ id: string; top: number } | null>(null);
+  // Timestamp until which scroll events are our own anchor restore, not
+  // the reader scrolling away — those must not collapse the dock panel.
+  const suppressDockHideUntilRef = useRef(0);
   const captureScrollAnchor = () => {
     for (const sentence of piece.sentences) {
       const el = document.getElementById(`sentence-${sentence.id}`);
@@ -3011,7 +2979,10 @@ function Reader({
     const el = document.getElementById(`sentence-${anchor.id}`);
     if (!el) return;
     const delta = el.getBoundingClientRect().top - anchor.top;
-    if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'instant' });
+    if (Math.abs(delta) > 0.5) {
+      suppressDockHideUntilRef.current = performance.now() + 250;
+      window.scrollBy({ top: delta, behavior: 'instant' });
+    }
   }, [settings.level, settings.furigana, settings.romaji, settings.translation, settings.chunked]);
 
   const serial = serialOf(piece);
@@ -3048,18 +3019,22 @@ function Reader({
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const progress = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
       setScrollProgress(progress);
-      // Never hide while a dock panel is open: preset switches restore
-      // scroll position programmatically, which would otherwise hide the
-      // very panel the reader is using to compare assistance levels.
-      if (
-        !playingRef.current &&
-        !dockCategoryRef.current &&
-        y > lastScrollY.current + 24 &&
-        y > 160
-      )
+      // Scrolling away (down) collapses any open dock panel and hides
+      // the dock; reopening from the handle shows just the categories.
+      // Distance is cumulative from the highest point reached since the
+      // dock was shown (lastScrollY is that base, not the last event —
+      // gradual scrolls fire many small events). Preset switches restore
+      // scroll programmatically; that scroll is suppressed so comparing
+      // levels keeps the panel open, and it re-bases the distance.
+      if (performance.now() <= suppressDockHideUntilRef.current || y < lastScrollY.current) {
+        lastScrollY.current = y;
+      } else if (!playingRef.current && y > lastScrollY.current + 24 && y > 160) {
+        setDockCategory(null);
         setDockVisible(false);
-      if (y < lastScrollY.current - 8 || y < 160) setDockVisible(true);
-      lastScrollY.current = y;
+        lastScrollY.current = y;
+      }
+      // No auto-show on scroll up / reaching the top: once hidden, only
+      // tapping the settings handle (always visible) reveals the dock.
       if (resettingRef.current) return;
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
       saveTimer.current = window.setTimeout(() => {
@@ -3228,13 +3203,7 @@ function Reader({
   const backToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   const resetProgress = () => {
-    if (
-      !window.confirm(
-        `Reset reading progress for 「${piece.title}」? Only this piece's progress, read state, and scroll position are cleared — word familiarity, encounters, notes, and grammar counts are kept.`,
-      )
-    ) {
-      return;
-    }
+    setConfirmReset(false);
     resettingRef.current = true;
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     update((prev) => {
@@ -3428,17 +3397,11 @@ function Reader({
                 sentence={sentence}
                 furigana={settings.furigana}
                 chunked={sentenceChunked}
+                showChunkRomaji={settings.romaji}
                 showChunkMeaning={showTranslation}
                 state={state}
                 highlightedTokenIndex={
                   bubble?.sentence.id === sentence.id ? bubble.tokenIndex : undefined
-                }
-                furiganaOverrideIndexes={
-                  new Set(
-                    [...furiganaOverrides]
-                      .filter((key) => key.startsWith(`${sentence.id}:`))
-                      .map((key) => Number(key.slice(sentence.id.length + 1))),
-                  )
                 }
                 onOpenWord={(token, tokenIndex, anchorRect) =>
                   handleWordTap(sentence, token, tokenIndex, anchorRect)
@@ -3447,21 +3410,25 @@ function Reader({
               {settings.romaji && !sentenceChunked && (
                 <p className="sentence-romaji">{sentence.romaji}</p>
               )}
-              {/* Chunked sentences move romaji (always) and, when
-                  translation is on for that sentence, English into the chunks, so
-                  neither full-sentence line duplicates them underneath. */}
+              {/* Chunked sentences move romaji (when the Romaji toggle is
+                  on) and, when translation is on for that sentence, English
+                  into the chunks, so neither full-sentence line duplicates
+                  them underneath. */}
               {showTranslation && !sentenceChunked && (
                 <p className="sentence-translation">{sentence.translation}</p>
               )}
               <div className="sentence-actions">
                 <button
                   type="button"
-                  className={`sentence-action${showTranslation ? ' active' : ''}`}
+                  className={`sentence-action translation-icon${showTranslation ? ' active' : ''}`}
                   aria-pressed={showTranslation}
-                  aria-label="Toggle translation for this sentence"
+                  aria-label="Translation"
+                  title="Translation"
                   onClick={() => toggleInSet(setTranslationOverrides, sentence.id)}
                 >
-                  訳 Translation
+                  <ruby aria-hidden="true">
+                    訳<rt>やく</rt>
+                  </ruby>
                 </button>
                 <button
                   type="button"
@@ -3504,9 +3471,6 @@ function Reader({
 
         <footer className="reading-end" ref={endRef}>
           <p className="reading-end-mark">— おわり —</p>
-          <p className="reading-end-note">
-            You met {pieceVocabIds(piece).length} tappable words in this piece.
-          </p>
           <ReflectionQuiz
             key={piece.id}
             piece={piece}
@@ -3575,11 +3539,21 @@ function Reader({
               Back to library
             </button>
           </div>
-          <button type="button" className="reading-end-reset" onClick={resetProgress}>
+          <button type="button" className="reading-end-reset" onClick={() => setConfirmReset(true)}>
             Reset reading progress for this piece
           </button>
         </footer>
       </article>
+
+      {confirmReset && (
+        <ConfirmDialog
+          title={`Reset reading progress for 「${piece.title}」?`}
+          body="Only this piece's progress, read state, and scroll position are cleared — word familiarity, encounters, notes, and grammar counts are kept."
+          confirmLabel="Reset progress"
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={resetProgress}
+        />
+      )}
 
       {bubble && (
         <ReadingBubble
@@ -3625,7 +3599,7 @@ function Reader({
         <button
           type="button"
           className="dock-handle"
-          onClick={() => { setDockCategory(null); setDockVisible(true); }}
+          onClick={() => { lastScrollY.current = window.scrollY; setDockCategory(null); setDockVisible(true); }}
           aria-label="Show reading controls"
           title="Reading controls"
         >
@@ -3640,7 +3614,7 @@ function Reader({
             className={dockCategory === 'reading' ? 'dock-category active' : 'dock-category'}
             aria-expanded={dockCategory === 'reading'}
             aria-controls="dock-panel-reading"
-            onClick={() => setDockCategory(dockCategory === 'reading' ? null : 'reading')}
+            onClick={() => { lastScrollY.current = window.scrollY; setDockCategory(dockCategory === 'reading' ? null : 'reading'); }}
           >
             <span className="dock-category-ja">読み方</span> Reading
           </button>
@@ -3650,7 +3624,7 @@ function Reader({
             className={dockCategory === 'sound' ? 'dock-category active' : 'dock-category'}
             aria-expanded={dockCategory === 'sound'}
             aria-controls="dock-panel-sound"
-            onClick={() => setDockCategory(dockCategory === 'sound' ? null : 'sound')}
+            onClick={() => { lastScrollY.current = window.scrollY; setDockCategory(dockCategory === 'sound' ? null : 'sound'); }}
           >
             <span className="dock-category-ja">音</span> Sound
           </button>
@@ -3660,20 +3634,19 @@ function Reader({
             className={dockCategory === 'theme' ? 'dock-category active' : 'dock-category'}
             aria-expanded={dockCategory === 'theme'}
             aria-controls="dock-panel-theme"
-            onClick={() => setDockCategory(dockCategory === 'theme' ? null : 'theme')}
+            onClick={() => { lastScrollY.current = window.scrollY; setDockCategory(dockCategory === 'theme' ? null : 'theme'); }}
           >
             <span className="dock-category-ja">色</span> Theme
           </button>
         </div>
         {dockCategory === 'reading' && (
           <div className="dock-panel" id="dock-panel-reading">
+            <AssistanceToggles state={state} update={update} />
             <AssistancePresetControl
               state={state}
               update={update}
               onBeforeSelect={captureScrollAnchor}
             />
-            <AssistanceToggles state={state} update={update} />
-            <TapModeControl state={state} update={update} />
           </div>
         )}
         {dockCategory === 'sound' && (
@@ -3800,7 +3773,7 @@ function grammarForToken(sentence: Sentence, token: Token): GrammarNote[] {
 }
 
 /**
- * 吹き出し Bubble tap mode: a small bubble anchored to the exact token
+ * Reading bubble: a small bubble anchored to the exact token
  * tapped — reading + short meaning at a glance, tap for the full word
  * sheet, plus a compact ふりがな toggle for the familiarity fade. The
  * bubble is clamped to the viewport edges and the caret offsets to
@@ -3954,30 +3927,28 @@ function SentenceText({
   sentence,
   furigana,
   chunked = false,
+  showChunkRomaji = false,
   showChunkMeaning = false,
   state,
   highlightedTokenIndex,
-  furiganaOverrideIndexes,
   onOpenWord,
 }: {
   sentence: Sentence;
   furigana: boolean;
   /**
    * Guided/chunked view: phrases flow inline as wrapped groups instead
-   * of one row per chunk. Romaji always sits under each chunk; English
-   * joins it only when translation is on for this
-   * sentence). Words stay tappable inside their chunk; the sentence
+   * of one row per chunk. Romaji sits under each chunk only when the
+   * Romaji toggle is on; English joins it only when translation is on
+   * for this sentence. Words stay tappable inside their chunk; the sentence
    * sheet opens only via the 解説 Explain button, never by tapping
    * the sentence/chunk background.
    */
   chunked?: boolean;
+  showChunkRomaji?: boolean;
   showChunkMeaning?: boolean;
   state: LearnerState;
   /** Token occurrence with the reading bubble open, if in this sentence. */
   highlightedTokenIndex?: number;
-  /** Token occurrences whose furigana visibility is flipped this session
-   * (ふりがな Furigana tap mode), overriding fade/global either way. */
-  furiganaOverrideIndexes?: Set<number>;
   onOpenWord: (
     token: Token,
     tokenIndex: number,
@@ -3991,11 +3962,11 @@ function SentenceText({
         key={key}
         token={token}
         furigana={
-          (furigana &&
-            !(
-              state.words[token.vocabId]?.level === 'familiar' ||
-              state.words[token.vocabId]?.level === 'mastered'
-            )) !== (furiganaOverrideIndexes?.has(tokenIndex) ?? false)
+          furigana &&
+          !(
+            state.words[token.vocabId]?.level === 'familiar' ||
+            state.words[token.vocabId]?.level === 'mastered'
+          )
         }
         level={state.words[token.vocabId]?.level}
         hasNote={Boolean(state.notes?.words[token.vocabId])}
@@ -4083,12 +4054,16 @@ function SentenceText({
               renderToken(token, `${i}-${j}`, tokenIndex),
             )}
           </span>
-          <span className="inline-chunk-meta">
-            <span className="inline-chunk-romaji">{chunk.romaji}</span>
-            {showChunkMeaning && (
-              <span className="inline-chunk-meaning">{chunk.meaning}</span>
-            )}
-          </span>
+          {(showChunkRomaji || showChunkMeaning) && (
+            <span className="inline-chunk-meta">
+              {showChunkRomaji && (
+                <span className="inline-chunk-romaji">{chunk.romaji}</span>
+              )}
+              {showChunkMeaning && (
+                <span className="inline-chunk-meaning">{chunk.meaning}</span>
+              )}
+            </span>
+          )}
         </span>
       ))}
     </p>
@@ -4157,6 +4132,67 @@ function useBodyScrollLock() {
       window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
     };
   }, []);
+}
+
+/**
+ * In-app confirmation dialog. Native window.confirm can be permanently
+ * suppressed by the browser ("prevent this page from creating additional
+ * dialogs" / hide overlay), which silently blocks actions like resetting
+ * reading progress — so confirmations render in the page instead.
+ */
+function ConfirmDialog({
+  title,
+  body,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    cancelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+  return (
+    <div className="confirm-backdrop" onClick={onCancel}>
+      <div
+        className="confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="confirm-title">{title}</h2>
+        <p className="confirm-body">{body}</p>
+        <div className="confirm-actions">
+          <button
+            type="button"
+            ref={cancelRef}
+            className="ghost-button confirm-cancel"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary-button confirm-confirm"
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function SheetShell({
@@ -4702,8 +4738,9 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
           <p>
             The dock at the bottom of a piece has three settings — 読み方 Reading, 音 Sound, and 色 Theme. Reading switches between <strong>Independent</strong>{' '}
             (Japanese only), <strong>Light</strong> (furigana over kanji), and{' '}
-            <strong>Guided</strong> (the sentence in inline phrase chunks, each with
-            romaji + meaning underneath). Furigana, romaji, translation,
+            <strong>Guided</strong> (the sentence in inline phrase chunks, with
+            romaji and meaning underneath — each follows its own toggle).
+            Furigana, romaji, translation,
             and chunks also toggle individually, any time, mid-read. Use as much
             help as you need today; turn it down as reading gets easier.
             The reader's colours follow the piece's serial by default —
@@ -4717,23 +4754,19 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
           <h3>Tap anything</h3>
           <p>
             Tap an underlined <strong>word</strong> for its reading, meaning, how it's
-            used, and grammar anchored on it. By default a tap shows a
+            used, and grammar anchored on it. A tap shows a
             吹き出し Bubble — reading and meaning anchored to the word;
             tap the bubble for the full dictionary sheet. Its small
             ふりがな toggle is the familiarity fade for that word:
             on = Recognized, off = Familiar, applied immediately.
-            読み方 Reading
-            settings can switch word taps to ふりがな Furigana mode
-            instead: tapping a word toggles its furigana inline (handy
-            when a Familiar word's reading has faded), tapping again
-            restores it. <strong>解説 Explain</strong> under a sentence
+            <strong>解説 Explain</strong> under a sentence
             opens its sheet: the translation, a chunk-by-chunk breakdown, grammar
             notes, and occasionally a side note explaining why that sentence works
             the way it does. One hard sentence? <strong>区切り Chunks</strong> under it
             breaks just that sentence into phrases, without switching the whole
-            piece to Guided — romaji sits under each phrase, and English joins
-            it when translation is on. <strong>訳 Translation</strong> toggles the
-            English for just that sentence, against the global setting. Both sheets have a{' '}
+            piece to Guided — romaji sits under each phrase when the Romaji
+            toggle is on, and English joins it when translation is on. The <strong>訳（やく）</strong> button toggles
+            the English translation for just that sentence, against the global setting. Both sheets have a{' '}
             <strong>My note</strong> box for your own words — a small dot marks words and
             sentences you've noted.
           </p>
@@ -5833,6 +5866,11 @@ function BackupControls({
   onRestoreBackup: (state: LearnerState) => void;
 }) {
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<{
+    restored: LearnerState;
+    wordCount: number;
+    noteCount: number;
+  } | null>(null);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
   const importBackupFile = async (file: File) => {
@@ -5845,16 +5883,7 @@ function BackupControls({
     const noteCount =
       Object.keys(restored.notes?.words ?? {}).length +
       Object.keys(restored.notes?.sentences ?? {}).length;
-    const ok = window.confirm(
-      `Restore this backup? It replaces everything on this device ` +
-        `(${wordCount} words, ${noteCount} notes, reading progress, settings). ` +
-        `This cannot be undone — download a backup of the current state first if unsure.`,
-    );
-    if (!ok) {
-      setBackupStatus('Restore cancelled — nothing was changed.');
-      return;
-    }
-    onRestoreBackup(restored);
+    setPendingRestore({ restored, wordCount, noteCount });
   };
 
   return (
@@ -5894,6 +5923,22 @@ function BackupControls({
         <p className="export-status" role="status">
           {backupStatus}
         </p>
+      )}
+      {pendingRestore && (
+        <ConfirmDialog
+          title="Restore this backup?"
+          body={`It replaces everything on this device (${pendingRestore.wordCount} words, ${pendingRestore.noteCount} notes, reading progress, settings). This cannot be undone — download a backup of the current state first if unsure.`}
+          confirmLabel="Restore backup"
+          onCancel={() => {
+            setPendingRestore(null);
+            setBackupStatus('Restore cancelled — nothing was changed.');
+          }}
+          onConfirm={() => {
+            const { restored } = pendingRestore;
+            setPendingRestore(null);
+            onRestoreBackup(restored);
+          }}
+        />
       )}
     </>
   );
@@ -5944,15 +5989,13 @@ function SettingsSheet({
 
         <div className="sheet-section settings-section">
           <h3>読み方 Reading</h3>
-          <AssistancePresetControl state={state} update={update} />
           <AssistanceToggles state={state} update={update} />
-          <TapModeControl state={state} update={update} />
+          <AssistancePresetControl state={state} update={update} />
           <p className="settings-note">
             Your default assistance — still changeable mid-read from the
-            dock. Familiar words always lose their furigana. Word taps
-            either show a 吹き出し Bubble (reading + meaning; tap it for
-            the dictionary sheet) or, in ふりがな Furigana mode, toggle
-            that word's furigana inline.
+            dock. Familiar words always lose their furigana. Tapping a
+            word shows a 吹き出し Bubble (reading + meaning; tap it for
+            the dictionary sheet).
           </p>
         </div>
 

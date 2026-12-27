@@ -361,16 +361,6 @@ export type ReaderTheme = 'follow-serial' | 'mogumogu' | SerialId;
 /** Colour mode: follow the system (default), or pin light/dark. */
 export type ColorMode = 'auto' | 'light' | 'dark';
 
-/**
- * What tapping a word does:
- * - 'bubble' (default, 吹き出し Bubble): a small reading bubble anchored
- *   to the word; tap the bubble for the full dictionary sheet.
- * - 'furigana' (ふりがな Furigana): toggles that word's furigana inline
- *   for the session, overriding the familiarity fade either way.
- * There is deliberately no direct-to-sheet mode.
- */
-export type TapMode = 'bubble' | 'furigana';
-
 export interface AssistanceSettings {
   level: AssistanceLevel;
   furigana: boolean;
@@ -452,8 +442,6 @@ export interface LearnerState {
   readerTheme?: ReaderTheme;
   /** Light/dark mode. Undefined = 'auto' (system). */
   colorMode?: ColorMode;
-  /** Word tap behaviour. Undefined = 'bubble'. */
-  tapMode?: TapMode;
   /**
    * Grammar exposure, keyed by pattern (GrammarPoint.id): distinct
    * sentence ids the learner has actually reached in the reader.

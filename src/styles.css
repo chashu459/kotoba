@@ -603,6 +603,23 @@ button.weekly-mochi-row:active {
   white-space: nowrap;
 }
 
+/* Reading-level label: same small pill on every piece listing. */
+.level-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 /* Serial/category chips are buttons: serial opens its home page,
    category opens Mochi storage filtered. Slightly taller than a static
    label so they are a real touch target. */
@@ -1284,20 +1301,28 @@ button.weekly-mochi-row:active {
   background: var(--serial-color, var(--accent));
 }
 
+/* Two equal columns so CTA and reading-list toggle are exactly the
+   same width and height; a lone button spans the full row. */
 .serial-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
+  align-items: stretch;
 }
 
-.serial-actions .serial-continue {
-  flex: 0 1 auto;
+.serial-actions > :only-child {
+  grid-column: 1 / -1;
+}
+
+.serial-actions .serial-continue,
+.serial-actions .serial-follow-button {
   width: auto;
   min-width: 0;
-  min-height: 44px;
-  padding: 10px 20px;
+  height: 48px;
+  min-height: 48px;
+  padding: 10px 12px;
   font-size: 0.95rem;
+  white-space: nowrap;
 }
 
 /* Reading-list toggle: themed outline when unlisted, filled tint when on
@@ -1861,11 +1886,6 @@ button.weekly-mochi-row:active {
   border-bottom-color: transparent;
 }
 
-/* Word tap modes: 吹き出し Bubble / ふりがな Furigana (inline toggle). */
-.tap-mode-segmented {
-  grid-template-columns: repeat(2, 1fr);
-}
-
 /* The exact token occurrence the reading bubble is anchored to. */
 .token-word.bubble-anchor {
   background: var(--accent-soft);
@@ -2154,6 +2174,43 @@ button.weekly-mochi-row:active {
   margin-left: -9px;
 }
 
+/* Translation is an icon pill: 訳 with its reading やく as furigana, so
+   the control teaches the character instead of spelling it out in English.
+   Fixed 44px target; the ruby stack fits inside the pill. */
+.sentence-action.translation-icon {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin-right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.sentence-actions > .sentence-action.translation-icon:first-child {
+  margin-left: 0;
+}
+
+.sentence-action.translation-icon ruby {
+  font-size: 1.05rem;
+  line-height: 1.15;
+  ruby-position: over;
+}
+
+.sentence-action.translation-icon rt {
+  font-size: 0.52rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+
+.sentence-action.translation-icon.active rt {
+  color: var(--accent);
+}
+
 .sentence-action:disabled {
   color: var(--ink-faint);
   opacity: 0.6;
@@ -2237,15 +2294,10 @@ button.weekly-mochi-row:active {
 }
 
 .reading-end-mark {
-  margin: 0;
+  margin: 0 0 20px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--accent);
-}
-
-.reading-end-note {
-  max-width: 30em;
-  margin: 10px auto 20px;
 }
 
 .reading-end-next {
@@ -2716,6 +2768,11 @@ button.weekly-mochi-row:active {
 }
 
 .dock-panel .segmented {
+  margin-bottom: 8px;
+}
+
+/* Reading panel: toggles first, preset slider below. */
+#dock-panel-reading .dock-row {
   margin-bottom: 8px;
 }
 
@@ -4244,9 +4301,10 @@ button.weekly-mochi-row:active {
   max-width: none;
 }
 
+
 .settings-sheet .dock-row {
   justify-content: flex-start;
-  margin: 0;
+  margin: 0 0 8px;
   max-width: none;
 }
 
@@ -4300,4 +4358,61 @@ button.weekly-mochi-row:active {
   margin-left: auto;
   display: inline-flex;
   color: var(--ink-faint);
+}
+
+/* ---------- In-app confirm dialog ---------- */
+
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(30, 26, 20, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overscroll-behavior: contain;
+  animation: fade-in 0.18s ease;
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 420px;
+  background: var(--paper-raised);
+  color: var(--ink);
+  border-radius: 20px;
+  padding: 22px 20px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 18px 48px rgba(30, 26, 20, 0.28);
+  animation: sheet-up 0.22s ease;
+}
+
+.confirm-title {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.confirm-body {
+  margin: 0 0 20px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.confirm-actions > button {
+  flex: 1 1 0;
+  width: auto;
+  min-height: 48px;
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-backdrop,
+  .confirm-dialog {
+    animation: none;
+  }
 }
