@@ -263,8 +263,11 @@ reader itself stays marker-free. Every grammar note is **specific
 first, general second**: `g(pattern, instance, explanation, anchor)`
 where `instance` is a short, plain line for *this* sentence — no
 grammar jargon (no "subject", "clause", "stem"), just how it works in
-plain words (香りがした: smells are "done" in Japanese — the bubble
-gloss and the first line in sheets) and `explanation` is the general pattern rule
+plain words. Where it reads naturally, lead with the mechanism, then
+the instance after a colon ("so I have heard: it changes",
+"location: specifically on the sign"); don't force that shape when a
+plain line lands better (smells are "done" in Japanese). This is the
+bubble gloss and the first line in sheets and `explanation` is the general pattern rule
 (sensory things "happen" with する: 香りがする, 音がする, 味がする),
 shared across instances so the same pattern name connects them in the
 tracker. Neither half alone: instance-only doesn't transfer,
@@ -454,7 +457,8 @@ Annotation conventions for new pieces:
   concatenate back to the exact sentence text, with romaji and English
   per chunk so the inline Guided view reads well.
 - **Grammar notes anchor to a phrase**: short plain instance first,
-  general rule second — `g('〜がする', '香りがした: smells are "done" in Japanese', '…general rule…', '香りがした')`.
+  general rule second — `g('〜らしい', 'so I have heard: it changes', '…general rule…', '変わるらしい')`.
+  Mechanism first, colon, instance where natural; don't force it.
   Keep the instance under ~65 characters, plain words, no jargon.
   with the exact sentence substring as the last argument, so the word
   sheet and sentence sheet can attach the note to its

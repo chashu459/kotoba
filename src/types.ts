@@ -122,7 +122,7 @@ export interface Chunk {
 export interface GrammarNote {
   pattern: string;
   /**
-   * Short plain instance first, no jargon: 香りがした: smells are "done" in Japanese. Bubble gloss + sheets.
+   * Short plain instance, no jargon. Mechanism first, colon, instance where natural: "so I have heard: it changes". Bubble gloss + sheets.
    */
   instance: string;
   /**
