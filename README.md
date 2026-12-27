@@ -38,6 +38,17 @@ interesting articles):
 | なぜ、人は忘れるのか | Article (psychology) | Why forgetting is a feature; retrieval practice, applied to vocabulary |
 | 路地の奥の喫茶店 | Travel / slice of life | A Kyoto alley café and unplanned time |
 
+Pieces publish on a multi-serial slate (see the publishing slate in
+[`docs/story-bible.md`](docs/story-bible.md)): ゆい＆れん daily as the
+main streak piece, 午前二時のコンビニ chapters weekly, 喫茶つき every
+other week, a standalone/article weekly, and diary pieces after big
+beats — roughly 9–10 a week, one required per day, the rest optional
+depth. The home screen has a month calendar (today highlighted, one
+dot per piece coloured by serial — filled = read, ring = started) with
+a serial legend; tap a day to open its piece, or pick from the list
+when a day has several. Piece cards show their date and serial chip,
+and the library filters by category and serial.
+
 95 sentences, 242 vocabulary entries, vocabulary deliberately recurring across
 pieces （見る, 一緒, 話, 予定, 静か, 少しずつ…) so words are met again in new
 contexts.
@@ -271,12 +282,22 @@ prior-confirmation clauses.
 
 ### Adding a piece
 
+Before writing a new piece, check [`docs/story-bible.md`](docs/story-bible.md)
+— cast, timeline, arc beats, and the dated plans ledger (promises made
+in earlier pieces must happen on schedule). Update it after publishing.
+
 Each piece is one file in `src/data/pieces/<slug>.ts` exporting a
 `Piece` (copy an existing piece as a template). New vocabulary entries
 go in the shared dictionary in `src/data/vocab.ts` — ids must be unique
 and stable, since learner progress is keyed by them; reuse existing ids
 for recurring words. Then import the piece in `src/data/content.ts` and
-add it to `PIECES` (library order, newest first). Sentence ids must be
+add it to `PIECES` (library order, newest first). Set the piece's
+`date` (`YYYY-MM-DD`, its story/publication day) and `serial`
+(`'yui-ren' | 'konbini' | 'cafe' | 'article'` — diary pieces take their
+arc's serial and use category `'diary'`; see the publishing slate in
+the story bible) — together they drive the home-screen calendar dots,
+the serial chip on the piece card, and the library serial filter.
+Several pieces may share a date. Sentence ids must be
 unique across all pieces — they name the audio files. Pushing triggers
 the audio workflow above, which generates and commits the recordings.
 

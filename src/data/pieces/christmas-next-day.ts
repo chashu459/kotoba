@@ -3,6 +3,8 @@ import { c, g, p, s, w } from '../vocab.ts';
 
 export const dayAfterChristmas: Piece = {
   id: 'day-after-christmas',
+  date: '2026-12-26',
+  serial: 'yui-ren',
   title: 'クリスマスの次の日',
   titleRomaji: 'Kurisumasu no tsugi no hi',
   description:

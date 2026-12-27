@@ -1,4 +1,4 @@
-import type { Category, Piece } from '../types';
+import type { Category, Piece, Serial } from '../types';
 import { conversation } from './pieces/weekend-movie.ts';
 import { mystery } from './pieces/konbini.ts';
 import { article } from './pieces/forgetting.ts';
@@ -15,6 +15,19 @@ export const CATEGORIES: Category[] = [
   { id: 'mystery', label: 'Mystery & suspense', labelJa: 'ミステリー' },
   { id: 'travel-culture', label: 'Travel & culture', labelJa: '旅と文化' },
   { id: 'articles', label: 'Interesting articles', labelJa: '読みもの' },
+  { id: 'diary', label: 'Diary', labelJa: '日記' },
+];
+
+/**
+ * Publishing slate (docs/story-bible.md): Yui & Ren is the daily main
+ * serial; konbini chapters weekly, café biweekly, articles weekly,
+ * diaries after big beats. Colours mark serials on the calendar/cards.
+ */
+export const SERIALS: Serial[] = [
+  { id: 'yui-ren', label: 'Yui & Ren', labelJa: 'ゆいとれん', color: '#b4552d' },
+  { id: 'konbini', label: 'Konbini', labelJa: 'コンビニ', color: '#2f5d62' },
+  { id: 'cafe', label: 'Café', labelJa: '喫茶つき', color: '#a16207' },
+  { id: 'article', label: 'Standalone & articles', labelJa: '読みもの', color: '#6d5ba8' },
 ];
 
 /**

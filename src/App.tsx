@@ -14,7 +14,7 @@ import type {
   WordEncounter,
 } from './types';
 import { ASSISTANCE_PRESETS, FAMILIARITY_LEVELS, GRAMMAR_LEVELS } from './types';
-import { CATEGORIES, PIECES, VOCAB, pieceVocabIds, sentenceText } from './data/content';
+import { CATEGORIES, PIECES, SERIALS, VOCAB, pieceVocabIds, sentenceText } from './data/content';
 import { GRAMMAR_POINTS } from './data/grammar';
 import { buildExport, copyText, downloadExport, exportToMarkdown } from './lib/export';
 import { conjugationOf } from './lib/conjugation';
@@ -449,6 +449,222 @@ export default function App() {
   );
 }
 
+
+/* ---------------- Daily calendar ---------------- */
+
+function parsePieceDate(date: string): Date {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, (m ?? 1) - 1, d ?? 1);
+}
+
+function dateKey(d: Date): string {
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+export function formatPieceDate(date: string): string {
+  return parsePieceDate(date).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function serialOf(piece: Piece) {
+  return SERIALS.find((s) => s.id === piece.serial);
+}
+
+/** Small serial label chip: coloured dot + Japanese serial name. */
+function SerialChip({ piece }: { piece: Piece }) {
+  const serial = serialOf(piece);
+  if (!serial) return null;
+  return (
+    <span className="serial-chip">
+      <span className="serial-dot" style={{ background: serial.color }} aria-hidden="true" />
+      {serial.labelJa}
+    </span>
+  );
+}
+
+function DailyCalendar({
+  state,
+  onOpen,
+}: {
+  state: LearnerState;
+  onOpen: (pieceId: string) => void;
+}) {
+  const today = useMemo(() => new Date(), []);
+  const byDate = useMemo(() => {
+    const map = new Map<string, Piece[]>();
+    for (const piece of PIECES) {
+      const list = map.get(piece.date) ?? [];
+      list.push(piece);
+      map.set(piece.date, list);
+    }
+    return map;
+  }, []);
+  const [cursor, setCursor] = useState<Date>(() => {
+    // Start on the current month; if it has no pieces yet (e.g. opening
+    // the app in a later month), fall back to the newest piece's month
+    // so the calendar never opens empty.
+    const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const hasThisMonth = PIECES.some((piece) => {
+      const d = parsePieceDate(piece.date);
+      return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
+    });
+    if (hasThisMonth || PIECES.length === 0) return thisMonth;
+    const latest = PIECES.map((piece) => parsePieceDate(piece.date)).sort(
+      (a, b) => b.getTime() - a.getTime(),
+    )[0];
+    return new Date(latest.getFullYear(), latest.getMonth(), 1);
+  });
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const firstWeekday = new Date(year, month, 1).getDay(); // Sunday = 0
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: firstWeekday }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => new Date(year, month, i + 1)),
+  ];
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const monthLabel = cursor.toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
+  const moveMonth = (delta: number) => {
+    setCursor(new Date(year, month + delta, 1));
+    setSelected(null);
+  };
+  const selectedPieces = selected ? (byDate.get(selected) ?? []) : [];
+
+  return (
+    <section className="calendar" aria-label="Daily pieces calendar">
+      <div className="calendar-head">
+        <h2 className="calendar-title">Daily pieces</h2>
+        <div className="calendar-nav">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => moveMonth(-1)}
+            aria-label="Previous month"
+          >
+            ‹
+          </button>
+          <span className="calendar-month" aria-live="polite">
+            {monthLabel}
+          </span>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => moveMonth(1)}
+            aria-label="Next month"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+      <div className="calendar-grid" role="grid" aria-label={monthLabel}>
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+          <span key={d} className="calendar-weekday" aria-hidden="true">
+            {d}
+          </span>
+        ))}
+        {cells.map((day, i) => {
+          if (!day) return <span key={`blank-${i}`} className="calendar-cell blank" />;
+          const key = dateKey(day);
+          const pieces = byDate.get(key) ?? [];
+          const isToday = key === dateKey(today);
+          const label =
+            pieces.length > 0
+              ? `${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`
+              : formatPieceDate(key);
+          return (
+            <button
+              key={key}
+              type="button"
+              role="gridcell"
+              className={[
+                'calendar-cell',
+                pieces.length > 0 ? 'has-piece' : 'no-piece',
+                isToday ? 'today' : '',
+                selected === key ? 'selected' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              disabled={pieces.length === 0}
+              aria-label={label}
+              aria-current={isToday ? 'date' : undefined}
+              onClick={() => {
+                if (pieces.length === 1) onOpen(pieces[0].id);
+                else setSelected(selected === key ? null : key);
+              }}
+            >
+              <span className="calendar-day">{day.getDate()}</span>
+              {pieces.length > 0 && (
+                <span className="calendar-marks" aria-hidden="true">
+                  {pieces.slice(0, 4).map((piece) => {
+                    const progress = state.pieces[piece.id];
+                    const status = progress?.completed
+                      ? 'done'
+                      : (progress?.progress ?? 0) > 0.01
+                        ? 'started'
+                        : 'unread';
+                    return (
+                      <span
+                        key={piece.id}
+                        className={`calendar-dot ${status}`}
+                        style={{ ['--dot' as string]: serialOf(piece)?.color }}
+                      />
+                    );
+                  })}
+                  {pieces.length > 4 && <span className="calendar-more">+{pieces.length - 4}</span>}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div className="calendar-legend" aria-label="Serial colours">
+        {SERIALS.map((serial) => (
+          <span key={serial.id} className="calendar-legend-item">
+            <span className="serial-dot" style={{ background: serial.color }} aria-hidden="true" />
+            {serial.labelJa}
+          </span>
+        ))}
+        <span className="calendar-legend-note">filled = read · ring = started</span>
+      </div>
+      {selected && selectedPieces.length > 1 && (
+        <div className="calendar-day-pieces">
+          <p className="calendar-day-label">{formatPieceDate(selected)}</p>
+          {selectedPieces.map((piece) => (
+            <button
+              key={piece.id}
+              type="button"
+              className="calendar-piece-link"
+              onClick={() => onOpen(piece.id)}
+            >
+              <span className="calendar-piece-title">
+                {piece.title} <SerialChip piece={piece} />
+              </span>
+              <span className="calendar-piece-meta">
+                {state.pieces[piece.id]?.completed
+                  ? 'Read ✓'
+                  : (state.pieces[piece.id]?.progress ?? 0) > 0.01
+                    ? `${Math.round((state.pieces[piece.id]?.progress ?? 0) * 100)}%`
+                    : `~${piece.estimatedMinutes} min`}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ---------------- Library ---------------- */
 
 function Library({
@@ -461,13 +677,17 @@ function Library({
   onWords: () => void;
 }) {
   const [category, setCategory] = useState<string>('all');
+  const [serial, setSerial] = useState<string>('all');
   const lastPiece = state.lastPieceId
     ? PIECES.find((p) => p.id === state.lastPieceId)
     : undefined;
   const lastProgress = lastPiece ? state.pieces[lastPiece.id] : undefined;
   const wordCount = Object.keys(state.words).length;
-  const visible =
-    category === 'all' ? PIECES : PIECES.filter((p) => p.category === category);
+  const visible = PIECES.filter(
+    (p) =>
+      (category === 'all' || p.category === category) &&
+      (serial === 'all' || p.serial === serial),
+  );
 
   return (
     <main className="page library">
@@ -506,6 +726,8 @@ function Library({
         </button>
       )}
 
+      <DailyCalendar state={state} onOpen={onOpen} />
+
       <nav className="category-chips" aria-label="Categories">
         <button
           type="button"
@@ -526,6 +748,27 @@ function Library({
         ))}
       </nav>
 
+      <nav className="category-chips serial-chips" aria-label="Serials">
+        <button
+          type="button"
+          className={serial === 'all' ? 'chip active' : 'chip'}
+          onClick={() => setSerial('all')}
+        >
+          All serials
+        </button>
+        {SERIALS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={serial === s.id ? 'chip active' : 'chip'}
+            onClick={() => setSerial(s.id)}
+          >
+            <span className="serial-dot" style={{ background: s.color }} aria-hidden="true" />{' '}
+            {s.labelJa} · {s.label}
+          </button>
+        ))}
+      </nav>
+
       <section className="piece-grid">
         {visible.map((piece) => {
           const progress = state.pieces[piece.id];
@@ -533,8 +776,8 @@ function Library({
           return (
             <article key={piece.id} className="piece-card">
               <p className="piece-eyebrow">
-                {cat?.labelJa} · {cat?.label}
-                {piece.series ? ` · ${piece.series}` : ''}
+                {formatPieceDate(piece.date)} · {cat?.labelJa} · {cat?.label}
+                {piece.series ? ` · ${piece.series}` : ''} <SerialChip piece={piece} />
               </p>
               <h2 className="piece-title">{piece.title}</h2>
               <p className="piece-romaji">{piece.titleRomaji}</p>
@@ -563,7 +806,7 @@ function Library({
         })}
         {visible.length === 0 && (
           <p className="empty-note">
-            Nothing here yet — this category is waiting for its first piece. The library grows
+            Nothing here yet — this shelf is waiting for its first piece. The library grows
             one good text at a time.
           </p>
         )}

@@ -3,6 +3,8 @@ import { c, g, p, s, w } from '../vocab.ts';
 
 export const conversation: Piece = {
   id: 'weekend-movie',
+  date: '2026-12-21',
+  serial: 'yui-ren',
   title: '週末、映画でもどう？',
   titleRomaji: 'Shūmatsu, eiga demo dō?',
   description:

@@ -3,6 +3,8 @@ import { c, g, p, s, w } from '../vocab.ts';
 
 export const bigCleaningDay: Piece = {
   id: 'big-cleaning-day',
+  date: '2026-12-27',
+  serial: 'yui-ren',
   title: '大掃除の日',
   titleRomaji: 'Ōsōji no hi',
   description:

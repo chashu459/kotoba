@@ -3,6 +3,8 @@ import { c, g, p, s, w } from '../vocab.ts';
 
 export const travel: Piece = {
   id: 'roji-cafe',
+  date: '2026-12-24',
+  serial: 'cafe',
   title: '路地の奥の喫茶店',
   titleRomaji: 'Roji no oku no kissaten',
   description:

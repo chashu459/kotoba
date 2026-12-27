@@ -15,7 +15,24 @@ export type CategoryId =
   | 'slice-of-life'
   | 'mystery'
   | 'travel-culture'
-  | 'articles';
+  | 'articles'
+  | 'diary';
+
+/**
+ * Which ongoing strand a piece belongs to (see docs/story-bible.md
+ * publishing slate). Diary pieces belong to their arc's serial; 日記 is
+ * their category, not a serial. 'article' is the standalone lane:
+ * articles and narrator one-offs with no plot cargo.
+ */
+export type SerialId = 'yui-ren' | 'konbini' | 'cafe' | 'article';
+
+export interface Serial {
+  id: SerialId;
+  label: string;
+  labelJa: string;
+  /** Calendar dot / chip colour for this serial. */
+  color: string;
+}
 
 export interface Category {
   id: CategoryId;
@@ -186,6 +203,12 @@ export interface Character {
 
 export interface Piece {
   id: string;
+  /** Publication/story date, YYYY-MM-DD. Shown on the library calendar
+   * and piece cards. Several pieces may share a date (daily main serial
+   * plus that day's weekly/diary extra). */
+  date: string;
+  /** Ongoing strand this piece belongs to; drives calendar dot colour. */
+  serial: SerialId;
   title: string;
   titleRomaji: string;
   description: string;

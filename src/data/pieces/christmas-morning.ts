@@ -3,6 +3,8 @@ import { c, g, p, s, w } from '../vocab.ts';
 
 export const christmas: Piece = {
   id: 'christmas-morning',
+  date: '2026-12-25',
+  serial: 'article',
   title: '十二月二十五日の朝',
   titleRomaji: 'Jūnigatsu nijūgonichi no asa',
   description:

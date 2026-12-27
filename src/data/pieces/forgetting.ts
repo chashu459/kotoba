@@ -3,6 +3,8 @@ import { c, g, p, s, w } from '../vocab.ts';
 
 export const article: Piece = {
   id: 'why-we-forget',
+  date: '2026-12-23',
+  serial: 'article',
   title: 'なぜ、人は忘れるのか',
   titleRomaji: 'Naze, hito wa wasureru no ka',
   description:

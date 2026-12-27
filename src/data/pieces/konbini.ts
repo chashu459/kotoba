@@ -3,6 +3,8 @@ import { c, g, p, s, w } from '../vocab.ts';
 
 export const mystery: Piece = {
   id: 'konbini-2am',
+  date: '2026-12-22',
+  serial: 'konbini',
   title: '午前二時のコンビニ',
   titleRomaji: 'Gozen niji no konbini',
   description:
