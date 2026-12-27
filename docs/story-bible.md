@@ -66,8 +66,10 @@ narration in the café.
 not writing speed. No new serial starts until an arc concludes — the
 konbini ends Jan 31 (§5.2), which frees the first slot; decide then
 what replaces it (葵's next chapter, a 美咲 strand, or nothing for a
-while). The weekly agenda (今週のもち) colours each day's serial chip,
-so the slate is visible at a glance.
+while). The weekday slate: ゆいとれん daily, konbini Tuesdays,
+葵の日記 Wednesdays, irregular (after big beats), café Thursdays,
+every other week, 読みもの Sundays. The home もちスケジュール
+(Mochi schedule) shows the week's actual pieces day by day.
 
 ## 2. Cast
 

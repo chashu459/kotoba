@@ -25,6 +25,7 @@ export const CATEGORIES: Category[] = [
 export const SERIALS: Serial[] = [
   {
     id: 'yui-ren',
+    status: 'ongoing',
     label: 'Yui & Ren',
     labelJa: 'ゆいとれん',
     color: '#b4552d',
@@ -35,6 +36,7 @@ export const SERIALS: Serial[] = [
   },
   {
     id: 'konbini',
+    status: 'ongoing',
     label: 'Konbini',
     labelJa: 'コンビニ',
     color: '#2f5d62',
@@ -45,6 +47,7 @@ export const SERIALS: Serial[] = [
   },
   {
     id: 'cafe',
+    status: 'ongoing',
     label: 'Café',
     labelJa: '喫茶つき',
     color: '#a16207',
@@ -55,6 +58,7 @@ export const SERIALS: Serial[] = [
   },
   {
     id: 'article',
+    status: 'ongoing',
     label: 'Standalone & articles',
     labelJa: '読みもの',
     color: '#6d5ba8',

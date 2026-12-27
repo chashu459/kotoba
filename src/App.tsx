@@ -10,6 +10,7 @@ import type {
   GrammarNote,
   LearnerState,
   Piece,
+  ReaderTheme,
   Sentence,
   Serial,
   SerialId,
@@ -65,6 +66,39 @@ const audioSourceOf = (state: LearnerState): AudioSource =>
 const voicevoxSelectionOf = (state: LearnerState): string =>
   state.voicevoxSelection ?? DEFAULT_VOICEVOX_SELECTION;
 const castVoicesOf = (state: LearnerState): CastVoiceOverrides => state.castVoices ?? {};
+
+/**
+ * Is this serial on the learner's Mochi shelf? Undefined followedSerials
+ * (never toggled / pre-following save) means every ongoing serial is
+ * followed; an explicit list — even empty — is authoritative.
+ */
+const isFollowingSerial = (state: LearnerState, serial: Serial): boolean =>
+  state.followedSerials
+    ? state.followedSerials.includes(serial.id)
+    : serial.status === 'ongoing';
+
+/** House warm, matching --warm in styles.css. */
+const MOGUMOGU_WARM = '#b4552d';
+
+/**
+ * Reader theme colour for a piece (or a sheet opened from one): follow
+ * the piece's serial by default, the house warm, or a chosen serial's
+ * colour everywhere. No piece + follow-serial falls back to warm.
+ */
+function readerThemeColor(state: LearnerState, piece?: Piece): string {
+  const theme = state.readerTheme ?? 'follow-serial';
+  if (theme === 'mogumogu') return MOGUMOGU_WARM;
+  if (theme === 'follow-serial') {
+    return (piece && SERIALS.find((s) => s.id === piece.serial)?.color) || MOGUMOGU_WARM;
+  }
+  return SERIALS.find((s) => s.id === theme)?.color ?? MOGUMOGU_WARM;
+}
+
+const readerThemeStyle = (
+  state: LearnerState,
+  piece?: Piece,
+): React.CSSProperties =>
+  ({ '--reader-color': readerThemeColor(state, piece) }) as React.CSSProperties;
 
 /** Japanese voices on this device, best first; updates as voices load. */
 function useJapaneseVoices(): { voices: SpeechSynthesisVoice[]; loaded: boolean } {
@@ -606,6 +640,24 @@ export default function App() {
     update((prev) => ({ ...prev, castVoices: {} }));
   }, [update]);
 
+  // Follow/unfollow a serial for the home Mochi shelf. The first toggle
+  // materializes the implicit "all ongoing" default into an explicit
+  // list, so unfollowing one serial keeps the others followed.
+  const setSerialFollowed = useCallback(
+    (serialId: SerialId, followed: boolean) => {
+      update((prev) => {
+        const current =
+          prev.followedSerials ??
+          SERIALS.filter((s) => s.status === 'ongoing').map((s) => s.id);
+        const next = followed
+          ? [...new Set([...current, serialId])]
+          : current.filter((id) => id !== serialId);
+        return { ...prev, followedSerials: next };
+      });
+    },
+    [update],
+  );
+
   const currentPiece =
     view.kind === 'reader' ? PIECES.find((p) => p.id === view.pieceId) : undefined;
 
@@ -646,6 +698,7 @@ export default function App() {
           onBack={() => navigate({ kind: 'library' })}
           onOpen={(pieceId) => openPiece(pieceId, 'serial', view.serialId)}
           onBrowseFilter={(filter) => navigate({ kind: 'browse', ...filter })}
+          onToggleFollow={setSerialFollowed}
           onWords={() => navigate({ kind: 'words' })}
           onHelp={() => setSheet({ type: 'help' })}
         />
@@ -735,7 +788,7 @@ export default function App() {
 }
 
 
-/* ---------------- Weekly mochi ---------------- */
+/* ---------------- Dates & chips ---------------- */
 
 function parsePieceDate(date: string): Date {
   const [y, m, d] = date.split('-').map(Number);
@@ -796,26 +849,28 @@ function serialThemeStyle(serial: Serial | undefined): React.CSSProperties {
 }
 
 /** Small serial label chip: coloured dot + Japanese serial name.
- * Tapping it opens the serial's home page. */
-function SerialChip({
-  piece,
+ * Tapping it opens the serial's home page. `labelJa` overrides the
+ * serial's name (e.g. 葵の日記, a diary inside the konbini arc). */
+function SerialLabelChip({
+  serial,
+  labelJa,
   onOpenSerial,
 }: {
-  piece: Piece;
-  /** Omit for a plain label (weekly agenda rows are too small for chip taps). */
+  serial: Serial;
+  labelJa?: string;
+  /** Omit for a plain label (some rows are too small for chip taps). */
   onOpenSerial?: OpenSerialHandler;
 }) {
-  const serial = serialOf(piece);
-  if (!serial) return null;
+  const text = labelJa ?? serial.labelJa;
   if (!onOpenSerial) {
     return (
       <span className="serial-chip">
         <span className="serial-dot" style={{ background: serial.color }} aria-hidden="true" />
-        {serial.labelJa}
+        {text}
       </span>
     );
   }
-  const label = `${serial.label} (${serial.labelJa}) serial page`;
+  const label = `${serial.label} (${text}) serial page`;
   return (
     <button
       type="button"
@@ -828,9 +883,21 @@ function SerialChip({
       }}
     >
       <span className="serial-dot" style={{ background: serial.color }} aria-hidden="true" />
-      {serial.labelJa}
+      {text}
     </button>
   );
+}
+
+function SerialChip({
+  piece,
+  onOpenSerial,
+}: {
+  piece: Piece;
+  onOpenSerial?: OpenSerialHandler;
+}) {
+  const serial = serialOf(piece);
+  if (!serial) return null;
+  return <SerialLabelChip serial={serial} onOpenSerial={onOpenSerial} />;
 }
 
 /** Category label chip shown beside the serial chip on cards/previews. */
@@ -970,7 +1037,33 @@ function PiecePreviewSheet({
     onOpenSerial(serialId);
   };
   return (
-    <SheetShell title={`Preview: ${pieces.map((p) => p.title).join(', ')}`} onClose={onClose}>
+    <SheetShell
+      title={`Preview: ${pieces.map((p) => p.title).join(', ')}`}
+      onClose={onClose}
+      footer={
+        <div className="piece-preview-actions">
+          {pieces.map((piece) => (
+            <button
+              key={piece.id}
+              type="button"
+              className="primary-button"
+              style={serialThemeStyle(serialOf(piece))}
+              onClick={() => {
+                onClose();
+                onOpen(piece.id);
+              }}
+            >
+              {pieces.length > 1
+                ? `${readButtonLabel(state, piece)} · ${piece.title}`
+                : readButtonLabel(state, piece)}
+            </button>
+          ))}
+          <button type="button" className="ghost-button" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      }
+    >
       <div className="piece-preview">
         <p className="sheet-eyebrow">{eyebrow}</p>
         {pieces.map((piece) => {
@@ -1007,25 +1100,28 @@ function PiecePreviewSheet({
                   <span className="progress-fill" style={{ width: `${percent}%` }} />
                 </span>
               )}
-              <button
-                type="button"
-                className="primary-button"
-                onClick={() => {
-                  onClose();
-                  onOpen(piece.id);
-                }}
-              >
-                {readButtonLabel(state, piece)}
-              </button>
             </article>
           );
         })}
-        <button type="button" className="ghost-button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </SheetShell>
   );
+}
+
+/* ---------------- Mochi schedule (weekly agenda) ---------------- */
+
+/**
+ * もちスケジュール: the week's pieces as a vertical agenda — one row
+ * per day (Sunday-first), piece title, plain serial label chip (rows
+ * are too small for chip taps), and read state. Empty/future days are
+ * muted. Tapping a day with pieces opens the preview popup.
+ * Prev/next week navigation; opens on the current week, falling back
+ * to the most recent piece's week so it never opens empty after a gap.
+ */
+function startOfWeek(d: Date): Date {
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  start.setDate(start.getDate() - start.getDay());
+  return start;
 }
 
 function WeeklyMochi({
@@ -1039,113 +1135,94 @@ function WeeklyMochi({
   onBrowseFilter: BrowseFilterHandler;
   onOpenSerial: OpenSerialHandler;
 }) {
-  const today = useMemo(() => new Date(), []);
-  const byDate = useMemo(() => {
-    const map = new Map<string, Piece[]>();
-    for (const piece of PIECES) {
-      const list = map.get(piece.date) ?? [];
-      list.push(piece);
-      map.set(piece.date, list);
-    }
-    return map;
-  }, []);
-  // Anchor date the visible week is derived from. Starts on today; if
-  // the current week has no pieces (e.g. opening the app after a gap),
-  // falls back to the most recent piece so the agenda never opens empty.
-  const [anchor, setAnchor] = useState<Date>(() => {
-    if (PIECES.length === 0) return today;
-    const weekStart = new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      today.getDate() - today.getDay(),
-    );
-    const weekEnd = new Date(
-      weekStart.getFullYear(),
-      weekStart.getMonth(),
-      weekStart.getDate() + 6,
-    );
-    const dates = PIECES.map((piece) => parsePieceDate(piece.date)).sort(
-      (a, b) => a.getTime() - b.getTime(),
-    );
-    if (dates.some((d) => d >= weekStart && d <= weekEnd)) return today;
-    return [...dates].reverse().find((d) => d <= today) ?? dates[0];
+  const today = new Date();
+  const todayKey = dateKey(today);
+  const byDate = new Map<string, Piece[]>();
+  for (const piece of PIECES) {
+    const list = byDate.get(piece.date) ?? [];
+    list.push(piece);
+    byDate.set(piece.date, list);
+  }
+  const [weekStart, setWeekStart] = useState<Date>(() => {
+    const current = startOfWeek(today);
+    const hasPiece = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(current);
+      d.setDate(d.getDate() + i);
+      return byDate.has(dateKey(d));
+    }).some(Boolean);
+    if (hasPiece) return current;
+    const past = [...PIECES]
+      .filter((piece) => piece.date <= todayKey)
+      .sort((a, b) => b.date.localeCompare(a.date))[0];
+    return past ? startOfWeek(parsePieceDate(past.date)) : current;
   });
   const [selected, setSelected] = useState<string | null>(null);
-
-  const weekStart = new Date(
-    anchor.getFullYear(),
-    anchor.getMonth(),
-    anchor.getDate() - anchor.getDay(),
-  );
-  const weekDays = Array.from(
-    { length: 7 },
-    (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i),
-  );
-
-  const shortDate = (d: Date) =>
-    d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const periodLabel = `${shortDate(weekDays[0])} – ${shortDate(weekDays[6])}`;
-  const move = (delta: number) => {
-    setAnchor(
-      new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + delta * 7),
-    );
-    setSelected(null);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(weekStart);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+  const periodLabel = `${days[0].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${days[6].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  const shiftWeek = (delta: number) => {
+    const next = new Date(weekStart);
+    next.setDate(next.getDate() + delta * 7);
+    setWeekStart(next);
   };
   const selectedPieces = selected ? (byDate.get(selected) ?? []) : [];
 
   return (
-    <section className="weekly-mochi" aria-label="Weekly mochi">
+    <section className="weekly-mochi" aria-label="Mochi schedule">
       <div className="weekly-mochi-head">
-        <h2 className="weekly-mochi-title">今週のもち <span className="weekly-mochi-title-sub">Weekly mochi</span></h2>
+        <h2 className="weekly-mochi-title">
+          もちスケジュール <span className="weekly-mochi-title-sub">Mochi schedule</span>
+        </h2>
+        <div className="weekly-mochi-nav">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Previous week"
+            title="Previous week"
+            onClick={() => shiftWeek(-1)}
+          >
+            <Icon name="chevron-left" />
+          </button>
+          <span className="weekly-mochi-period">{periodLabel}</span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Next week"
+            title="Next week"
+            onClick={() => shiftWeek(1)}
+          >
+            <Icon name="chevron-right" />
+          </button>
+        </div>
       </div>
-      <div className="weekly-mochi-nav-row">
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => move(-1)}
-          aria-label="Previous week"
-        >
-          <Icon name="chevron-left" />
-        </button>
-        <span className="weekly-mochi-period" aria-live="polite">
-          {periodLabel}
-        </span>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => move(1)}
-          aria-label="Next week"
-        >
-          <Icon name="chevron-right" />
-        </button>
-      </div>
-      <ol className="week-agenda" aria-label={periodLabel}>
-        {weekDays.map((day) => {
+      <ol className="weekly-mochi-list">
+        {days.map((day) => {
           const key = dateKey(day);
           const pieces = byDate.get(key) ?? [];
-          const isToday = key === dateKey(today);
-          const weekday = day.toLocaleDateString(undefined, { weekday: 'short' });
-          const label =
-            pieces.length > 0
-              ? `${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`
-              : `${formatPieceDate(key)}: No piece`;
-          const content = (
+          const isToday = key === todayKey;
+          const weekdayJa = '日月火水木金土'[day.getDay()];
+          const inner = (
             <>
-              <span className="week-agenda-date">
-                <span className="week-agenda-weekday">{weekday}</span>
-                <span className="week-agenda-day">{shortDate(day)}</span>
-                {isToday && <span className="week-agenda-today">Today</span>}
+              <span className="weekly-mochi-day">
+                <span className="weekly-mochi-weekday-ja">{weekdayJa}</span>
+                <span className="weekly-mochi-date">
+                  {day.getMonth() + 1}/{day.getDate()}
+                </span>
+                {isToday && <span className="weekly-mochi-today">Today</span>}
               </span>
-              <span className="week-agenda-pieces">
+              <span className="weekly-mochi-pieces">
                 {pieces.length === 0 ? (
-                  <span className="week-agenda-empty">No piece</span>
+                  <span className="weekly-mochi-empty">{key > todayKey ? '仕込み中 · in the oven' : '—'}</span>
                 ) : (
                   pieces.map((piece) => (
-                    <span key={piece.id} className="week-agenda-entry">
-                      <span className="week-agenda-title">{piece.title}</span>
-                      <span className="week-agenda-entry-meta">
+                    <span key={piece.id} className="weekly-mochi-piece">
+                      <span className="weekly-mochi-piece-title">{piece.title}</span>
+                      <span className="weekly-mochi-piece-meta">
                         <SerialChip piece={piece} />
-                        <span className="week-agenda-state">
+                        <span className="weekly-mochi-state">
                           {readStateLabel(state, piece)}
                         </span>
                       </span>
@@ -1155,34 +1232,25 @@ function WeeklyMochi({
               </span>
             </>
           );
-          const className = [
-            'week-agenda-row',
-            pieces.length > 0 ? 'has-piece' : 'no-piece',
-            isToday ? 'today' : '',
-            selected === key ? 'selected' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
+          const className = `weekly-mochi-row${isToday ? ' today' : ''}${pieces.length === 0 ? ' empty' : ''}`;
           return (
             <li key={key}>
               {pieces.length > 0 ? (
                 <button
                   type="button"
                   className={className}
-                  aria-label={label}
                   aria-current={isToday ? 'date' : undefined}
-                  aria-haspopup="dialog"
+                  aria-label={`${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`}
                   onClick={() => setSelected(key)}
                 >
-                  {content}
+                  {inner}
                 </button>
               ) : (
                 <div
                   className={className}
-                  aria-label={label}
                   aria-current={isToday ? 'date' : undefined}
                 >
-                  {content}
+                  {inner}
                 </div>
               )}
             </li>
@@ -1201,6 +1269,129 @@ function WeeklyMochi({
         />
       )}
     </section>
+  );
+}
+
+/** One serial row on a home shelf: cover thumb, name, cadence, progress. */
+function SerialShelfRow({
+  serial,
+  state,
+  onOpenSerial,
+  muted = false,
+}: {
+  serial: Serial;
+  state: LearnerState;
+  onOpenSerial: OpenSerialHandler;
+  muted?: boolean;
+}) {
+  const pieces = PIECES.filter((piece) => piece.serial === serial.id);
+  const read = pieces.filter((piece) => state.pieces[piece.id]?.completed).length;
+  const label = `${serial.label} (${serial.labelJa}) serial page — ${pieces.length} pieces, ${read} read${serial.status === 'complete' ? ', complete' : ''}`;
+  return (
+    <li>
+      <button
+        type="button"
+        className={muted ? 'serial-list-row serial-list-row-muted' : 'serial-list-row'}
+        style={serialThemeStyle(serial)}
+        aria-label={label}
+        title={label}
+        onClick={() => onOpenSerial(serial.id)}
+      >
+        <span
+          className="serial-list-thumb"
+          style={{ background: serial.color }}
+          aria-hidden="true"
+        >
+          <SerialCover serial={serial} className="serial-list-thumb-img" />
+        </span>
+        <span className="serial-list-main">
+          <span className="serial-list-name">
+            {serial.labelJa}
+            <span className="serial-list-name-en">{serial.label}</span>
+          </span>
+          <span className="serial-list-meta">
+            {serial.status === 'complete' ? '完結 · ' : ''}
+            {pieces.length}{' '}
+            {pieces.length === 1 ? 'piece' : 'pieces'} · {read} read
+          </span>
+          <span className="serial-list-progress" aria-hidden="true">
+            <span
+              className="serial-list-progress-fill"
+              style={{
+                width: `${pieces.length ? Math.round((read / pieces.length) * 100) : 0}%`,
+              }}
+            />
+          </span>
+        </span>
+        <span className="serial-list-chevron" aria-hidden="true">
+          <Icon name="chevron-right" />
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Home shelves under the weekly agenda. もちの棚 (Mochi shelf) holds the
+ * ongoing serials the learner follows (all of them, until they unfollow
+ * one from its serial page); finished serials retire to the muted
+ * 完結 Completed shelf below, shown only once one exists. Unfollowed
+ * ongoing serials stay reachable via chips and Mochi storage.
+ */
+function SerialList({
+  state,
+  onOpenSerial,
+}: {
+  state: LearnerState;
+  onOpenSerial: OpenSerialHandler;
+}) {
+  const followed = SERIALS.filter(
+    (serial) => serial.status === 'ongoing' && isFollowingSerial(state, serial),
+  );
+  const completed = SERIALS.filter((serial) => serial.status === 'complete');
+  return (
+    <>
+      <section className="serial-list" aria-label="Mochi shelf">
+        <h2 className="serial-list-title">
+          もちの棚 <span className="serial-list-title-sub">Mochi shelf</span>
+        </h2>
+        {followed.length > 0 ? (
+          <ol className="serial-list-rows">
+            {followed.map((serial) => (
+              <SerialShelfRow
+                key={serial.id}
+                serial={serial}
+                state={state}
+                onOpenSerial={onOpenSerial}
+              />
+            ))}
+          </ol>
+        ) : (
+          <p className="serial-list-empty">
+            Nothing on your shelf yet. Follow a serial from its page — find
+            them in もちの保存庫 Mochi storage below.
+          </p>
+        )}
+      </section>
+      {completed.length > 0 && (
+        <section className="serial-list serial-list-completed" aria-label="Completed shelf">
+          <h2 className="serial-list-title">
+            完結 <span className="serial-list-title-sub">Completed shelf</span>
+          </h2>
+          <ol className="serial-list-rows">
+            {completed.map((serial) => (
+              <SerialShelfRow
+                key={serial.id}
+                serial={serial}
+                state={state}
+                onOpenSerial={onOpenSerial}
+                muted
+              />
+            ))}
+          </ol>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -1312,6 +1503,8 @@ function Library({
         onOpenSerial={onOpenSerial}
       />
 
+      <SerialList state={state} onOpenSerial={onOpenSerial} />
+
       <button
         type="button"
         className="browse-button"
@@ -1321,14 +1514,6 @@ function Library({
         もちの保存庫 Mochi storage · {PIECES.length}
       </button>
 
-      <footer className="library-footer">
-        <p>
-          Assistance fades with you: <strong>Independent</strong> (Japanese only),{' '}
-          <strong>Light</strong> (furigana), <strong>Guided</strong> (inline chunks with
-          romaji + meaning).
-          Tap any underlined word, or a whole sentence, whenever you want help.
-        </p>
-      </footer>
     </main>
   );
 }
@@ -1621,6 +1806,7 @@ function SerialPage({
   onBack,
   onOpen,
   onBrowseFilter,
+  onToggleFollow,
   onWords,
   onHelp,
 }: {
@@ -1629,6 +1815,7 @@ function SerialPage({
   onBack: () => void;
   onOpen: (pieceId: string) => void;
   onBrowseFilter: BrowseFilterHandler;
+  onToggleFollow: (serialId: SerialId, followed: boolean) => void;
   onWords: () => void;
   onHelp: () => void;
 }) {
@@ -1691,6 +1878,7 @@ function SerialPage({
           aria-hidden="true"
         />{' '}
         {serial.cadence}
+        {serial.status === 'complete' ? ' · 完結 Complete' : ''}
       </p>
       <h1 className="serial-title">{serial.labelJa}</h1>
       <p className="serial-subtitle">{serial.label}</p>
@@ -1707,21 +1895,46 @@ function SerialPage({
           }}
         />
       </span>
-      {nextPiece && (
-        <button
-          type="button"
-          className="primary-button serial-continue"
-          onClick={() => onOpen(nextPiece.id)}
-        >
-          {readCount === episodes.length
-            ? `Read again · ${nextPiece.title}`
-            : nextStarted
-              ? `Continue · ${nextPiece.title}`
-              : readCount > 0
-                ? `Next piece · ${nextPiece.title}`
-                : `Start reading · ${nextPiece.title}`}
-        </button>
-      )}
+      <div className="serial-actions">
+        {nextPiece && (
+          <button
+            type="button"
+            className="primary-button serial-continue"
+            onClick={() => onOpen(nextPiece.id)}
+          >
+            {readCount === episodes.length
+              ? `Read again · ${nextPiece.title}`
+              : nextStarted
+                ? `Continue · ${nextPiece.title}`
+                : readCount > 0
+                  ? `Next piece · ${nextPiece.title}`
+                  : `Start reading · ${nextPiece.title}`}
+          </button>
+        )}
+        {serial.status === 'ongoing' &&
+          (() => {
+            const following = isFollowingSerial(state, serial);
+            return (
+              <button
+                type="button"
+                className={
+                  following
+                    ? 'serial-follow-button serial-follow-button-active'
+                    : 'serial-follow-button'
+                }
+                aria-pressed={following}
+                aria-label={
+                  following
+                    ? `Following ${serial.label} — on your Mochi shelf. Tap to unfollow.`
+                    : `Follow ${serial.label} — add it to your Mochi shelf.`
+                }
+                onClick={() => onToggleFollow(serial.id, !following)}
+              >
+                {following ? '✓ Following' : '+ Follow'}
+              </button>
+            );
+          })()}
+      </div>
 
       {cast.length > 0 && (
         <section className="serial-section" aria-label="Cast">
@@ -2019,7 +2232,7 @@ function Reader({
   };
 
   return (
-    <main className="page reader">
+    <main className="page reader reader-themed" style={readerThemeStyle(state, piece)}>
       <header className="reader-header">
         <button
           type="button"
@@ -2277,6 +2490,29 @@ function Reader({
               </button>
             </>
           )}
+          <label className="dock-theme">
+            <span className="dock-theme-dot" aria-hidden="true" />
+            <select
+              className="dock-theme-select"
+              aria-label="Reader theme"
+              title="Reader theme"
+              value={state.readerTheme ?? 'follow-serial'}
+              onChange={(e) =>
+                update((prev) => ({
+                  ...prev,
+                  readerTheme: e.target.value as ReaderTheme,
+                }))
+              }
+            >
+              <option value="follow-serial">Theme: Follow serial</option>
+              <option value="mogumogu">Theme: Mogumogu warm</option>
+              {SERIALS.map((serial) => (
+                <option key={serial.id} value={serial.id}>
+                  Theme: {serial.labelJa} {serial.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="dock-toggle"
@@ -2476,16 +2712,81 @@ function SentenceText({
 
 /* ---------------- Bottom sheets ---------------- */
 
+let bodyScrollLockCount = 0;
+let lockedScrollY = 0;
+let bodyStylesBeforeScrollLock: {
+  overflow: string;
+  position: string;
+  top: string;
+  left: string;
+  right: string;
+  width: string;
+  paddingRight: string;
+} | null = null;
+
+/**
+ * Lock the page behind a modal sheet. `overflow: hidden` alone is not
+ * reliable for touch scrolling on iOS, so pin the body at the current
+ * scroll offset and restore that exact offset when the last sheet closes.
+ * Reference-counted so overlapping sheets cannot unlock the page early.
+ */
+function useBodyScrollLock() {
+  useEffect(() => {
+    const body = document.body;
+    if (bodyScrollLockCount === 0) {
+      lockedScrollY = window.scrollY;
+      bodyStylesBeforeScrollLock = {
+        overflow: body.style.overflow,
+        position: body.style.position,
+        top: body.style.top,
+        left: body.style.left,
+        right: body.style.right,
+        width: body.style.width,
+        paddingRight: body.style.paddingRight,
+      };
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      body.style.overflow = 'hidden';
+      body.style.position = 'fixed';
+      body.style.top = `-${lockedScrollY}px`;
+      body.style.left = '0';
+      body.style.right = '0';
+      body.style.width = '100%';
+      if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+    bodyScrollLockCount += 1;
+
+    return () => {
+      bodyScrollLockCount = Math.max(0, bodyScrollLockCount - 1);
+      if (bodyScrollLockCount > 0 || !bodyStylesBeforeScrollLock) return;
+      const previous = bodyStylesBeforeScrollLock;
+      bodyStylesBeforeScrollLock = null;
+      body.style.overflow = previous.overflow;
+      body.style.position = previous.position;
+      body.style.top = previous.top;
+      body.style.left = previous.left;
+      body.style.right = previous.right;
+      body.style.width = previous.width;
+      body.style.paddingRight = previous.paddingRight;
+      // The page uses smooth scrolling; restoring must be instant or the
+      // browser animates back toward the locked position from the top.
+      window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
+    };
+  }, []);
+}
+
 function SheetShell({
   title,
   onClose,
   header,
   headerActions,
   footer,
+  themeStyle,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** Reader theme vars (--reader-color) for sheets opened from a piece. */
+  themeStyle?: React.CSSProperties;
   /** Optional sticky header (e.g. the phrase in the sentence sheet). */
   header?: React.ReactNode;
   /** Optional icon buttons shown in line with the close button. */
@@ -2494,6 +2795,70 @@ function SheetShell({
   footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  useBodyScrollLock();
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocityY: number;
+  } | null>(null);
+
+  const endDrag = (event: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const distance = Math.max(0, event.clientY - drag.startY);
+    dragRef.current = null;
+    setDragging(false);
+    setDragY(0);
+    if (!cancelled && (distance >= 90 || (distance >= 32 && drag.velocityY >= 0.55))) {
+      onClose();
+    }
+  };
+
+  const dragHandlers = {
+    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (
+        (event.target as HTMLElement).closest(
+          'button, a, input, textarea, select, [role="button"]',
+        )
+      ) {
+        return;
+      }
+      event.stopPropagation();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      dragRef.current = {
+        pointerId: event.pointerId,
+        startY: event.clientY,
+        lastY: event.clientY,
+        lastTime: event.timeStamp,
+        velocityY: 0,
+      };
+      setDragging(true);
+      setDragY(0);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const elapsed = Math.max(1, event.timeStamp - drag.lastTime);
+      drag.velocityY = (event.clientY - drag.lastY) / elapsed;
+      drag.lastY = event.clientY;
+      drag.lastTime = event.timeStamp;
+      setDragY(Math.max(0, event.clientY - drag.startY));
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => endDrag(event),
+    onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => endDrag(event, true),
+  };
+
+  const dragHandle = (
+    <div className="sheet-drag-handle" aria-hidden="true" {...dragHandlers}>
+      <div className="sheet-handle" />
+    </div>
+  );
+
   const closeButton = (
     <button type="button" className="sheet-close" onClick={onClose} aria-label="Close">
       ×
@@ -2508,21 +2873,26 @@ function SheetShell({
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div
-        className="sheet"
+        className={themeStyle ? 'sheet reader-themed' : 'sheet'}
+        style={{
+          ...themeStyle,
+          transform: dragY ? `translateY(${dragY}px)` : undefined,
+          transition: dragging ? 'none' : 'transform 0.18s ease',
+        }}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
         {header ? (
-          <div className="sheet-sticky-header">
-            <div className="sheet-handle" aria-hidden="true" />
+          <div className="sheet-sticky-header" {...dragHandlers}>
+            {dragHandle}
             {actions}
             {header}
           </div>
         ) : (
           <>
-            <div className="sheet-handle" aria-hidden="true" />
+            {dragHandle}
             {actions}
           </>
         )}
@@ -2928,11 +3298,12 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         <div className="sheet-section">
           <h3>今日のもち &amp; serials</h3>
           <p>
-            The home screen's 今週のもち (Weekly mochi) lists each day's
-            piece for the week, coloured by serial:
-            ゆいとれん (the daily main story), 午前二時のコンビニ (a weekly mystery),
-            喫茶つき (a Kyoto café, every other week), and 読みもの (articles and
-            one-offs). Diary pieces appear after big moments. Tap a serial's
+            The home screen's もちスケジュール (Mochi schedule) shows the
+            week's pieces day by day — tap a day to preview its piece.
+            ゆいとれん is the daily main story, 午前二時のコンビニ a weekly
+            mystery, 喫茶つき a Kyoto café every other week, and 読みもの
+            articles and one-offs. Diary pieces appear irregularly,
+            after big moments. Tap a serial's
             chip to open its home page — cover, cast, and episodes in order.
             Read today's, or start
             from the beginning and catch up — each piece stands on its own.
@@ -2948,6 +3319,8 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
             romaji + meaning underneath). Furigana, romaji, translation,
             and chunks also toggle individually, any time, mid-read. Use as much
             help as you need today; turn it down as reading gets easier.
+            The reader's colours follow the piece's serial by default —
+            change that with the Theme picker in the dock.
           </p>
         </div>
 
@@ -3048,6 +3421,7 @@ function WordSheet({
 
   return (
     <SheetShell
+      themeStyle={readerThemeStyle(state, sheet.piece)}
       title={entry.word}
       onClose={onClose}
       headerActions={
@@ -3325,6 +3699,7 @@ function SentenceSheet({
 
   return (
     <SheetShell
+      themeStyle={readerThemeStyle(state, piece)}
       title="Sentence explanation"
       onClose={onClose}
       headerActions={
@@ -3601,7 +3976,11 @@ function VoiceSheet({
     .join(' · ');
 
   return (
-    <SheetShell title="Japanese voice" onClose={onClose}>
+    <SheetShell
+      themeStyle={piece ? readerThemeStyle(state, piece) : undefined}
+      title="Japanese voice"
+      onClose={onClose}
+    >
       <p className="sheet-eyebrow">声 · Audio</p>
       <h2 className="voice-sheet-title">Japanese voice</h2>
 

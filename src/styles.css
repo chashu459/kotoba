@@ -201,12 +201,13 @@ button:disabled {
 }
 
 
-/* Weekly mochi agenda */
+/* Mochi schedule: the week's pieces as a vertical agenda. One row
+   per day, plain serial label chips, today highlighted. */
 .weekly-mochi {
   background: var(--paper-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 16px 14px 12px;
+  padding: 16px 14px 10px;
   margin: 18px 0 4px;
 }
 
@@ -214,103 +215,109 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  margin-bottom: 6px;
 }
 
 .weekly-mochi-title {
   font-size: 1.05rem;
   margin: 0;
+  white-space: nowrap;
+}
+
+.weekly-mochi-title .weekly-mochi-title-sub {
+  display: block;
+  margin-left: 0;
 }
 
 .weekly-mochi-title-sub,
-.home-section-sub,
-.browse-title-sub {
+.serial-list-title-sub,
+.home-section-sub {
   color: var(--muted);
   font-size: 0.8rem;
   font-weight: 500;
   margin-left: 6px;
 }
 
-.weekly-mochi-nav-row {
-  display: flex;
+.weekly-mochi-nav {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2px;
+  gap: 2px;
 }
 
 .weekly-mochi-period {
-  font-size: 0.92rem;
+  font-size: 0.8rem;
+  font-weight: 700;
   color: var(--ink-soft);
-  min-width: 7.5em;
-  text-align: center;
+  white-space: nowrap;
 }
 
-/* The week is an agenda, not a calendar grid: one vertical row per
-   day, with the date on a quiet rail and the piece beside it. */
-.week-agenda {
+.weekly-mochi-list {
   list-style: none;
-  margin: 2px 0 0;
+  margin: 0;
   padding: 0;
 }
 
-.week-agenda li + li {
+.weekly-mochi-list li + li {
   border-top: 1px solid var(--line);
 }
 
-.week-agenda-row {
+.weekly-mochi-row {
   width: 100%;
-  min-height: 58px;
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
-  padding: 9px 8px;
+  min-height: 56px;
+  padding: 8px;
   border: 1px solid transparent;
   border-radius: 12px;
   text-align: left;
 }
 
-button.week-agenda-row:active,
-.week-agenda-row.selected {
+button.weekly-mochi-row {
+  cursor: pointer;
+}
+
+button.weekly-mochi-row:active {
   background: var(--warm-soft);
 }
 
-.week-agenda-row.today {
+.weekly-mochi-row.today {
   background: var(--warm-soft);
   border-color: var(--warm);
   box-shadow: inset 3px 0 0 var(--warm);
 }
 
-.week-agenda-row.no-piece {
-  color: var(--ink-faint);
+.weekly-mochi-row.empty {
+  opacity: 0.55;
 }
 
-.week-agenda-date {
+.weekly-mochi-day {
   display: grid;
   justify-items: start;
-  gap: 0;
   line-height: 1.25;
 }
 
-.week-agenda-weekday {
-  font-size: 0.72rem;
+.weekly-mochi-weekday-ja {
+  font-family: var(--serif-ja);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.weekly-mochi-row.today .weekly-mochi-weekday-ja {
+  color: var(--warm);
+}
+
+.weekly-mochi-date {
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 
-.week-agenda-row.today .week-agenda-weekday {
-  color: var(--warm);
-}
-
-.week-agenda-day {
-  font-size: 0.92rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.week-agenda-today {
+.weekly-mochi-today {
   margin-top: 2px;
   font-size: 0.68rem;
   font-weight: 700;
@@ -319,48 +326,178 @@ button.week-agenda-row:active,
   color: var(--warm);
 }
 
-.week-agenda-pieces {
+.weekly-mochi-pieces {
   display: grid;
   gap: 8px;
   min-width: 0;
 }
 
-.week-agenda-entry {
+.weekly-mochi-piece {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
-.week-agenda-entry + .week-agenda-entry {
-  border-top: 1px dashed var(--line);
-  padding-top: 8px;
-}
-
-.week-agenda-entry-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  min-width: 0;
-}
-
-.week-agenda-title {
+.weekly-mochi-piece-title {
   font-family: var(--serif-ja);
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
-.week-agenda-state {
+.weekly-mochi-piece-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.weekly-mochi-state {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--ink-soft);
 }
 
-.week-agenda-empty {
-  font-size: 0.88rem;
+.weekly-mochi-empty {
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--ink-faint);
+}
+
+/* Mochi shelf: followed ongoing serials under the weekly agenda, with
+   finished serials on the muted 完結 Completed shelf below. Cover thumb
+   with the serial colour behind it, so a missing cover file leaves
+   a clean colour block instead of a gap. */
+.serial-list {
+  background: var(--paper-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 14px 10px;
+  margin: 14px 0 4px;
+}
+
+.serial-list-title {
+  font-size: 1.05rem;
+  margin: 0 0 6px;
+}
+
+.serial-list-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.serial-list-rows li + li {
+  border-top: 1px solid var(--line);
+}
+
+.serial-list-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 20px;
+  gap: 12px;
+  align-items: center;
+  min-height: 64px;
+  padding: 9px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.serial-list-row:active {
+  background: var(--warm-soft);
+}
+
+.serial-list-thumb {
+  display: block;
+  width: 76px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.serial-list-thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.serial-list-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.serial-list-name {
+  font-family: var(--serif-ja);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.serial-list-name-en {
+  margin-left: 8px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.serial-list-meta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.serial-list-progress {
+  display: block;
+  height: 5px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.serial-list-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--serial-color, var(--warm));
+}
+
+.serial-list-chevron {
+  display: inline-flex;
+  color: var(--ink-faint);
+}
+
+.serial-list-empty {
+  margin: 4px 2px 10px;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+/* Completed shelf: same rows, retired — muted until tapped. */
+.serial-list-completed {
+  background: transparent;
+  border-style: dashed;
+}
+
+.serial-list-row-muted {
+  opacity: 0.72;
+}
+
+.serial-list-row-muted .serial-list-thumb-img {
+  filter: saturate(0.55);
+}
+
+.serial-list-row-muted:active,
+.serial-list-row-muted:focus-visible {
+  opacity: 1;
 }
 
 .serial-dot {
@@ -456,7 +593,21 @@ button.week-agenda-row:active,
   margin-bottom: 14px;
 }
 
-.piece-preview .ghost-button {
+.piece-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.piece-preview-actions .primary-button {
+  flex: 1 1 180px;
+  width: auto;
+  background: var(--serial-color, var(--accent));
+}
+
+.piece-preview-actions .ghost-button {
+  flex: 0 1 120px;
+  width: auto;
   margin-top: 0;
 }
 
@@ -574,12 +725,6 @@ button.week-agenda-row:active,
   padding: 18px;
 }
 
-.library-footer {
-  color: var(--ink-soft);
-  font-size: 0.95rem;
-  padding: 18px 2px 8px;
-}
-
 /* Home: today's/latest piece leads, then continue-reading, the week
    agenda, and the Mochi storage entry. */
 .home-latest {
@@ -630,10 +775,6 @@ button.week-agenda-row:active,
   margin-bottom: 12px;
 }
 
-.piece-preview-piece .primary-button {
-  background: var(--serial-color, var(--accent));
-}
-
 .home-latest .piece-title {
   font-size: 1.72rem;
 }
@@ -680,6 +821,9 @@ button.week-agenda-row:active,
 .browse-title-sub {
   display: block;
   margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 
 /* One compact controls row: filter icon (opens the panel below),
@@ -1024,6 +1168,44 @@ button.week-agenda-row:active,
   background: var(--serial-color, var(--accent));
 }
 
+.serial-actions {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.serial-actions .serial-continue {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* Follow toggle: themed outline when not following, filled tint when on
+   the shelf. Ongoing serials only; completed ones live on the 完結 shelf. */
+.serial-follow-button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--serial-color, var(--accent));
+  background: var(--paper-raised);
+  color: color-mix(in srgb, var(--serial-color, var(--accent)) 82%, var(--ink));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.serial-follow-button-active {
+  background: color-mix(
+    in srgb,
+    var(--serial-color, var(--accent)) 18%,
+    var(--paper-raised)
+  );
+}
+
+.serial-follow-button:active {
+  transform: translateY(1px);
+}
+
 .serial-section {
   margin-top: 28px;
 }
@@ -1153,7 +1335,93 @@ button.week-agenda-row:active,
 /* ---------- Reader ---------- */
 
 .reader {
-  padding-bottom: 168px; /* room for the dock */
+  padding-bottom: 220px; /* room for the dock (segmented + two toggle rows) */
+}
+
+/* Reader theme: --reader-color (set inline) follows the piece's serial
+   by default, or the learner's Theme choice in the dock. Accent/warm
+   vars remap onto it so highlights, dock states, chips, progress, and
+   sheet accents all take the colour; ink/paper never change, so text
+   contrast is untouched. Sheets opened from a piece carry the same
+   class + vars. */
+.reader-themed {
+  --accent: var(--reader-color, #b4552d);
+  --warm: var(--reader-color, #b4552d);
+  --accent-soft: color-mix(in srgb, var(--reader-color, #b4552d) 14%, var(--paper));
+  --warm-soft: color-mix(in srgb, var(--reader-color, #b4552d) 14%, var(--paper));
+  --highlight: color-mix(in srgb, var(--reader-color, #b4552d) 20%, #fdf3d8);
+}
+
+/* Subtle serial-tinted wash behind the reading column, like the serial
+   page but quieter — reading stays ink on paper. */
+.reader.reader-themed {
+  position: relative;
+}
+
+.reader.reader-themed::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--reader-color, #b4552d) 12%, var(--paper)) 0,
+    color-mix(in srgb, var(--reader-color, #b4552d) 5%, var(--paper)) 320px,
+    var(--paper) 620px
+  );
+}
+
+.reader-themed .reader-header {
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--reader-color, #b4552d) 8%, var(--paper)) 92%,
+    transparent
+  );
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--reader-color, #b4552d) 30%,
+    var(--line)
+  );
+}
+
+.reader-themed .reading-intro {
+  border-left-color: color-mix(
+    in srgb,
+    var(--reader-color, #b4552d) 55%,
+    var(--line)
+  );
+}
+
+.reader-themed .segment.active {
+  color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
+  box-shadow:
+    0 1px 6px rgba(0, 0, 0, 0.12),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--reader-color, #b4552d) 55%, transparent);
+}
+
+/* Chunk alternation: theme tint vs neutral, since accent/warm now match. */
+.reader-themed .inline-chunk:nth-child(even) {
+  border-bottom-color: color-mix(in srgb, var(--ink) 28%, transparent);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.reader-themed .chunk-item:nth-child(even) {
+  border-left-color: color-mix(in srgb, var(--ink) 18%, var(--line));
+}
+
+/* Sheet accents under the reader theme. */
+.sheet.reader-themed {
+  border-top: 3px solid var(--reader-color, #b4552d);
+}
+
+.sheet.reader-themed .sheet-eyebrow,
+.sheet.reader-themed .sheet-section h3 {
+  color: color-mix(in srgb, var(--reader-color, #b4552d) 78%, var(--ink));
+}
+
+.sheet.reader-themed .meta-chip {
+  border-color: color-mix(in srgb, var(--reader-color, #b4552d) 38%, var(--line));
+  background: color-mix(in srgb, var(--reader-color, #b4552d) 8%, var(--paper));
 }
 
 .reader-header {
@@ -1602,6 +1870,37 @@ button.week-agenda-row:active,
   border-color: #d8d0bf;
 }
 
+/* Theme picker in the dock: colour dot + native select, 44px target. */
+.dock-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 6px 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.dock-theme-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--reader-color, var(--warm));
+  flex: 0 0 auto;
+}
+
+.dock-theme-select {
+  min-height: 44px;
+  max-width: 168px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
 /* ---------- Bottom sheets ---------- */
 
 .sheet-backdrop {
@@ -1612,6 +1911,7 @@ button.week-agenda-row:active,
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  overscroll-behavior: contain;
   animation: fade-in 0.18s ease;
 }
 
@@ -1626,6 +1926,7 @@ button.week-agenda-row:active,
   max-width: 640px;
   max-height: 88dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   background: var(--paper-raised);
   border-radius: 22px 22px 0 0;
@@ -1638,12 +1939,25 @@ button.week-agenda-row:active,
   to { transform: translateY(0); opacity: 1; }
 }
 
+.sheet-drag-handle {
+  margin: -6px 0 2px;
+  padding: 6px 0 8px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sheet-drag-handle:active {
+  cursor: grabbing;
+}
+
 .sheet-handle {
   width: 44px;
   height: 5px;
   border-radius: 999px;
   background: var(--line);
-  margin: 2px auto 14px;
+  margin: 2px auto;
 }
 
 /* Header icon buttons (listen + close) sit in one row, top-right. */
@@ -1705,6 +2019,14 @@ button.week-agenda-row:active,
   background: var(--paper-raised);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 6px 14px rgba(38, 34, 28, 0.06);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sheet-sticky-header:active {
+  cursor: grabbing;
 }
 
 .sheet-sticky-header .sheet-eyebrow {
@@ -2324,7 +2646,7 @@ button.week-agenda-row:active,
     animation: sheet-in 0.22s ease;
   }
 
-  .sheet-handle {
+  .sheet-drag-handle {
     display: none;
   }
 

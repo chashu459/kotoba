@@ -3,6 +3,8 @@ import type {
   Familiarity,
   GrammarLevel,
   LearnerState,
+  ReaderTheme,
+  SerialId,
 } from '../types.ts';
 import { ASSISTANCE_PRESETS } from '../types.ts';
 
@@ -45,6 +47,8 @@ const asStringRecord = (value: unknown): Record<string, string> => {
 const FAMILIARITIES: Familiarity[] = ['encountered', 'recognized', 'familiar', 'mastered'];
 const GRAMMAR_LEVELS: GrammarLevel[] = ['learning', 'familiar', 'mastered'];
 const ASSISTANCE_LEVELS: AssistanceLevel[] = ['independent', 'light', 'guided'];
+const SERIAL_IDS: SerialId[] = ['yui-ren', 'konbini', 'cafe', 'article'];
+const READER_THEMES: ReaderTheme[] = ['follow-serial', 'mogumogu', ...SERIAL_IDS];
 
 /**
  * Validate + normalize an untrusted learner-state object (localStorage or
@@ -149,6 +153,16 @@ export function normalizeState(
       input.browseViewMode === 'compact' || input.browseViewMode === 'grid'
         ? input.browseViewMode
         : 'detailed',
+    // Absent (old saves/backups) stays undefined = follow all ongoing.
+    // A present list is authoritative even when empty; unknown ids drop.
+    followedSerials: Array.isArray(input.followedSerials)
+      ? [...new Set(input.followedSerials.filter(
+          (id): id is SerialId => SERIAL_IDS.includes(id as SerialId),
+        ))]
+      : undefined,
+    readerTheme: READER_THEMES.includes(input.readerTheme as ReaderTheme)
+      ? (input.readerTheme as ReaderTheme)
+      : undefined,
     speechRate: [0.7, 0.85, 1].includes(input.speechRate as number)
       ? (input.speechRate as number)
       : 0.85,

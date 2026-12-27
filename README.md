@@ -48,10 +48,15 @@ other week, a standalone/article weekly, and diary pieces after big
 beats — roughly 9–10 a week, one required per day, the rest optional
 depth. Home leads with today's piece (今日のもち, or the latest piece,
 labelled as such), then continue-reading when it is a different
-in-progress piece, then 今週のもち (Weekly mochi): the week as a
-vertical agenda (one row per day with serial chip, title, and read
-state; today highlighted; prev/next week arrows; tap a day for a
-preview popup, then Read). **もちの保存庫 (Mochi storage)** (`#/browse`) holds the full
+in-progress piece, then もちスケジュール (Mochi schedule): the
+week's pieces as a vertical agenda (one row per day with title,
+serial label, and read state; today highlighted; prev/next week;
+tap a day for a preview popup), then もちの棚 (Mochi shelf): the ongoing
+serials the learner follows (all of them by default; unfollow from a
+serial's home page), one row each with cover thumbnail, cadence, and
+read progress, tapping through to its home page. Finished serials
+(`status: 'complete'` in `src/data/content.ts`) retire to a muted
+完結 Completed shelf below it, shown only once one exists. **もちの保存庫 (Mochi storage)** (`#/browse`) holds the full
 library with serial/category filters behind a funnel-icon Filter button
 (collapsed by default, active-count badge, clear-all; category chips
 show Japanese only — 会話/物語/記事/日記 — and tapping a category
@@ -61,8 +66,9 @@ sort, and
 Detailed/Compact/Grid layouts (persisted). Each serial also has a
 **home page** (`#/serial/<id>`, tap its chip on any card or preview):
 cover art, a spoiler-free blurb, the cast with the voice each character
-currently speaks in, episodes in story order with read states, and a
-Start/Continue button for the first unread piece. The page is themed in
+currently speaks in, episodes in story order with read states, a
+Start/Continue button for the first unread piece, and a Follow/Following
+toggle for the Mochi shelf (ongoing serials only). The page is themed in
 the serial's colour (tinted background, accent headings/chips/buttons);
 the 今日のもち showcase card carries its serial's cover and accent too,
 and preview popups open with the cover. Cover art lives in
@@ -81,7 +87,10 @@ contexts.
   meaning). Individual toggles for furigana, romaji,
   translation, and chunks sit next to them, so any preset can be
   customized mid-read. Romaji is a transitional
-  aid you can keep as long as it helps.
+  aid you can keep as long as it helps. The reader's colours follow the
+  piece's serial by default (accents, dock, progress, sheets, a subtle
+  background tint); the dock's Theme picker can pin Mogumogu warm or any
+  one serial's colour instead (persisted).
 - **Tap a word** → bottom sheet (side panel on desktop): reading, romaji,
   meaning, dictionary form, part of speech, a **conjugation breakdown**
   when the met form is inflected (form name + stem/ending split, e.g.

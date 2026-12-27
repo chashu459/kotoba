@@ -24,8 +24,15 @@ export type CategoryId = 'conversation' | 'story' | 'article' | 'diary';
  */
 export type SerialId = 'yui-ren' | 'konbini' | 'cafe' | 'article';
 
+export type SerialStatus = 'ongoing' | 'complete';
+
 export interface Serial {
   id: SerialId;
+  /**
+   * 'ongoing' serials can be followed onto the home Mochi shelf;
+   * 'complete' ones move to the 完結 Completed shelf below it.
+   */
+  status: SerialStatus;
   label: string;
   labelJa: string;
   /** Chip colour for this serial; also themes its serial home page. */
@@ -341,6 +348,12 @@ export interface PieceProgress {
 
 export type AssistanceLevel = 'independent' | 'light' | 'guided';
 
+/**
+ * Reader colour theme: follow the piece's serial colour (default), the
+ * house Mogumogu warm, or one serial's colour everywhere.
+ */
+export type ReaderTheme = 'follow-serial' | 'mogumogu' | SerialId;
+
 export interface AssistanceSettings {
   level: AssistanceLevel;
   furigana: boolean;
@@ -404,6 +417,16 @@ export interface LearnerState {
   guidedChunksMigrated?: boolean;
   /** Mochi storage view layout: full cards, compact rows, or a two-column grid. */
   browseViewMode?: 'detailed' | 'compact' | 'grid';
+  /**
+   * Serials the learner follows onto the home Mochi shelf.
+   * Undefined = follow every ongoing serial (the default, and how
+   * pre-following saves behave). The first explicit Follow/Following
+   * toggle materializes the list; from then on it is authoritative,
+   * including when empty (followed nothing).
+   */
+  followedSerials?: SerialId[];
+  /** Reader colour theme. Undefined = 'follow-serial'. */
+  readerTheme?: ReaderTheme;
   /** Grammar progress keyed by pattern (GrammarPoint.id). Unmarked = absent. */
   grammar?: Record<string, GrammarProgress>;
   /** Most recently opened piece, for "continue reading". */
