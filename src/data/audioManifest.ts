@@ -100,7 +100,19 @@ export const AUDIO_MANIFEST: Record<string, readonly string[]> = {
     "wm-6",
     "wm-7",
     "wm-8",
-    "wm-9"
+    "wm-9",
+    "yes-1",
+    "yes-10",
+    "yes-11",
+    "yes-12",
+    "yes-2",
+    "yes-3",
+    "yes-4",
+    "yes-5",
+    "yes-6",
+    "yes-7",
+    "yes-8",
+    "yes-9"
   ],
   "zundamon": [
     "cm-1",
@@ -197,7 +209,19 @@ export const AUDIO_MANIFEST: Record<string, readonly string[]> = {
     "wm-6",
     "wm-7",
     "wm-8",
-    "wm-9"
+    "wm-9",
+    "yes-1",
+    "yes-10",
+    "yes-11",
+    "yes-12",
+    "yes-2",
+    "yes-3",
+    "yes-4",
+    "yes-5",
+    "yes-6",
+    "yes-7",
+    "yes-8",
+    "yes-9"
   ],
   "himari": [
     "cm-1",
@@ -294,7 +318,19 @@ export const AUDIO_MANIFEST: Record<string, readonly string[]> = {
     "wm-6",
     "wm-7",
     "wm-8",
-    "wm-9"
+    "wm-9",
+    "yes-1",
+    "yes-10",
+    "yes-11",
+    "yes-12",
+    "yes-2",
+    "yes-3",
+    "yes-4",
+    "yes-5",
+    "yes-6",
+    "yes-7",
+    "yes-8",
+    "yes-9"
   ],
   "kurono": [
     "cm-1",
@@ -391,7 +427,19 @@ export const AUDIO_MANIFEST: Record<string, readonly string[]> = {
     "wm-6",
     "wm-7",
     "wm-8",
-    "wm-9"
+    "wm-9",
+    "yes-1",
+    "yes-10",
+    "yes-11",
+    "yes-12",
+    "yes-2",
+    "yes-3",
+    "yes-4",
+    "yes-5",
+    "yes-6",
+    "yes-7",
+    "yes-8",
+    "yes-9"
   ],
   "suzumatsu": [
     "cm-1",
@@ -488,7 +536,19 @@ export const AUDIO_MANIFEST: Record<string, readonly string[]> = {
     "wm-6",
     "wm-7",
     "wm-8",
-    "wm-9"
+    "wm-9",
+    "yes-1",
+    "yes-10",
+    "yes-11",
+    "yes-12",
+    "yes-2",
+    "yes-3",
+    "yes-4",
+    "yes-5",
+    "yes-6",
+    "yes-7",
+    "yes-8",
+    "yes-9"
   ],
   "hau": [
     "cm-1",
@@ -585,7 +645,19 @@ export const AUDIO_MANIFEST: Record<string, readonly string[]> = {
     "wm-6",
     "wm-7",
     "wm-8",
-    "wm-9"
+    "wm-9",
+    "yes-1",
+    "yes-10",
+    "yes-11",
+    "yes-12",
+    "yes-2",
+    "yes-3",
+    "yes-4",
+    "yes-5",
+    "yes-6",
+    "yes-7",
+    "yes-8",
+    "yes-9"
   ],
   "ritsu": [
     "cm-1",
@@ -682,7 +754,19 @@ export const AUDIO_MANIFEST: Record<string, readonly string[]> = {
     "wm-6",
     "wm-7",
     "wm-8",
-    "wm-9"
+    "wm-9",
+    "yes-1",
+    "yes-10",
+    "yes-11",
+    "yes-12",
+    "yes-2",
+    "yes-3",
+    "yes-4",
+    "yes-5",
+    "yes-6",
+    "yes-7",
+    "yes-8",
+    "yes-9"
   ],
   "sora": [
     "cm-1",
@@ -779,6 +863,18 @@ export const AUDIO_MANIFEST: Record<string, readonly string[]> = {
     "wm-6",
     "wm-7",
     "wm-8",
-    "wm-9"
+    "wm-9",
+    "yes-1",
+    "yes-10",
+    "yes-11",
+    "yes-12",
+    "yes-2",
+    "yes-3",
+    "yes-4",
+    "yes-5",
+    "yes-6",
+    "yes-7",
+    "yes-8",
+    "yes-9"
   ]
 };
