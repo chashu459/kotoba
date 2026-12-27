@@ -12,7 +12,8 @@ import { PIECES, sentenceText } from './content.ts';
 
 /** Patterns that are casual/spoken register — the grammar-side slang. */
 const CASUAL_PATTERNS = new Set([
-  '〜って', // spoken topic marker
+  '〜って (topic)', // spoken topic marker
+  '〜って (quotation)', // spoken hearsay marker
   '〜んだけど', // spoken background-setting
   '〜ちゃった', // contraction of 〜てしまった
   '〜かも', // short for かもしれない

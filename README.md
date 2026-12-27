@@ -150,7 +150,12 @@ Grammar notes are **anchored** to the exact phrase they explain
 (`anchor` on the note): tapping a word in the phrase shows the note in
 the word sheet ("Grammar here"), from where it can open the sentence
 sheet scrolled to the note with the anchor highlighted in context. The
-reader itself stays marker-free. Casual/spoken patterns
+reader itself stays marker-free. A grammar note must add usage, nuance,
+or contrast beyond naming the form — the word sheet's conjugation
+breakdown already identifies forms (past, potential negative, passive…),
+so a note that only restates that is omitted; notes on verb forms lead
+with what the form *does* (inability vs prohibition, affectedness,
+invitation vs intention). Casual/spoken patterns
 （〜って, 〜ちゃった, 〜んだけど, 〜かも…) are tagged `casual`. Slang and set
 expressions in the vocabulary are tagged the same way, clear cases only
 （気になる・身につく = expression; すごく・コンビニ・レジ = slang/colloquial):

@@ -111,16 +111,12 @@ const RULES: Rule[] = [
 
 /**
  * Breakdown for a met surface form, or null when the surface is already
- * the dictionary form of a non-inflecting word (nothing to explain).
+ * the dictionary form (nothing to explain — a "一生懸命 → 一生懸命" row
+ * is noise, whether the word inflects or not).
  */
 export function conjugationOf(surface: string, entry: VocabEntry): Conjugation | null {
   const dictionaryForm = entry.dictionaryForm ?? entry.word;
-  const inflecting = /verb|adjective/.test(entry.partOfSpeech);
-  if (surface === dictionaryForm) {
-    return inflecting
-      ? { form: 'dictionary form', stem: surface, ending: '', dictionaryForm }
-      : null;
-  }
+  if (surface === dictionaryForm) return null;
   // する-verbs: split noun base from the する conjugation explicitly.
   if (dictionaryForm.endsWith('する') && surface.startsWith(dictionaryForm.slice(0, -2))) {
     const base = dictionaryForm.slice(0, -2);
