@@ -1,7 +1,10 @@
-# Kotoba — Japanese Reading Companion
+# Mogumogu （もぐもぐ)
+
+**A mochi a day. Daily bite-sized Japanese stories.**
 
 A mobile-first web app for improving Japanese reading fluency and vocabulary
-through interesting, contextual content. Reading comes first: assistance
+through interesting, contextual content. (Formerly Kotoba; the GitHub repo
+keeps its old name for now.) Reading comes first: assistance
 (furigana, romaji, translation, chunked sentences, explanations) is always one
 tap away, and designed to fade as you improve.
 
@@ -43,17 +46,28 @@ Pieces publish on a multi-serial slate (see the publishing slate in
 main streak piece, 午前二時のコンビニ chapters weekly, 喫茶つき every
 other week, a standalone/article weekly, and diary pieces after big
 beats — roughly 9–10 a week, one required per day, the rest optional
-depth. The home screen lists the week as a vertical agenda by default
-(one row per day with serial chip, title, and read state; today
-highlighted), with a toggle to the full month calendar grid (one dot
-per piece coloured by serial — filled = read, ring = started — plus a
-serial legend); tap a day for a preview popup, then Read. Home leads with today's piece
-(or the latest piece, labelled as such), then continue-reading when
-it is a different in-progress piece, the week agenda, and **Browse** (`#/browse`) holds the full
-library with serial/category filters behind a Filter button
-(collapsed by default, active-count badge, clear-all), newest/oldest
+depth. Home leads with today's piece (今日のもち, or the latest piece,
+labelled as such), then continue-reading when it is a different
+in-progress piece, then 今週のもち (Weekly mochi): the week as a
+vertical agenda (one row per day with serial chip, title, and read
+state; today highlighted; prev/next week arrows; tap a day for a
+preview popup, then Read). **もちの保存庫 (Mochi storage)** (`#/browse`) holds the full
+library with serial/category filters behind a funnel-icon Filter button
+(collapsed by default, active-count badge, clear-all; category chips
+show Japanese only — 会話/物語/記事/日記 — and tapping a category
+chip on a card or preview opens Mochi storage filtered
+by it, e.g. `#/browse?category=conversation`), newest/oldest
 sort, and
-Detailed/Compact/Grid layouts (persisted).
+Detailed/Compact/Grid layouts (persisted). Each serial also has a
+**home page** (`#/serial/<id>`, tap its chip on any card or preview):
+cover art, a spoiler-free blurb, the cast with the voice each character
+currently speaks in, episodes in story order with read states, and a
+Start/Continue button for the first unread piece. The page is themed in
+the serial's colour (tinted background, accent headings/chips/buttons);
+the 今日のもち showcase card carries its serial's cover and accent too,
+and preview popups open with the cover. Cover art lives in
+`public/serials/<serial>.webp` (binary assets uploaded separately from
+source pushes, like the mochi stickers — a missing cover simply hides).
 
 95 sentences, 242 vocabulary entries, vocabulary deliberately recurring across
 pieces （見る, 一緒, 話, 予定, 静か, 少しずつ…) so words are met again in new
@@ -162,7 +176,7 @@ tapped with the sentence you met it in. No streaks, no dashboard bloat.
 
 **Sharing & onboarding** — no accounts, no comments board: each reader's
 progress lives in their own browser. A first-run "How it works" sheet
-explains the daily serials/calendar, assistance levels, tapping words and
+explains the daily serials and weekly agenda, assistance levels, tapping words and
 sentences, the mochi familiarity footer, cast-voice listening, and export;
 it reopens any time from **How it works** in the library or Words &
 progress. Existing saves from before onboarding aren't greeted with it.
@@ -206,7 +220,7 @@ expressions in the vocabulary are tagged the same way, clear cases only
 the tag shows in the word sheet and in the export.
 
 **Wordlist export** — in Words & progress: **Download JSON**
-(`kotoba-wordlist-YYYY-MM-DD.json`) or **Copy markdown** for pasting into
+(`mogumogu-wordlist-YYYY-MM-DD.json`) or **Copy markdown** for pasting into
 chat. The intended workflow: export → send to Muse → get new stories and
 articles generated calibrated to your current knowledge (mostly
 Familiar/Mastered words and grammar, Recognized/Learning recycled, a few
@@ -214,7 +228,7 @@ new items introduced). JSON shape:
 
 ```jsonc
 {
-  "exportedAt": "2026-12-26T…", "app": "kotoba", "version": 1,
+  "exportedAt": "2026-12-26T…", "app": "mogumogu", "version": 1,
   "summary": { "totalWords": 42, "byFamiliarity": {…},
                "totalGrammarPoints": 67, "grammarByLevel": {…},
                "readingTimeSeconds": 1234, "piecesFinished": 2,
@@ -239,7 +253,8 @@ groups words by familiarity as `word（reading）= meaning` lines (slang
 tagged), lists marked grammar with explanations, and compresses unmarked
 grammar to a pattern list.
 
-**Persistence** — `localStorage` only: assistance level and toggles, speech
+**Persistence** — `localStorage` only (key `kotoba-learner-v1`, deliberately
+kept from before the rename so existing progress survives it): assistance level and toggles, speech
 rate, audio source, VOICEVOX selection, per-character cast voices and chosen device voice, per-piece scroll position/progress/reading time, word familiarity with
 encounter contexts, grammar levels, personal notes, onboarding state.
 Refreshing mid-piece returns you to the same sentence
@@ -247,7 +262,8 @@ Refreshing mid-piece returns you to the same sentence
 
 **Backup & restore** — in Words & progress: **Download backup** saves the
 full state (familiarity, grammar levels, notes, reading position,
-settings, cast voices) as `kotoba-backup-YYYY-MM-DD.json`;
+settings, cast voices) as `mogumogu-backup-YYYY-MM-DD.json` (backups
+from before the rename, `kotoba-backup-*.json`, still restore fine);
 **Restore from file…** validates the file, asks for confirmation (it
 replaces everything on the device), and restores it — the way to move
 between phone/computer or survive a cleared browser, no account needed.
@@ -353,8 +369,8 @@ add it to `PIECES` (library order, newest first). Set the piece's
 (`'yui-ren' | 'konbini' | 'cafe' | 'article'` — diary pieces take their
 arc's serial; see the publishing slate in the story bible) and
 `category` as format only (`'conversation' | 'story' | 'article' |
-'diary'`) — together they drive the home-screen calendar dots,
-the serial chip on the piece card, and the library serial filter.
+'diary'`) — together they drive the weekly-agenda rows, the serial
+chip on the piece card, and the library serial filter.
 Several pieces may share a date. Sentence ids must be
 unique across all pieces — they name the audio files. Pushing triggers
 the audio workflow above, which generates and commits the recordings.

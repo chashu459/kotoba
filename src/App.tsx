@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AssistanceLevel,
+  CategoryId,
   Character,
   Chunk,
   Familiarity,
@@ -10,6 +11,8 @@ import type {
   LearnerState,
   Piece,
   Sentence,
+  Serial,
+  SerialId,
   Token,
   VocabEntry,
   WordEncounter,
@@ -85,10 +88,169 @@ function useJapaneseVoices(): { voices: SpeechSynthesisVoice[]; loaded: boolean 
   return result;
 }
 
+
+type IconName =
+  | 'help'
+  | 'book'
+  | 'back'
+  | 'chevron-left'
+  | 'chevron-right'
+  | 'filter'
+  | 'sort-newest'
+  | 'sort-oldest'
+  | 'detailed'
+  | 'compact'
+  | 'grid'
+  | 'controls'
+  | 'play'
+  | 'pause'
+  | 'stop'
+  | 'voice';
+
+function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  const paths: Record<IconName, React.ReactNode> = {
+    help: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.7 9.2a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1.1.8-1.1 1.7" />
+        <path d="M12 17h.01" />
+      </>
+    ),
+    book: (
+      <>
+        <path d="M12 6.5C10.7 5.2 8.8 4.5 5.5 4.5H4v14h1.5c3.3 0 5.2.7 6.5 2 1.3-1.3 3.2-2 6.5-2H20v-14h-1.5c-3.3 0-5.2.7-6.5 2Z" />
+        <path d="M12 6.5v14" />
+      </>
+    ),
+    back: <path d="m14.5 5.5-6 6.5 6 6.5" />,
+    'chevron-left': <path d="m14.5 5.5-6 6.5 6 6.5" />,
+    'chevron-right': <path d="m9.5 5.5 6 6.5-6 6.5" />,
+    filter: <path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5Z" />,
+    'sort-newest': (
+      <>
+        <path d="M5 6h9M5 10h6M5 14h3" />
+        <path d="M17 5v11M13.8 12.8 17 16l3.2-3.2" />
+      </>
+    ),
+    'sort-oldest': (
+      <>
+        <path d="M5 18h9M5 14h6M5 10h3" />
+        <path d="M17 19V8M13.8 11.2 17 8l3.2 3.2" />
+      </>
+    ),
+    detailed: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <path d="M8 9h8M8 13h8M8 17h5" />
+      </>
+    ),
+    compact: (
+      <>
+        <path d="M8 6h12M8 12h12M8 18h12" />
+        <path d="M4 6h.01M4 12h.01M4 18h.01" />
+      </>
+    ),
+    grid: (
+      <>
+        <rect x="4" y="4" width="7" height="7" rx="1.5" />
+        <rect x="13" y="4" width="7" height="7" rx="1.5" />
+        <rect x="4" y="13" width="7" height="7" rx="1.5" />
+        <rect x="13" y="13" width="7" height="7" rx="1.5" />
+      </>
+    ),
+    controls: (
+      <>
+        <path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="10" cy="12" r="2" />
+        <circle cx="18" cy="17" r="2" />
+      </>
+    ),
+    play: <path d="M8 5.5v13l10-6.5Z" fill="currentColor" stroke="none" />,
+    pause: (
+      <>
+        <path d="M8 5v14M16 5v14" />
+      </>
+    ),
+    stop: <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none" />,
+    voice: (
+      <>
+        <path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      className="ui-icon"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
+function HeaderActions({
+  wordCount,
+  onHelp,
+  onWords,
+}: {
+  wordCount: number;
+  onHelp: () => void;
+  onWords: () => void;
+}) {
+  return (
+    <span className="hero-actions">
+      <button
+        type="button"
+        className="icon-nav-button"
+        onClick={onHelp}
+        aria-label="How it works"
+        title="How it works"
+      >
+        <Icon name="help" />
+      </button>
+      <button
+        type="button"
+        className="icon-nav-button"
+        onClick={onWords}
+        aria-label={wordCount > 0 ? `Words and progress (${wordCount} words)` : 'Words and progress'}
+        title="Words & progress"
+      >
+        <Icon name="book" />
+        {wordCount > 0 && (
+          <span className="badge icon-nav-badge" aria-hidden="true">
+            {wordCount}
+          </span>
+        )}
+      </button>
+    </span>
+  );
+}
+
+type BrowseFilter = { category?: CategoryId; serial?: SerialId };
+type BrowseFilterHandler = (filter: BrowseFilter) => void;
+type OpenSerialHandler = (serialId: SerialId) => void;
+
 type View =
   | { kind: 'library' }
-  | { kind: 'browse' }
-  | { kind: 'reader'; pieceId: string; from?: 'library' | 'browse' | 'words' }
+  | ({ kind: 'browse' } & BrowseFilter)
+  | { kind: 'serial'; serialId: SerialId }
+  | {
+      kind: 'reader';
+      pieceId: string;
+      from?: 'library' | 'browse' | 'words' | 'serial';
+      /** Serial page to return to when from === 'serial'. */
+      serialId?: SerialId;
+    }
   | { kind: 'words' };
 
 type Sheet =
@@ -119,15 +281,36 @@ function viewFromHash(): View {
   const hash = window.location.hash;
   const match = hash.match(/^#\/read\/(.+)$/);
   if (match && PIECES.some((p) => p.id === match[1])) return { kind: 'reader', pieceId: match[1] };
+  const serialMatch = hash.match(/^#\/serial\/(.+)$/);
+  if (serialMatch && SERIALS.some((s) => s.id === serialMatch[1]))
+    return { kind: 'serial', serialId: serialMatch[1] as SerialId };
   if (hash === '#/words') return { kind: 'words' };
-  if (hash === '#/browse') return { kind: 'browse' };
+  if (hash === '#/browse' || hash.startsWith('#/browse?')) {
+    const params = new URLSearchParams(hash.slice('#/browse?'.length));
+    const category = params.get('category');
+    const serial = params.get('serial');
+    return {
+      kind: 'browse',
+      ...(CATEGORIES.some((c) => c.id === category)
+        ? { category: category as CategoryId }
+        : {}),
+      ...(SERIALS.some((s) => s.id === serial) ? { serial: serial as SerialId } : {}),
+    };
+  }
   return { kind: 'library' };
 }
 
 function hashForView(view: View): string {
   if (view.kind === 'reader') return `#/read/${view.pieceId}`;
+  if (view.kind === 'serial') return `#/serial/${view.serialId}`;
   if (view.kind === 'words') return '#/words';
-  if (view.kind === 'browse') return '#/browse';
+  if (view.kind === 'browse') {
+    const params = new URLSearchParams();
+    if (view.category) params.set('category', view.category);
+    if (view.serial) params.set('serial', view.serial);
+    const query = params.toString();
+    return query ? `#/browse?${query}` : '#/browse';
+  }
   return '#/';
 }
 
@@ -251,7 +434,11 @@ export default function App() {
   }, [sheet]);
 
   const openPiece = useCallback(
-    (pieceId: string, from: 'library' | 'browse' | 'words' = 'library') => {
+    (
+      pieceId: string,
+      from: 'library' | 'browse' | 'words' | 'serial' = 'library',
+      serialId?: SerialId,
+    ) => {
       update((prev) => ({
         ...prev,
         lastPieceId: pieceId,
@@ -269,7 +456,7 @@ export default function App() {
           },
         },
       }));
-      navigate({ kind: 'reader', pieceId, from });
+      navigate({ kind: 'reader', pieceId, from, serialId });
     },
     [navigate, update],
   );
@@ -428,10 +615,9 @@ export default function App() {
         <Library
           state={state}
           onOpen={openPiece}
-          onCalendarViewChange={(calendarView) =>
-            update((prev) => ({ ...prev, calendarView }))
-          }
           onBrowse={() => navigate({ kind: 'browse' })}
+          onBrowseFilter={(filter) => navigate({ kind: 'browse', ...filter })}
+          onOpenSerial={(serialId) => navigate({ kind: 'serial', serialId })}
           onWords={() => navigate({ kind: 'words' })}
           onHelp={() => setSheet({ type: 'help' })}
         />
@@ -439,11 +625,27 @@ export default function App() {
       {view.kind === 'browse' && (
         <Browse
           state={state}
+          initialCategory={view.category}
+          initialSerial={view.serial}
+          onBrowseFilter={(filter) => navigate({ kind: 'browse', ...filter })}
+          onOpenSerial={(serialId) => navigate({ kind: 'serial', serialId })}
           onOpen={(pieceId) => openPiece(pieceId, 'browse')}
           onViewModeChange={(browseViewMode) =>
             update((prev) => ({ ...prev, browseViewMode }))
           }
           onBack={() => navigate({ kind: 'library' })}
+          onWords={() => navigate({ kind: 'words' })}
+          onHelp={() => setSheet({ type: 'help' })}
+        />
+      )}
+      {view.kind === 'serial' && (
+        <SerialPage
+          key={view.serialId}
+          serialId={view.serialId}
+          state={state}
+          onBack={() => navigate({ kind: 'library' })}
+          onOpen={(pieceId) => openPiece(pieceId, 'serial', view.serialId)}
+          onBrowseFilter={(filter) => navigate({ kind: 'browse', ...filter })}
           onWords={() => navigate({ kind: 'words' })}
           onHelp={() => setSheet({ type: 'help' })}
         />
@@ -465,7 +667,15 @@ export default function App() {
           piece={currentPiece}
           state={state}
           update={update}
-          onBack={() => navigate({ kind: view.from ?? 'library' })}
+          onBack={() => {
+            if (view.from === 'serial' && view.serialId) {
+              navigate({ kind: 'serial', serialId: view.serialId });
+            } else if (view.from === 'browse' || view.from === 'words') {
+              navigate({ kind: view.from });
+            } else {
+              navigate({ kind: 'library' });
+            }
+          }}
           onWords={() => navigate({ kind: 'words' })}
           onOpenWord={openWord}
           onOpenSentence={(sentence, index) =>
@@ -525,7 +735,7 @@ export default function App() {
 }
 
 
-/* ---------------- Daily calendar ---------------- */
+/* ---------------- Weekly mochi ---------------- */
 
 function parsePieceDate(date: string): Date {
   const [y, m, d] = date.split('-').map(Number);
@@ -550,26 +760,103 @@ function serialOf(piece: Piece) {
   return SERIALS.find((s) => s.id === piece.serial);
 }
 
-/** Small serial label chip: coloured dot + Japanese serial name. */
-function SerialChip({ piece }: { piece: Piece }) {
+/**
+ * Serial cover art (public/serials/<id>.webp, a binary asset uploaded
+ * separately from source pushes). Hides itself when the file is missing,
+ * like the mochi stickers' SVG fallback — the layout just closes up.
+ */
+function SerialCover({
+  serial,
+  className,
+  eager = false,
+}: {
+  serial: Serial;
+  className: string;
+  eager?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <img
+      className={className}
+      src={`${import.meta.env.BASE_URL}${serial.cover}`}
+      alt={`${serial.label} cover art`}
+      loading={eager ? 'eager' : 'lazy'}
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+/** Inline style carrying a serial's theme colour to CSS. */
+function serialThemeStyle(serial: Serial | undefined): React.CSSProperties {
+  return serial
+    ? ({ '--serial-color': serial.color } as React.CSSProperties)
+    : {};
+}
+
+/** Small serial label chip: coloured dot + Japanese serial name.
+ * Tapping it opens the serial's home page. */
+function SerialChip({
+  piece,
+  onOpenSerial,
+}: {
+  piece: Piece;
+  /** Omit for a plain label (weekly agenda rows are too small for chip taps). */
+  onOpenSerial?: OpenSerialHandler;
+}) {
   const serial = serialOf(piece);
   if (!serial) return null;
+  if (!onOpenSerial) {
+    return (
+      <span className="serial-chip">
+        <span className="serial-dot" style={{ background: serial.color }} aria-hidden="true" />
+        {serial.labelJa}
+      </span>
+    );
+  }
+  const label = `${serial.label} (${serial.labelJa}) serial page`;
   return (
-    <span className="serial-chip">
+    <button
+      type="button"
+      className="serial-chip chip-button"
+      aria-label={label}
+      title={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpenSerial(serial.id);
+      }}
+    >
       <span className="serial-dot" style={{ background: serial.color }} aria-hidden="true" />
       {serial.labelJa}
-    </span>
+    </button>
   );
 }
 
 /** Category label chip shown beside the serial chip on cards/previews. */
-function CategoryChip({ piece }: { piece: Piece }) {
+function CategoryChip({
+  piece,
+  onBrowseFilter,
+}: {
+  piece: Piece;
+  onBrowseFilter: BrowseFilterHandler;
+}) {
   const cat = CATEGORIES.find((c) => c.id === piece.category);
   if (!cat) return null;
+  const label = `Mochi storage: ${cat.label} (${cat.labelJa}) pieces`;
   return (
-    <span className="category-chip">
-      {cat.labelJa} · {cat.label}
-    </span>
+    <button
+      type="button"
+      className="category-chip chip-button"
+      aria-label={label}
+      title={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onBrowseFilter({ category: cat.id });
+      }}
+    >
+      {cat.labelJa}
+    </button>
   );
 }
 
@@ -589,23 +876,39 @@ function readButtonLabel(state: LearnerState, piece: Piece, startLabel = 'Read')
   return startLabel;
 }
 
-/** Full detailed piece card (home latest + Browse detailed mode). */
+/** Full detailed piece card (home latest + Mochi storage detailed mode). */
 function PieceCard({
   piece,
   state,
   onOpen,
+  onBrowseFilter,
+  onOpenSerial,
+  showCover = false,
 }: {
   piece: Piece;
   state: LearnerState;
   onOpen: (pieceId: string) => void;
+  onBrowseFilter: BrowseFilterHandler;
+  onOpenSerial: OpenSerialHandler;
+  /** Serial cover art across the card top (home showcase). */
+  showCover?: boolean;
 }) {
   const progress = state.pieces[piece.id];
+  const serial = serialOf(piece);
   return (
-    <article className="piece-card">
+    <article
+      className={showCover ? 'piece-card piece-card-cover' : 'piece-card'}
+      style={serialThemeStyle(serial)}
+      onClick={() => onOpen(piece.id)}
+    >
+      {showCover && serial && (
+        <SerialCover serial={serial} className="piece-card-cover-img" eager />
+      )}
       <p className="piece-eyebrow">
         {formatPieceDate(piece.date)}
-        {piece.series ? ` · ${piece.series}` : ''} <SerialChip piece={piece} />{' '}
-        <CategoryChip piece={piece} />
+        {piece.series ? ` · ${piece.series}` : ''}{' '}
+        <SerialChip piece={piece} onOpenSerial={onOpenSerial} />{' '}
+        <CategoryChip piece={piece} onBrowseFilter={onBrowseFilter} />
       </p>
       <h2 className="piece-title">{piece.title}</h2>
       <p className="piece-romaji">{piece.titleRomaji}</p>
@@ -622,7 +925,14 @@ function PieceCard({
           />
         </span>
       )}
-      <button type="button" className="primary-button" onClick={() => onOpen(piece.id)}>
+      <button
+        type="button"
+        className="primary-button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onOpen(piece.id);
+        }}
+      >
         {readButtonLabel(state, piece, 'Start reading')}
       </button>
     </article>
@@ -631,8 +941,8 @@ function PieceCard({
 
 /**
  * Piece preview popup (bottom sheet): date, serial, title, description,
- * level/minutes, read state, Read/Continue + Close. Used by calendar day
- * taps (one or several pieces) and Browse compact/grid taps.
+ * level/minutes, read state, Read/Continue + Close. Used by weekly-agenda
+ * day taps (one or several pieces) and Mochi storage compact/grid taps.
  */
 function PiecePreviewSheet({
   pieces,
@@ -640,25 +950,48 @@ function PiecePreviewSheet({
   eyebrow,
   onClose,
   onOpen,
+  onBrowseFilter,
+  onOpenSerial,
 }: {
   pieces: Piece[];
   state: LearnerState;
   eyebrow: string;
   onClose: () => void;
   onOpen: (pieceId: string) => void;
+  onBrowseFilter: BrowseFilterHandler;
+  onOpenSerial: OpenSerialHandler;
 }) {
+  const browseFilter: BrowseFilterHandler = (filter) => {
+    onClose();
+    onBrowseFilter(filter);
+  };
+  const openSerial: OpenSerialHandler = (serialId) => {
+    onClose();
+    onOpenSerial(serialId);
+  };
   return (
     <SheetShell title={`Preview: ${pieces.map((p) => p.title).join(', ')}`} onClose={onClose}>
-      <div className="calendar-preview">
+      <div className="piece-preview">
         <p className="sheet-eyebrow">{eyebrow}</p>
         {pieces.map((piece) => {
           const progress = state.pieces[piece.id];
           const started = (progress?.progress ?? 0) > 0.01;
           const percent = Math.round((progress?.progress ?? 0) * 100);
           return (
-            <article key={piece.id} className="calendar-preview-piece">
+            <article
+              key={piece.id}
+              className="piece-preview-piece"
+              style={serialThemeStyle(serialOf(piece))}
+            >
+              {serialOf(piece) && (
+                <SerialCover
+                  serial={serialOf(piece) as Serial}
+                  className="piece-preview-cover"
+                />
+              )}
               <p className="piece-eyebrow">
-                <SerialChip piece={piece} /> <CategoryChip piece={piece} />
+                <SerialChip piece={piece} onOpenSerial={openSerial} />{' '}
+                <CategoryChip piece={piece} onBrowseFilter={browseFilter} />
                 {piece.series ? ` · ${piece.series}` : ''}
               </p>
               <h2 className="piece-title">{piece.title}</h2>
@@ -668,7 +1001,7 @@ function PiecePreviewSheet({
                 {piece.level} · ~{piece.estimatedMinutes} min · {piece.sentences.length}{' '}
                 sentences
               </p>
-              <p className="calendar-preview-status">{readStateLabel(state, piece)}</p>
+              <p className="piece-preview-status">{readStateLabel(state, piece)}</p>
               {started && !progress?.completed && (
                 <span className="progress-track" aria-hidden="true">
                   <span className="progress-fill" style={{ width: `${percent}%` }} />
@@ -695,17 +1028,18 @@ function PiecePreviewSheet({
   );
 }
 
-function DailyCalendar({
+function WeeklyMochi({
   state,
   onOpen,
-  onViewChange,
+  onBrowseFilter,
+  onOpenSerial,
 }: {
   state: LearnerState;
   onOpen: (pieceId: string) => void;
-  onViewChange: (view: 'week' | 'month') => void;
+  onBrowseFilter: BrowseFilterHandler;
+  onOpenSerial: OpenSerialHandler;
 }) {
   const today = useMemo(() => new Date(), []);
-  const view = state.calendarView ?? 'week';
   const byDate = useMemo(() => {
     const map = new Map<string, Piece[]>();
     for (const piece of PIECES) {
@@ -715,244 +1049,146 @@ function DailyCalendar({
     }
     return map;
   }, []);
-  // Anchor date the visible week/month is derived from. Starts on today;
-  // if the current month has no pieces yet (e.g. opening the app in a
-  // later month), falls back to the newest piece so the calendar never
-  // opens empty.
+  // Anchor date the visible week is derived from. Starts on today; if
+  // the current week has no pieces (e.g. opening the app after a gap),
+  // falls back to the most recent piece so the agenda never opens empty.
   const [anchor, setAnchor] = useState<Date>(() => {
-    const hasThisMonth = PIECES.some((piece) => {
-      const d = parsePieceDate(piece.date);
-      return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
-    });
-    if (hasThisMonth || PIECES.length === 0) return today;
-    return PIECES.map((piece) => parsePieceDate(piece.date)).sort(
-      (a, b) => b.getTime() - a.getTime(),
-    )[0];
+    if (PIECES.length === 0) return today;
+    const weekStart = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() - today.getDay(),
+    );
+    const weekEnd = new Date(
+      weekStart.getFullYear(),
+      weekStart.getMonth(),
+      weekStart.getDate() + 6,
+    );
+    const dates = PIECES.map((piece) => parsePieceDate(piece.date)).sort(
+      (a, b) => a.getTime() - b.getTime(),
+    );
+    if (dates.some((d) => d >= weekStart && d <= weekEnd)) return today;
+    return [...dates].reverse().find((d) => d <= today) ?? dates[0];
   });
   const [selected, setSelected] = useState<string | null>(null);
 
-  const year = anchor.getFullYear();
-  const month = anchor.getMonth();
-  const weekStart = new Date(year, month, anchor.getDate() - anchor.getDay());
+  const weekStart = new Date(
+    anchor.getFullYear(),
+    anchor.getMonth(),
+    anchor.getDate() - anchor.getDay(),
+  );
   const weekDays = Array.from(
     { length: 7 },
     (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i),
   );
-  const firstWeekday = new Date(year, month, 1).getDay(); // Sunday = 0
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const monthCells: (Date | null)[] = [
-    ...Array.from({ length: firstWeekday }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, i) => new Date(year, month, i + 1)),
-  ];
-  while (monthCells.length % 7 !== 0) monthCells.push(null);
-  const cells: (Date | null)[] = monthCells;
 
   const shortDate = (d: Date) =>
     d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const periodLabel =
-    view === 'week'
-      ? `${shortDate(weekDays[0])} – ${shortDate(weekDays[6])}`
-      : anchor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const periodLabel = `${shortDate(weekDays[0])} – ${shortDate(weekDays[6])}`;
   const move = (delta: number) => {
     setAnchor(
-      view === 'week'
-        ? new Date(year, month, anchor.getDate() + delta * 7)
-        : new Date(year, month + delta, 1),
+      new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + delta * 7),
     );
     setSelected(null);
   };
   const selectedPieces = selected ? (byDate.get(selected) ?? []) : [];
 
   return (
-    <section className="calendar" aria-label="Daily pieces calendar">
-      <div className="calendar-head">
-        <h2 className="calendar-title">Daily pieces</h2>
-        <div className="calendar-view-toggle" role="group" aria-label="Calendar view">
-          {(['week', 'month'] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              className={view === v ? 'calendar-view-button active' : 'calendar-view-button'}
-              aria-pressed={view === v}
-              onClick={() => onViewChange(v)}
-            >
-              {v === 'week' ? 'Week' : 'Month'}
-            </button>
-          ))}
-        </div>
+    <section className="weekly-mochi" aria-label="Weekly mochi">
+      <div className="weekly-mochi-head">
+        <h2 className="weekly-mochi-title">今週のもち <span className="weekly-mochi-title-sub">Weekly mochi</span></h2>
       </div>
-      <div className="calendar-nav-row">
+      <div className="weekly-mochi-nav-row">
         <button
           type="button"
           className="icon-button"
           onClick={() => move(-1)}
-          aria-label={view === 'week' ? 'Previous week' : 'Previous month'}
+          aria-label="Previous week"
         >
-          ‹
+          <Icon name="chevron-left" />
         </button>
-        <span className="calendar-month" aria-live="polite">
+        <span className="weekly-mochi-period" aria-live="polite">
           {periodLabel}
         </span>
         <button
           type="button"
           className="icon-button"
           onClick={() => move(1)}
-          aria-label={view === 'week' ? 'Next week' : 'Next month'}
+          aria-label="Next week"
         >
-          ›
+          <Icon name="chevron-right" />
         </button>
       </div>
-      {view === 'week' ? (
-        <ol className="week-agenda" aria-label={periodLabel}>
-          {weekDays.map((day) => {
-            const key = dateKey(day);
-            const pieces = byDate.get(key) ?? [];
-            const isToday = key === dateKey(today);
-            const weekday = day.toLocaleDateString(undefined, { weekday: 'short' });
-            const label =
-              pieces.length > 0
-                ? `${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`
-                : `${formatPieceDate(key)}: No piece`;
-            const content = (
-              <>
-                <span className="week-agenda-date">
-                  <span className="week-agenda-weekday">{weekday}</span>
-                  <span className="week-agenda-day">{shortDate(day)}</span>
-                  {isToday && <span className="week-agenda-today">Today</span>}
-                </span>
-                <span className="week-agenda-pieces">
-                  {pieces.length === 0 ? (
-                    <span className="week-agenda-empty">No piece</span>
-                  ) : (
-                    pieces.map((piece) => (
-                      <span key={piece.id} className="week-agenda-entry">
-                        <span className="week-agenda-title">{piece.title}</span>
-                        <span className="week-agenda-entry-meta">
-                          <SerialChip piece={piece} />
-                          <span className="week-agenda-state">
-                            {readStateLabel(state, piece)}
-                          </span>
+      <ol className="week-agenda" aria-label={periodLabel}>
+        {weekDays.map((day) => {
+          const key = dateKey(day);
+          const pieces = byDate.get(key) ?? [];
+          const isToday = key === dateKey(today);
+          const weekday = day.toLocaleDateString(undefined, { weekday: 'short' });
+          const label =
+            pieces.length > 0
+              ? `${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`
+              : `${formatPieceDate(key)}: No piece`;
+          const content = (
+            <>
+              <span className="week-agenda-date">
+                <span className="week-agenda-weekday">{weekday}</span>
+                <span className="week-agenda-day">{shortDate(day)}</span>
+                {isToday && <span className="week-agenda-today">Today</span>}
+              </span>
+              <span className="week-agenda-pieces">
+                {pieces.length === 0 ? (
+                  <span className="week-agenda-empty">No piece</span>
+                ) : (
+                  pieces.map((piece) => (
+                    <span key={piece.id} className="week-agenda-entry">
+                      <span className="week-agenda-title">{piece.title}</span>
+                      <span className="week-agenda-entry-meta">
+                        <SerialChip piece={piece} />
+                        <span className="week-agenda-state">
+                          {readStateLabel(state, piece)}
                         </span>
                       </span>
-                    ))
-                  )}
-                </span>
-              </>
-            );
-            const className = [
-              'week-agenda-row',
-              pieces.length > 0 ? 'has-piece' : 'no-piece',
-              isToday ? 'today' : '',
-              selected === key ? 'selected' : '',
-            ]
-              .filter(Boolean)
-              .join(' ');
-            return (
-              <li key={key}>
-                {pieces.length > 0 ? (
-                  <button
-                    type="button"
-                    className={className}
-                    aria-label={label}
-                    aria-current={isToday ? 'date' : undefined}
-                    aria-haspopup="dialog"
-                    onClick={() => setSelected(key)}
-                  >
-                    {content}
-                  </button>
-                ) : (
-                  <div
-                    className={className}
-                    aria-label={label}
-                    aria-current={isToday ? 'date' : undefined}
-                  >
-                    {content}
-                  </div>
+                    </span>
+                  ))
                 )}
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <div
-          className="calendar-grid month"
-          role="grid"
-          aria-label={periodLabel}
-        >
-          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-            <span key={d} className="calendar-weekday" aria-hidden="true">
-              {d}
-            </span>
-          ))}
-          {cells.map((day, i) => {
-            if (!day) return <span key={`blank-${i}`} className="calendar-cell blank" />;
-            const key = dateKey(day);
-            const pieces = byDate.get(key) ?? [];
-            const isToday = key === dateKey(today);
-            const label =
-              pieces.length > 0
-                ? `${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`
-                : formatPieceDate(key);
-            return (
-              <button
-                key={key}
-                type="button"
-                role="gridcell"
-                className={[
-                  'calendar-cell',
-                  pieces.length > 0 ? 'has-piece' : 'no-piece',
-                  isToday ? 'today' : '',
-                  selected === key ? 'selected' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                disabled={pieces.length === 0}
-                aria-label={label}
-                aria-current={isToday ? 'date' : undefined}
-                aria-haspopup="dialog"
-                onClick={() => setSelected(key)}
-              >
-                <span className="calendar-day">{day.getDate()}</span>
-                {pieces.length > 0 && (
-                  <span className="calendar-marks" aria-hidden="true">
-                    {pieces.slice(0, 4).map((piece) => {
-                      const progress = state.pieces[piece.id];
-                      const status = progress?.completed
-                        ? 'done'
-                        : (progress?.progress ?? 0) > 0.01
-                          ? 'started'
-                          : 'unread';
-                      return (
-                        <span
-                          key={piece.id}
-                          className={`calendar-dot ${status}`}
-                          style={{ ['--dot' as string]: serialOf(piece)?.color }}
-                        />
-                      );
-                    })}
-                    {pieces.length > 4 && <span className="calendar-more">+{pieces.length - 4}</span>}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {view === 'month' && (
-        <div className="calendar-legend" aria-label="Serial colours">
-          {SERIALS.map((serial) => (
-            <span key={serial.id} className="calendar-legend-item">
-              <span
-                className="serial-dot"
-                style={{ background: serial.color }}
-                aria-hidden="true"
-              />
-              {serial.labelJa}
-            </span>
-          ))}
-          <span className="calendar-legend-note">filled = read · ring = started</span>
-        </div>
-      )}
+              </span>
+            </>
+          );
+          const className = [
+            'week-agenda-row',
+            pieces.length > 0 ? 'has-piece' : 'no-piece',
+            isToday ? 'today' : '',
+            selected === key ? 'selected' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <li key={key}>
+              {pieces.length > 0 ? (
+                <button
+                  type="button"
+                  className={className}
+                  aria-label={label}
+                  aria-current={isToday ? 'date' : undefined}
+                  aria-haspopup="dialog"
+                  onClick={() => setSelected(key)}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div
+                  className={className}
+                  aria-label={label}
+                  aria-current={isToday ? 'date' : undefined}
+                >
+                  {content}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
       {selected && selectedPieces.length > 0 && (
         <PiecePreviewSheet
           pieces={selectedPieces}
@@ -960,6 +1196,8 @@ function DailyCalendar({
           eyebrow={formatPieceDate(selected)}
           onClose={() => setSelected(null)}
           onOpen={onOpen}
+          onBrowseFilter={onBrowseFilter}
+          onOpenSerial={onOpenSerial}
         />
       )}
     </section>
@@ -971,15 +1209,17 @@ function DailyCalendar({
 function Library({
   state,
   onOpen,
-  onCalendarViewChange,
   onBrowse,
+  onBrowseFilter,
+  onOpenSerial,
   onWords,
   onHelp,
 }: {
   state: LearnerState;
   onOpen: (pieceId: string) => void;
-  onCalendarViewChange: (view: 'week' | 'month') => void;
   onBrowse: () => void;
+  onBrowseFilter: BrowseFilterHandler;
+  onOpenSerial: OpenSerialHandler;
   onWords: () => void;
   onHelp: () => void;
 }) {
@@ -1006,39 +1246,39 @@ function Library({
       <header className="hero">
         <div className="hero-top">
           <p className="brand">
-            言葉 <span>Kotoba</span>
+            もぐもぐ <span>Mogumogu</span>
           </p>
-          <span className="hero-actions">
-            <button type="button" className="nav-button" onClick={onHelp}>
-              How it works
-            </button>
-            <button type="button" className="nav-button" onClick={onWords}>
-              Words &amp; progress
-              {wordCount > 0 && <span className="badge">{wordCount}</span>}
-            </button>
-          </span>
+          <HeaderActions wordCount={wordCount} onHelp={onHelp} onWords={onWords} />
         </div>
         <h1>A mochi a day.</h1>
         <p className="hero-sub">
-          Daily Japanese stories, bite-sized.
+          Daily bite-sized Japanese stories.
         </p>
       </header>
 
       {showcasePieces.length > 0 && (
         <section
           className="home-latest"
-          aria-label={latestIsToday ? "Today's reading" : 'Latest piece'}
+          aria-label={latestIsToday ? "Today's mochi" : 'Latest piece'}
         >
           <h2 className="home-section-title">
-            {latestIsToday
-              ? showcasePieces.length > 1
-                ? "Today's pieces"
-                : "Today's piece"
-              : 'Latest piece'}
+            {latestIsToday ? (
+              <>今日のもち <span className="home-section-sub">Today's mochi</span></>
+            ) : (
+              'Latest piece'
+            )}
           </h2>
           <div className="home-showcase">
             {showcasePieces.map((piece) => (
-              <PieceCard key={piece.id} piece={piece} state={state} onOpen={onOpen} />
+              <PieceCard
+                key={piece.id}
+                piece={piece}
+                state={state}
+                onOpen={onOpen}
+                onBrowseFilter={onBrowseFilter}
+                onOpenSerial={onOpenSerial}
+                showCover
+              />
             ))}
           </div>
         </section>
@@ -1065,14 +1305,20 @@ function Library({
         </button>
       )}
 
-      <DailyCalendar
+      <WeeklyMochi
         state={state}
         onOpen={onOpen}
-        onViewChange={onCalendarViewChange}
+        onBrowseFilter={onBrowseFilter}
+        onOpenSerial={onOpenSerial}
       />
 
-      <button type="button" className="browse-button" onClick={onBrowse}>
-        Browse all pieces · {PIECES.length}
+      <button
+        type="button"
+        className="browse-button"
+        onClick={onBrowse}
+        aria-label={`Mochi storage: all ${PIECES.length} pieces`}
+      >
+        もちの保存庫 Mochi storage · {PIECES.length}
       </button>
 
       <footer className="library-footer">
@@ -1087,12 +1333,16 @@ function Library({
   );
 }
 
-/* ---------------- Browse ---------------- */
+/* ---------------- Mochi storage (Browse, #/browse) ---------------- */
 
 type BrowseViewMode = NonNullable<LearnerState['browseViewMode']>;
 
 function Browse({
   state,
+  initialCategory,
+  initialSerial,
+  onBrowseFilter,
+  onOpenSerial,
   onOpen,
   onViewModeChange,
   onBack,
@@ -1100,17 +1350,29 @@ function Browse({
   onHelp,
 }: {
   state: LearnerState;
+  initialCategory?: CategoryId;
+  initialSerial?: SerialId;
+  onBrowseFilter: BrowseFilterHandler;
+  onOpenSerial: OpenSerialHandler;
   onOpen: (pieceId: string) => void;
   onViewModeChange: (mode: BrowseViewMode) => void;
   onBack: () => void;
   onWords: () => void;
   onHelp: () => void;
 }) {
-  const [category, setCategory] = useState<string>('all');
-  const [serial, setSerial] = useState<string>('all');
+  const [category, setCategory] = useState<string>(initialCategory ?? 'all');
+  const [serial, setSerial] = useState<string>(initialSerial ?? 'all');
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [preview, setPreview] = useState<Piece | null>(null);
+  // A category chip tap can land here while Mochi storage is already
+  // mounted (detailed cards, preview popup): adopt the incoming filter.
+  // Serial chips go to the serial home page instead.
+  useEffect(() => {
+    setCategory(initialCategory ?? 'all');
+    setSerial(initialSerial ?? 'all');
+    setPreview(null);
+  }, [initialCategory, initialSerial]);
   const mode = state.browseViewMode ?? 'detailed';
   const activeFilterCount = (serial === 'all' ? 0 : 1) + (category === 'all' ? 0 : 1);
   const wordCount = Object.keys(state.words).length;
@@ -1130,53 +1392,50 @@ function Browse({
           className="icon-button"
           onClick={onBack}
           aria-label="Back to home"
+          title="Back to home"
         >
-          ‹
+          <Icon name="back" />
         </button>
-        <h1 className="browse-title">Browse</h1>
-        <span className="hero-actions">
-          <button type="button" className="nav-button" onClick={onHelp}>
-            How it works
-          </button>
-          <button type="button" className="nav-button" onClick={onWords}>
-            Words &amp; progress
-            {wordCount > 0 && <span className="badge">{wordCount}</span>}
-          </button>
-        </span>
+        <h1 className="browse-title">もちの保存庫 <span className="browse-title-sub">Mochi storage</span></h1>
+        <HeaderActions wordCount={wordCount} onHelp={onHelp} onWords={onWords} />
       </header>
 
       <div className="browse-controls">
         <button
           type="button"
           className={filtersOpen ? 'browse-filter-button active' : 'browse-filter-button'}
+          aria-label={
+            activeFilterCount > 0 ? `Filter (${activeFilterCount} active)` : 'Filter'
+          }
           aria-expanded={filtersOpen}
           aria-controls="browse-filters"
           onClick={() => setFiltersOpen((open) => !open)}
         >
-          Filter
+          <Icon name="filter" />
           {activeFilterCount > 0 && (
-            <span className="badge" aria-label={`${activeFilterCount} active`}>
+            <span className="badge browse-filter-badge" aria-hidden="true">
               {activeFilterCount}
             </span>
           )}
-          <span aria-hidden="true">{filtersOpen ? '▴' : '▾'}</span>
         </button>
-        <div className="browse-mode-toggle" role="group" aria-label="Browse view mode">
+        <div className="browse-mode-toggle" role="group" aria-label="Mochi storage view mode">
           {(
             [
-              ['detailed', 'Detailed'],
-              ['compact', 'Compact'],
-              ['grid', 'Grid'],
+              ['detailed', 'Detailed view'],
+              ['compact', 'Compact view'],
+              ['grid', 'Grid view'],
             ] as [BrowseViewMode, string][]
           ).map(([value, label]) => (
             <button
               key={value}
               type="button"
               className={mode === value ? 'browse-mode-button active' : 'browse-mode-button'}
+              aria-label={label}
               aria-pressed={mode === value}
+              title={label}
               onClick={() => onViewModeChange(value)}
             >
-              {label}
+              <Icon name={value} />
             </button>
           ))}
         </div>
@@ -1184,9 +1443,10 @@ function Browse({
           type="button"
           className="browse-sort-button"
           aria-label={`Sort: ${sort === 'newest' ? 'newest first' : 'oldest first'}. Tap to switch.`}
+          title={sort === 'newest' ? 'Newest first' : 'Oldest first'}
           onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
         >
-          {sort === 'newest' ? 'Newest ▾' : 'Oldest ▴'}
+          <Icon name={sort === 'newest' ? 'sort-newest' : 'sort-oldest'} />
         </button>
       </div>
 
@@ -1215,6 +1475,7 @@ function Browse({
             <button
               type="button"
               className={serial === 'all' ? 'chip active' : 'chip'}
+              aria-pressed={serial === 'all'}
               onClick={() => setSerial('all')}
             >
               All serials
@@ -1224,6 +1485,8 @@ function Browse({
                 key={s.id}
                 type="button"
                 className={serial === s.id ? 'chip active' : 'chip'}
+                aria-label={`Serial: ${s.label} (${s.labelJa})`}
+                aria-pressed={serial === s.id}
                 onClick={() => setSerial(s.id)}
               >
                 <span className="serial-dot" style={{ background: s.color }} aria-hidden="true" />{' '}
@@ -1237,6 +1500,7 @@ function Browse({
             <button
               type="button"
               className={category === 'all' ? 'chip active' : 'chip'}
+              aria-pressed={category === 'all'}
               onClick={() => setCategory('all')}
             >
               All
@@ -1246,9 +1510,11 @@ function Browse({
                 key={cat.id}
                 type="button"
                 className={category === cat.id ? 'chip active' : 'chip'}
+                aria-label={`Category: ${cat.label} (${cat.labelJa})`}
+                aria-pressed={category === cat.id}
                 onClick={() => setCategory(cat.id)}
               >
-                {cat.labelJa} · {cat.label}
+                {cat.labelJa}
               </button>
             ))}
           </nav>
@@ -1262,7 +1528,14 @@ function Browse({
       {mode === 'detailed' && (
         <section className="piece-grid">
           {visible.map((piece) => (
-            <PieceCard key={piece.id} piece={piece} state={state} onOpen={onOpen} />
+            <PieceCard
+              key={piece.id}
+              piece={piece}
+              state={state}
+              onOpen={onOpen}
+              onBrowseFilter={onBrowseFilter}
+              onOpenSerial={onOpenSerial}
+            />
           ))}
         </section>
       )}
@@ -1270,22 +1543,22 @@ function Browse({
       {mode === 'compact' && (
         <section className="browse-compact" aria-label="Pieces">
           {visible.map((piece) => (
-            <button
-              key={piece.id}
-              type="button"
-              className="browse-row"
-              aria-haspopup="dialog"
-              onClick={() => setPreview(piece)}
-            >
-              <span className="browse-row-main">
+            <div key={piece.id} className="browse-row">
+              <button
+                type="button"
+                className="browse-row-main"
+                aria-label={`Preview ${piece.title}`}
+                aria-haspopup="dialog"
+                onClick={() => setPreview(piece)}
+              >
                 <span className="browse-row-title">{piece.title}</span>
                 <span className="browse-row-meta">
                   {formatPieceDate(piece.date)} · ~{piece.estimatedMinutes} min ·{' '}
                   {readStateLabel(state, piece)}
                 </span>
-              </span>
-              <SerialChip piece={piece} />
-            </button>
+              </button>
+              <SerialChip piece={piece} onOpenSerial={onOpenSerial} />
+            </div>
           ))}
         </section>
       )}
@@ -1293,20 +1566,21 @@ function Browse({
       {mode === 'grid' && (
         <section className="browse-grid" aria-label="Pieces">
           {visible.map((piece) => (
-            <button
-              key={piece.id}
-              type="button"
-              className="browse-grid-card"
-              aria-haspopup="dialog"
-              onClick={() => setPreview(piece)}
-            >
-              <span className="browse-grid-date">{formatPieceDate(piece.date)}</span>
-              <span className="browse-grid-title">{piece.title}</span>
-              <span className="browse-grid-meta">
-                <SerialChip piece={piece} /> ~{piece.estimatedMinutes} min
-              </span>
-              <span className="browse-grid-status">{readStateLabel(state, piece)}</span>
-            </button>
+            <div key={piece.id} className="browse-grid-card">
+              <button
+                type="button"
+                className="browse-grid-main"
+                aria-label={`Preview ${piece.title}`}
+                aria-haspopup="dialog"
+                onClick={() => setPreview(piece)}
+              >
+                <span className="browse-grid-date">{formatPieceDate(piece.date)}</span>
+                <span className="browse-grid-title">{piece.title}</span>
+                <span className="browse-grid-meta">~{piece.estimatedMinutes} min</span>
+                <span className="browse-grid-status">{readStateLabel(state, piece)}</span>
+              </button>
+              <SerialChip piece={piece} onOpenSerial={onOpenSerial} />
+            </div>
           ))}
         </section>
       )}
@@ -1325,8 +1599,194 @@ function Browse({
           eyebrow={formatPieceDate(preview.date)}
           onClose={() => setPreview(null)}
           onOpen={onOpen}
+          onBrowseFilter={onBrowseFilter}
+          onOpenSerial={onOpenSerial}
         />
       )}
+    </main>
+  );
+}
+
+/* ---------------- Serial home page (#/serial/<id>) ---------------- */
+
+/**
+ * A serial's home page: cover art, blurb, cast (with the voice each
+ * character currently speaks in), and episodes in story order. The page
+ * is themed in the serial's colour — tinted background, accent headings,
+ * chips, and buttons — while body text stays ink on paper for contrast.
+ */
+function SerialPage({
+  serialId,
+  state,
+  onBack,
+  onOpen,
+  onBrowseFilter,
+  onWords,
+  onHelp,
+}: {
+  serialId: SerialId;
+  state: LearnerState;
+  onBack: () => void;
+  onOpen: (pieceId: string) => void;
+  onBrowseFilter: BrowseFilterHandler;
+  onWords: () => void;
+  onHelp: () => void;
+}) {
+  const serial = SERIALS.find((s) => s.id === serialId);
+  const episodes = useMemo(
+    () =>
+      PIECES.filter((piece) => piece.serial === serialId).sort((a, b) =>
+        a.date.localeCompare(b.date),
+      ),
+    [serialId],
+  );
+  if (!serial) return null;
+  const readCount = episodes.filter(
+    (piece) => state.pieces[piece.id]?.completed,
+  ).length;
+  const nextPiece =
+    episodes.find((piece) => !state.pieces[piece.id]?.completed) ?? episodes[0];
+  const nextStarted = nextPiece
+    ? (state.pieces[nextPiece.id]?.progress ?? 0) > 0.01 &&
+      !state.pieces[nextPiece.id]?.completed
+    : false;
+  // Cast across all episodes, in first-appearance order, narrator last.
+  const cast: Character[] = [];
+  for (const piece of episodes) {
+    for (const character of castForPiece(piece)) {
+      if (!cast.some((c) => c.id === character.id)) cast.push(character);
+    }
+  }
+  cast.sort((a, b) =>
+    a.id === 'narrator' ? 1 : b.id === 'narrator' ? -1 : 0,
+  );
+  const wordCount = Object.keys(state.words).length;
+
+  return (
+    <main
+      className="page serial-page"
+      style={serialThemeStyle(serial)}
+      aria-label={`${serial.label} serial page`}
+    >
+      <header className="serial-head">
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onBack}
+          aria-label="Back to home"
+          title="Back to home"
+        >
+          <Icon name="back" />
+        </button>
+        <span className="serial-head-spacer" />
+        <HeaderActions wordCount={wordCount} onHelp={onHelp} onWords={onWords} />
+      </header>
+
+      <SerialCover serial={serial} className="serial-cover" eager />
+
+      <p className="serial-eyebrow">
+        <span
+          className="serial-dot"
+          style={{ background: serial.color }}
+          aria-hidden="true"
+        />{' '}
+        {serial.cadence}
+      </p>
+      <h1 className="serial-title">{serial.labelJa}</h1>
+      <p className="serial-subtitle">{serial.label}</p>
+      <p className="serial-blurb">{serial.blurb}</p>
+      <p className="serial-progress" aria-live="polite">
+        {episodes.length} {episodes.length === 1 ? 'piece' : 'pieces'} · {readCount}{' '}
+        read
+      </p>
+      <span className="progress-track serial-progress-track" aria-hidden="true">
+        <span
+          className="progress-fill"
+          style={{
+            width: `${episodes.length ? Math.round((readCount / episodes.length) * 100) : 0}%`,
+          }}
+        />
+      </span>
+      {nextPiece && (
+        <button
+          type="button"
+          className="primary-button serial-continue"
+          onClick={() => onOpen(nextPiece.id)}
+        >
+          {readCount === episodes.length
+            ? `Read again · ${nextPiece.title}`
+            : nextStarted
+              ? `Continue · ${nextPiece.title}`
+              : readCount > 0
+                ? `Next piece · ${nextPiece.title}`
+                : `Start reading · ${nextPiece.title}`}
+        </button>
+      )}
+
+      {cast.length > 0 && (
+        <section className="serial-section" aria-label="Cast">
+          <h2 className="serial-section-title">Cast</h2>
+          <ul className="serial-cast">
+            {cast.map((character) => {
+              const voice = VOICEVOX_VOICES.find(
+                (v) =>
+                  v.id ===
+                  voiceIdForCharacter(character, castVoicesOf(state)),
+              );
+              return (
+                <li key={character.id} className="serial-cast-row">
+                  <span className="serial-cast-name">
+                    {character.name}
+                    {character.nameRomaji && (
+                      <span className="serial-cast-romaji">
+                        {' '}
+                        {character.nameRomaji}
+                      </span>
+                    )}
+                  </span>
+                  <span className="serial-cast-meta">
+                    {character.traits.join(' · ')}
+                    {voice ? ` — voice ${voice.name}` : ''}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section className="serial-section" aria-label="Episodes">
+        <h2 className="serial-section-title">Episodes</h2>
+        {episodes.length === 0 ? (
+          <p className="empty-note">No pieces yet — this serial is still warming up.</p>
+        ) : (
+          <ol className="serial-episodes">
+            {episodes.map((piece, index) => (
+              <li key={piece.id} className="serial-episode">
+                <button
+                  type="button"
+                  className="serial-episode-main"
+                  aria-label={`Read ${piece.title} (${formatPieceDate(piece.date)}, ${readStateLabel(state, piece)})`}
+                  onClick={() => onOpen(piece.id)}
+                >
+                  <span className="serial-episode-number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span className="serial-episode-text">
+                    <span className="serial-episode-title">{piece.title}</span>
+                    <span className="serial-episode-meta">
+                      {formatPieceDate(piece.date)}
+                      {piece.series ? ` · ${piece.series}` : ''} · ~
+                      {piece.estimatedMinutes} min · {readStateLabel(state, piece)}
+                    </span>
+                  </span>
+                </button>
+                <CategoryChip piece={piece} onBrowseFilter={onBrowseFilter} />
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </main>
   );
 }
@@ -1561,8 +2021,14 @@ function Reader({
   return (
     <main className="page reader">
       <header className="reader-header">
-        <button type="button" className="icon-button" onClick={onBack} aria-label="Back to library">
-          ←
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onBack}
+          aria-label="Back to library"
+          title="Back to library"
+        >
+          <Icon name="back" />
         </button>
         <div className="reader-header-title">
           <p className="reader-title-ja">{piece.title}</p>
@@ -1571,8 +2037,14 @@ function Reader({
             {Math.round(scrollProgress * 100)}% read
           </p>
         </div>
-        <button type="button" className="icon-button wide" onClick={onWords}>
-          Words
+        <button
+          type="button"
+          className="icon-nav-button"
+          onClick={onWords}
+          aria-label="Words and progress"
+          title="Words & progress"
+        >
+          <Icon name="book" />
         </button>
         <span className="reader-progress" aria-hidden="true">
           <span style={{ width: `${scrollProgress * 100}%` }} />
@@ -1585,23 +2057,23 @@ function Reader({
         <p className="reading-intro">{piece.description}</p>
         <p className="reading-cast">
           登場人物 · Cast: {castForPiece(piece).map((c) => c.name).join(' · ')}
-          <span className="reading-cast-hint"> — voices in 声 settings</span>
+          <span className="reading-cast-hint"> — voices in voice settings</span>
         </p>
         {audioSource === 'device' && ttsSupported() && voicesLoaded && voices.length === 0 && (
           <div className="audio-note">
             <p>
               No Japanese voice was found on this device, so device-voice playback is
-              unavailable here. VOICEVOX voices in 声 Voice settings work without one.
+              unavailable here. VOICEVOX voices in voice settings work without one.
             </p>
             <VoiceDownloadGuidance />
             <button type="button" className="audio-note-button" onClick={onOpenVoice}>
-              声 Voice settings
+              Voice settings
             </button>
           </div>
         )}
         {audioSource === 'device' && !ttsSupported() && (
           <p className="audio-note">
-            This browser does not support speech playback. VOICEVOX voices in 声 Voice
+            This browser does not support speech playback. VOICEVOX voices in voice
             settings still work; reading works fully without audio either way.
           </p>
         )}
@@ -1696,8 +2168,9 @@ function Reader({
           className="dock-handle"
           onClick={() => setDockVisible(true)}
           aria-label="Show reading controls"
+          title="Reading controls"
         >
-          読み方 · Controls
+          <Icon name="controls" size={22} />
         </button>
       )}
       <div className={`dock${dockVisible ? '' : ' dock-hidden'}`}>
@@ -1772,13 +2245,15 @@ function Reader({
               title={audioAvailable ? 'Play whole passage' : 'No Japanese voice available'}
               onClick={() => playFrom(0)}
             >
-              ▶
+              <Icon name="play" />
             </button>
           ) : (
             <>
               <button
                 type="button"
                 className="dock-toggle play"
+                aria-label={paused ? 'Resume playback' : 'Pause playback'}
+                title={paused ? 'Resume' : 'Pause'}
                 onClick={() => {
                   if (paused) {
                     controllerRef.current?.resume();
@@ -1789,10 +2264,16 @@ function Reader({
                   }
                 }}
               >
-                {paused ? '▶ Resume' : '❚❚ Pause'}
+                <Icon name={paused ? 'play' : 'pause'} />
               </button>
-              <button type="button" className="dock-toggle" onClick={stopPlayback}>
-                ■ Stop
+              <button
+                type="button"
+                className="dock-toggle"
+                onClick={stopPlayback}
+                aria-label="Stop playback"
+                title="Stop"
+              >
+                <Icon name="stop" />
               </button>
             </>
           )}
@@ -1803,7 +2284,7 @@ function Reader({
             aria-label="Choose Japanese voice"
             title="Choose Japanese voice"
           >
-            声
+            <Icon name="voice" />
           </button>
           <button
             type="button"
@@ -2434,9 +2915,9 @@ function NoteEditor({
  * ways; dismissing it marks onboarding done. */
 function HelpSheet({ onClose }: { onClose: () => void }) {
   return (
-    <SheetShell title="How Kotoba works" onClose={onClose}>
+    <SheetShell title="How Mogumogu works" onClose={onClose}>
       <div className="help-sheet">
-        <p className="sheet-eyebrow">言葉 · Kotoba</p>
+        <p className="sheet-eyebrow">もぐもぐ · Mogumogu</p>
         <h2 className="help-title">A mochi a day.</h2>
         <p>
           Short original stories, conversations, and articles — a new piece most days,
@@ -2445,13 +2926,15 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         </p>
 
         <div className="sheet-section">
-          <h3>Daily pieces &amp; serials</h3>
+          <h3>今日のもち &amp; serials</h3>
           <p>
-            The home screen lists each day's piece for the week (toggle to Month
-            for the full calendar grid), coloured by serial:
+            The home screen's 今週のもち (Weekly mochi) lists each day's
+            piece for the week, coloured by serial:
             ゆいとれん (the daily main story), 午前二時のコンビニ (a weekly mystery),
             喫茶つき (a Kyoto café, every other week), and 読みもの (articles and
-            one-offs). Diary pieces appear after big moments. Read today's, or start
+            one-offs). Diary pieces appear after big moments. Tap a serial's
+            chip to open its home page — cover, cast, and episodes in order.
+            Read today's, or start
             from the beginning and catch up — each piece stands on its own.
           </p>
         </div>
@@ -2505,7 +2988,7 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
           <p>
             Every sentence has a listen button, and ▶ in the dock plays the whole piece.
             Dialogue is cast — each character keeps their own voice across stories, with
-            a calm narrator for narration. Change voices and speed in the 声 settings.
+            a calm narrator for narration. Change voices and speed in the voice settings.
           </p>
         </div>
 
@@ -3492,7 +3975,7 @@ function WordsView({
   const importBackupFile = async (file: File) => {
     const restored = parseBackup(await file.text());
     if (!restored) {
-      setBackupStatus('That file is not a Kotoba backup — nothing was changed.');
+      setBackupStatus('That file is not a Mogumogu backup — nothing was changed.');
       return;
     }
     const wordCount = Object.keys(restored.words).length;
@@ -3549,12 +4032,24 @@ function WordsView({
   return (
     <main className="page words-page">
       <header className="simple-header">
-        <button type="button" className="icon-button" onClick={onBack} aria-label="Back to library">
-          ←
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onBack}
+          aria-label="Back to library"
+          title="Back to library"
+        >
+          <Icon name="back" />
         </button>
         <h1>Words &amp; progress</h1>
-        <button type="button" className="nav-button" onClick={onHelp}>
-          How it works
+        <button
+          type="button"
+          className="icon-nav-button"
+          onClick={onHelp}
+          aria-label="How it works"
+          title="How it works"
+        >
+          <Icon name="help" />
         </button>
       </header>
 
@@ -3658,7 +4153,7 @@ function WordsView({
             type="file"
             accept="application/json,.json"
             className="visually-hidden"
-            aria-label="Choose a Kotoba backup file to restore"
+            aria-label="Choose a Mogumogu backup file to restore"
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';

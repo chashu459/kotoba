@@ -1,5 +1,5 @@
 /**
- * VOICEVOX voices pre-generated for Kotoba. Which character speaks with
+ * VOICEVOX voices pre-generated for Mogumogu. Which character speaks with
  * which voice (the cast, and the learner's per-character configuration)
  * lives in src/data/characters.ts.
  *

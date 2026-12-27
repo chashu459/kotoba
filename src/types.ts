@@ -1,5 +1,5 @@
 /**
- * Kotoba data model.
+ * Mogumogu data model.
  *
  * Content is manually annotated for the MVP, but the shapes below are the
  * contract a real Japanese language pipeline would produce:
@@ -28,8 +28,17 @@ export interface Serial {
   id: SerialId;
   label: string;
   labelJa: string;
-  /** Calendar dot / chip colour for this serial. */
+  /** Chip colour for this serial; also themes its serial home page. */
   color: string;
+  /** Publishing cadence shown on the serial home page, e.g. "Daily". */
+  cadence: string;
+  /** Spoiler-free blurb for the serial home page. */
+  blurb: string;
+  /**
+   * Cover art under public/serials/ (binary asset, uploaded separately
+   * from source pushes). If the file is missing the UI hides the image.
+   */
+  cover: string;
 }
 
 export interface Category {
@@ -209,11 +218,11 @@ export interface Character {
 
 export interface Piece {
   id: string;
-  /** Publication/story date, YYYY-MM-DD. Shown on the library calendar
-   * and piece cards. Several pieces may share a date (daily main serial
+  /** Publication/story date, YYYY-MM-DD. Shown in the weekly agenda
+   * and on piece cards. Several pieces may share a date (daily main serial
    * plus that day's weekly/diary extra). */
   date: string;
-  /** Ongoing strand this piece belongs to; drives calendar dot colour. */
+  /** Ongoing strand this piece belongs to; drives serial chip colour. */
   serial: SerialId;
   title: string;
   titleRomaji: string;
@@ -393,10 +402,7 @@ export interface LearnerState {
    * later deliberate Chunks-off choice in Guided is preserved.
    */
   guidedChunksMigrated?: boolean;
-  /** Daily-pieces calendar layout. Default 'week' (current week row);
-   * 'month' expands to the full month grid. */
-  calendarView?: 'week' | 'month';
-  /** Browse view layout: full cards, compact rows, or a two-column grid. */
+  /** Mochi storage view layout: full cards, compact rows, or a two-column grid. */
   browseViewMode?: 'detailed' | 'compact' | 'grid';
   /** Grammar progress keyed by pattern (GrammarPoint.id). Unmarked = absent. */
   grammar?: Record<string, GrammarProgress>;

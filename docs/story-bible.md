@@ -1,13 +1,13 @@
-# Kotoba Story Bible
+# Mogumogu Story Bible
 
-Continuity, cast, arcs, and dated plans for Kotoba's serial pieces.
+Continuity, cast, arcs, and dated plans for Mogumogu's serial pieces.
 Established facts below come from the seven published pieces
 (2026-12-21 – 2026-12-27); everything after that is plan, not canon,
 until a piece is published.
 
 ## 1. Premise and how to use this bible
 
-Kotoba is a set of parallel serials on separate schedules (slate
+Mogumogu is a set of parallel serials on separate schedules (slate
 below), not a pile of disconnected scenes. The same
 characters live day to day: they remember past events, make plans with
 actual dates, and those plans actually happen on schedule. Cameos cross
@@ -66,8 +66,8 @@ narration in the café.
 not writing speed. No new serial starts until an arc concludes — the
 konbini ends Jan 31 (§5.2), which frees the first slot; decide then
 what replaces it (葵's next chapter, a 美咲 strand, or nothing for a
-while). The calendar colours each day's dots by serial, so the slate
-is visible at a glance.
+while). The weekly agenda (今週のもち) colours each day's serial chip,
+so the slate is visible at a glance.
 
 ## 2. Cast
 
@@ -360,7 +360,7 @@ format, not just narration with a name attached:
   isn't finished.
 - **Cast/audio:** single character voice, no narrator. Cast is just
   that character; every sentence is theirs. Category label 日記 (diary); the piece's `serial` is its arc's
-  serial, so it colours with that arc on the calendar.
+  serial, so it colours with that arc in the weekly agenda.
 - **Per-character diary voices:**
   - **葵** — terse, observational, lists facts then one honest line.
     Counts things (nights, puddings). Questions she would never ask

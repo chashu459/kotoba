@@ -1,5 +1,5 @@
 /**
- * Character registry: who speaks in Kotoba's pieces, and which VOICEVOX
+ * Character registry: who speaks in Mogumogu's pieces, and which VOICEVOX
  * voice each character uses by default in Cast mode.
  *
  * Characters are recurring by design. A character has a stable `id`; pieces

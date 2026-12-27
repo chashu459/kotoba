@@ -6,6 +6,8 @@ import type {
 } from '../types.ts';
 import { ASSISTANCE_PRESETS } from '../types.ts';
 
+// Deliberately unchanged by the Kotoba → Mogumogu rename: changing the
+// key would orphan every existing reader's saved progress.
 const KEY = 'kotoba-learner-v1';
 
 export const defaultState: LearnerState = {
@@ -22,7 +24,6 @@ export const defaultState: LearnerState = {
   notes: { words: {}, sentences: {} },
   onboarded: false,
   guidedChunksMigrated: true,
-  calendarView: 'week',
   browseViewMode: 'detailed',
 };
 
@@ -48,7 +49,7 @@ const ASSISTANCE_LEVELS: AssistanceLevel[] = ['independent', 'light', 'guided'];
 /**
  * Validate + normalize an untrusted learner-state object (localStorage or
  * an imported backup file). Returns null when it isn't recognizably a
- * Kotoba v1 state; individual malformed entries are dropped rather than
+ * Mogumogu v1 state; individual malformed entries are dropped rather than
  * rejecting the whole file, so a backup from a slightly different app
  * version still restores what it can.
  */
@@ -144,7 +145,6 @@ export function normalizeState(
       chunked,
     },
     guidedChunksMigrated: true,
-    calendarView: input.calendarView === 'month' ? 'month' : 'week',
     browseViewMode:
       input.browseViewMode === 'compact' || input.browseViewMode === 'grid'
         ? input.browseViewMode
@@ -185,7 +185,13 @@ export function loadState(): LearnerState {
       normalizeState(parsed, { assumeOnboarded: true }) ?? defaultState;
     // Persist one-time migrations (e.g. Guided gaining inline chunks) so
     // later saves and backups carry the migrated settings, not the old.
-    if (isRecord(parsed) && parsed.guidedChunksMigrated !== true) {
+    // A legacy calendarView (removed month view) is likewise dropped
+    // from the stored save; normalizeState ignores it either way, so
+    // old saves and backups load unchanged.
+    if (
+      isRecord(parsed) &&
+      (parsed.guidedChunksMigrated !== true || 'calendarView' in parsed)
+    ) {
       saveState(normalized);
     }
     return normalized;
@@ -206,16 +212,16 @@ export function saveState(state: LearnerState): void {
  * Full-state JSON file, for moving progress between devices/browsers or
  * keeping a copy safe from a cleared localStorage. No account needed. */
 
-export interface KotobaBackup {
-  app: 'kotoba-backup';
+export interface MogumoguBackup {
+  app: 'mogumogu-backup';
   version: 1;
   exportedAt: string;
   state: LearnerState;
 }
 
-export function buildBackup(state: LearnerState): KotobaBackup {
+export function buildBackup(state: LearnerState): MogumoguBackup {
   return {
-    app: 'kotoba-backup',
+    app: 'mogumogu-backup',
     version: 1,
     exportedAt: new Date().toISOString(),
     state,
@@ -228,7 +234,7 @@ export function downloadBackup(state: LearnerState): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `kotoba-backup-${backup.exportedAt.slice(0, 10)}.json`;
+  a.download = `mogumogu-backup-${backup.exportedAt.slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -236,11 +242,13 @@ export function downloadBackup(state: LearnerState): void {
 }
 
 /** Parse a backup file's text. Accepts the wrapped backup format and,
- * defensively, a bare learner-state object. Null = not a Kotoba backup. */
+ * defensively, a bare learner-state object. Null = not a Mogumogu
+ * backup. Backups exported before the rename (`app: 'kotoba-backup'`)
+ * are still accepted. */
 export function parseBackup(text: string): LearnerState | null {
   try {
     const parsed: unknown = JSON.parse(text);
-    if (isRecord(parsed) && parsed.app === 'kotoba-backup') {
+    if (isRecord(parsed) && (parsed.app === 'mogumogu-backup' || parsed.app === 'kotoba-backup')) {
       if (parsed.version !== 1) return null;
       return normalizeState(parsed.state, { assumeOnboarded: true });
     }

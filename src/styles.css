@@ -76,29 +76,45 @@ button:disabled {
 
 .brand {
   font-family: var(--serif-ja);
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   margin: 0;
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .brand span {
   font-family: var(--sans);
-  font-size: 0.95rem;
+  font-size: 0.82rem;
   color: var(--ink-soft);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.nav-button {
+/* Circular icon-only navigation (help / words), badge overlaid. */
+.icon-nav-button {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--paper-raised);
-  font-size: 0.9rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  color: var(--ink-soft);
+}
+
+.icon-nav-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+.ui-icon {
+  display: block;
+  flex: none;
 }
 
 .badge {
@@ -185,8 +201,8 @@ button:disabled {
 }
 
 
-/* Daily calendar */
-.calendar {
+/* Weekly mochi agenda */
+.weekly-mochi {
   background: var(--paper-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -194,152 +210,42 @@ button:disabled {
   margin: 18px 0 4px;
 }
 
-.calendar-head {
+.weekly-mochi-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.calendar-title {
+.weekly-mochi-title {
   font-size: 1.05rem;
   margin: 0;
 }
 
-.calendar-view-toggle {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  padding: 2px;
+.weekly-mochi-title-sub,
+.home-section-sub,
+.browse-title-sub {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  margin-left: 6px;
 }
 
-.calendar-view-button {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.calendar-view-button.active {
-  background: var(--accent);
-  color: #fff;
-}
-
-.calendar-nav-row {
+.weekly-mochi-nav-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 2px;
 }
 
-.calendar-month {
+.weekly-mochi-period {
   font-size: 0.92rem;
   color: var(--ink-soft);
   min-width: 7.5em;
   text-align: center;
 }
 
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.calendar-weekday {
-  text-align: center;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  color: var(--ink-faint);
-  padding: 4px 0;
-}
-
-.calendar-cell {
-  min-height: 48px;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  font-size: 0.95rem;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid transparent;
-  padding: 4px 0;
-}
-
-.calendar-cell.blank {
-  visibility: hidden;
-}
-
-.calendar-cell.no-piece {
-  color: var(--ink-faint);
-  opacity: 0.55;
-}
-
-.calendar-cell.has-piece {
-  background: var(--accent-soft);
-  border-color: var(--line);
-  font-weight: 600;
-}
-
-.calendar-cell.today {
-  border-color: var(--warm);
-  box-shadow: inset 0 0 0 1px var(--warm);
-}
-
-.calendar-cell.selected {
-  background: var(--warm-soft);
-  border-color: var(--warm);
-}
-
-.calendar-day {
-  line-height: 1.1;
-}
-
-/* One dot per piece that day, coloured by serial:
-   unread = faint hollow, started = bold ring, read = filled. */
-.calendar-marks {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 10px;
-}
-
-.calendar-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  border: 1.5px solid var(--dot, var(--accent));
-  background: transparent;
-}
-
-.calendar-dot.unread {
-  width: 7px;
-  height: 7px;
-  opacity: 0.55;
-}
-
-.calendar-dot.started {
-  border-width: 2.5px;
-}
-
-.calendar-dot.done {
-  background: var(--dot, var(--accent));
-}
-
-.calendar-more {
-  font-size: 0.68rem;
-  color: var(--ink-faint);
-  line-height: 1;
-}
-
-/* Week view is an agenda, not a calendar grid: one vertical row per
+/* The week is an agenda, not a calendar grid: one vertical row per
    day, with the date on a quiet rail and the piece beside it. */
 .week-agenda {
   list-style: none;
@@ -457,29 +363,6 @@ button.week-agenda-row:active,
   color: var(--ink-faint);
 }
 
-.calendar-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font-size: 0.82rem;
-  color: var(--ink-soft);
-}
-
-.calendar-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.calendar-legend-note {
-  color: var(--ink-faint);
-  font-size: 0.78rem;
-}
-
 .serial-dot {
   display: inline-block;
   width: 9px;
@@ -524,43 +407,56 @@ button.week-agenda-row:active,
   white-space: nowrap;
 }
 
-/* Day preview popup: tapping a calendar day previews its piece(s) in a
+/* Serial/category chips are buttons: serial opens its home page,
+   category opens Mochi storage filtered. Slightly taller than a static
+   label so they are a real touch target. */
+.chip-button {
+  min-height: 36px;
+  padding: 6px 11px;
+  cursor: pointer;
+}
+
+.chip-button:active {
+  background: var(--accent-soft);
+}
+
+/* Day preview popup: tapping an agenda day previews its piece(s) in a
    bottom sheet instead of opening the reader straight away. */
-.calendar-preview {
+.piece-preview {
   display: grid;
   gap: 14px;
 }
 
-.calendar-preview .sheet-eyebrow {
+.piece-preview .sheet-eyebrow {
   margin-bottom: 0;
   padding-right: 48px; /* clear the close button */
 }
 
-.calendar-preview-piece {
+.piece-preview-piece {
   display: grid;
 }
 
-.calendar-preview-piece + .calendar-preview-piece {
+.piece-preview-piece + .piece-preview-piece {
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
 
-.calendar-preview-piece .piece-meta {
+.piece-preview-piece .piece-meta {
   margin-bottom: 6px;
 }
 
-.calendar-preview-status {
+.piece-preview-status {
   margin: 0 0 12px;
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--ink-soft);
 }
 
-.calendar-preview-piece .progress-track {
+.piece-preview-piece .progress-track {
   margin-bottom: 14px;
 }
 
-.calendar-preview .ghost-button {
+.piece-preview .ghost-button {
   margin-top: 0;
 }
 
@@ -605,6 +501,7 @@ button.week-agenda-row:active,
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 20px;
+  cursor: pointer;
 }
 
 .piece-eyebrow {
@@ -684,7 +581,7 @@ button.week-agenda-row:active,
 }
 
 /* Home: today's/latest piece leads, then continue-reading, the week
-   agenda, and the Browse entry. */
+   agenda, and the Mochi storage entry. */
 .home-latest {
   margin-top: 14px;
 }
@@ -695,8 +592,46 @@ button.week-agenda-row:active,
 }
 
 .home-latest .piece-card {
-  border-color: var(--warm);
-  box-shadow: 0 10px 28px rgba(180, 85, 45, 0.12);
+  border-color: var(--serial-color, var(--warm));
+  box-shadow: 0 10px 28px
+    color-mix(in srgb, var(--serial-color, var(--warm)) 18%, transparent);
+}
+
+.home-latest .piece-card .primary-button {
+  background: var(--serial-color, var(--accent));
+}
+
+.home-latest .piece-eyebrow {
+  color: var(--serial-color, var(--warm));
+}
+
+/* Serial cover art across the top of the 今日のもち showcase card.
+   Negative margins bleed it to the card edges; if the binary cover file
+   is not uploaded yet the img hides and the card closes up. */
+.piece-card-cover {
+  overflow: hidden;
+}
+
+.piece-card-cover-img {
+  display: block;
+  width: calc(100% + 40px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin: -20px -20px 16px;
+}
+
+/* Cover header inside the piece preview popup. */
+.piece-preview-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.piece-preview-piece .primary-button {
+  background: var(--serial-color, var(--accent));
 }
 
 .home-latest .piece-title {
@@ -735,12 +670,20 @@ button.week-agenda-row:active,
 
 .browse-title {
   font-size: 1.5rem;
+  line-height: 1.15;
   margin: 0;
   flex: 1;
 }
 
-/* One compact controls row: Filter (opens the panel below), view
-   mode, and sort all stay visible. */
+/* Subtitle stacks under the Japanese title so "Mochi storage" never
+   wraps mid-phrase beside the header icons. */
+.browse-title-sub {
+  display: block;
+  margin: 2px 0 0;
+}
+
+/* One compact controls row: filter icon (opens the panel below),
+   view mode, and sort all stay visible. */
 .browse-controls {
   display: flex;
   align-items: center;
@@ -753,26 +696,47 @@ button.week-agenda-row:active,
   flex: 0 0 auto;
 }
 
-.browse-filter-button,
 .browse-sort-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--paper-raised);
-  font-size: 0.82rem;
-  font-weight: 650;
   color: var(--ink-soft);
-  white-space: nowrap;
+}
+
+.browse-filter-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink-soft);
 }
 
 .browse-filter-button.active {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.browse-filter-icon {
+  display: block;
+}
+
+.browse-filter-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
 }
 
 .browse-mode-toggle {
@@ -784,11 +748,13 @@ button.week-agenda-row:active,
 }
 
 .browse-mode-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   min-height: 44px;
-  padding: 0 6px;
+  padding: 0;
   border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 600;
   color: var(--ink-soft);
 }
 
@@ -876,7 +842,11 @@ button.week-agenda-row:active,
 .browse-row-main {
   display: grid;
   gap: 1px;
+  flex: 1;
   min-width: 0;
+  min-height: 44px;
+  align-content: center;
+  text-align: left;
 }
 
 .browse-row-title {
@@ -912,6 +882,19 @@ button.week-agenda-row:active,
   background: var(--paper-raised);
 }
 
+.browse-grid-main {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-height: 44px;
+  text-align: left;
+}
+
+.browse-grid-card .serial-chip {
+  justify-self: start;
+  margin-top: auto;
+}
+
 .browse-grid-date {
   font-size: 0.78rem;
   letter-spacing: 0.06em;
@@ -943,6 +926,228 @@ button.week-agenda-row:active,
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--ink-soft);
+}
+
+/* ---------- Serial home page ---------- */
+
+/* Themed per serial via --serial-color (set inline): tinted page
+   background, accent headings/chips/buttons. Body text stays ink on
+   paper/raised surfaces so contrast never depends on the theme. */
+.serial-page {
+  position: relative;
+}
+
+.serial-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--serial-color, var(--accent)) 16%, var(--paper)) 0,
+    color-mix(in srgb, var(--serial-color, var(--accent)) 6%, var(--paper)) 340px,
+    var(--paper) 640px
+  );
+}
+
+.serial-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 0 4px;
+}
+
+.serial-head-spacer {
+  flex: 1;
+}
+
+.serial-cover {
+  display: block;
+  width: calc(100% + 36px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin: 8px -18px 18px;
+  border-bottom: 3px solid var(--serial-color, var(--accent));
+}
+
+.serial-eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--serial-color, var(--accent)) 82%, var(--ink));
+}
+
+.serial-title {
+  font-family: var(--serif-ja);
+  font-size: 2.1rem;
+  line-height: 1.25;
+  margin: 0;
+  color: color-mix(in srgb, var(--serial-color, var(--accent)) 72%, var(--ink));
+}
+
+.serial-subtitle {
+  margin: 2px 0 12px;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.serial-blurb {
+  margin: 0 0 14px;
+  color: var(--ink-soft);
+  font-size: 1.02rem;
+  max-width: 34em;
+}
+
+.serial-progress {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.serial-progress-track {
+  margin-bottom: 16px;
+  background: color-mix(
+    in srgb,
+    var(--serial-color, var(--accent)) 16%,
+    var(--paper-raised)
+  );
+}
+
+.serial-page .progress-fill {
+  background: var(--serial-color, var(--warm));
+}
+
+.serial-page .primary-button {
+  background: var(--serial-color, var(--accent));
+}
+
+.serial-section {
+  margin-top: 28px;
+}
+
+.serial-section-title {
+  font-size: 1.05rem;
+  margin: 0 0 10px;
+  color: color-mix(in srgb, var(--serial-color, var(--accent)) 78%, var(--ink));
+}
+
+.serial-cast {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.serial-cast-row {
+  display: grid;
+  gap: 1px;
+  padding: 10px 14px;
+  border: 1px solid
+    color-mix(in srgb, var(--serial-color, var(--accent)) 28%, var(--line));
+  border-left: 4px solid var(--serial-color, var(--accent));
+  border-radius: 12px;
+  background: var(--paper-raised);
+}
+
+.serial-cast-name {
+  font-family: var(--serif-ja);
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+
+.serial-cast-romaji {
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink-faint);
+}
+
+.serial-cast-meta {
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.serial-episodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.serial-episode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid
+    color-mix(in srgb, var(--serial-color, var(--accent)) 24%, var(--line));
+  background: var(--paper-raised);
+}
+
+.serial-episode-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+}
+
+.serial-episode-number {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--serial-color, var(--accent));
+}
+
+.serial-episode-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.serial-episode-title {
+  font-family: var(--serif-ja);
+  font-size: 1.08rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.serial-episode-meta {
+  font-size: 0.82rem;
+  color: var(--ink-faint);
+}
+
+.serial-page .category-chip {
+  border-color: color-mix(
+    in srgb,
+    var(--serial-color, var(--accent)) 40%,
+    var(--line)
+  );
+  background: color-mix(
+    in srgb,
+    var(--serial-color, var(--accent)) 10%,
+    var(--paper-raised)
+  );
+  color: color-mix(in srgb, var(--serial-color, var(--accent)) 78%, var(--ink));
 }
 
 /* ---------- Reader ---------- */
@@ -1308,12 +1513,15 @@ button.week-agenda-row:active,
   right: 14px;
   bottom: calc(14px + env(safe-area-inset-bottom));
   z-index: 30;
+  width: 48px;
+  height: 48px;
   min-height: 44px;
-  padding: 10px 16px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
-  font-size: 0.9rem;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 
@@ -1366,6 +1574,9 @@ button.week-agenda-row:active,
   min-height: 44px;
   min-width: 44px;
   padding: 8px 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--paper);
@@ -2648,12 +2859,6 @@ button.week-agenda-row:active,
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
-}
-
-.hero-top .nav-button {
-  padding: 10px 12px;
-  font-size: 0.85rem;
-  white-space: nowrap;
 }
 
 /* Subtle marker: this word/sentence has the learner's own note. */

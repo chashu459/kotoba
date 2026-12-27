@@ -20,13 +20,49 @@ export const CATEGORIES: Category[] = [
 /**
  * Publishing slate (docs/story-bible.md): Yui & Ren is the daily main
  * serial; konbini chapters weekly, café biweekly, articles weekly,
- * diaries after big beats. Colours mark serials on the calendar/cards.
+ * diaries after big beats. Colours mark serials on chips/cards.
  */
 export const SERIALS: Serial[] = [
-  { id: 'yui-ren', label: 'Yui & Ren', labelJa: 'ゆいとれん', color: '#b4552d' },
-  { id: 'konbini', label: 'Konbini', labelJa: 'コンビニ', color: '#2f5d62' },
-  { id: 'cafe', label: 'Café', labelJa: '喫茶つき', color: '#a16207' },
-  { id: 'article', label: 'Standalone & articles', labelJa: '読みもの', color: '#6d5ba8' },
+  {
+    id: 'yui-ren',
+    label: 'Yui & Ren',
+    labelJa: 'ゆいとれん',
+    color: '#b4552d',
+    cadence: 'Daily · the main story',
+    blurb:
+      'Two friends, one small plan at a time. A daily conversation about ordinary days — movies, leftover cake, year-end cleaning — and the things that are easier to show than to say.',
+    cover: 'serials/yui-ren.webp',
+  },
+  {
+    id: 'konbini',
+    label: 'Konbini',
+    labelJa: 'コンビニ',
+    color: '#2f5d62',
+    cadence: 'Weekly chapter',
+    blurb:
+      'Every night at 2 a.m., the same man buys the same pudding and leaves without a word. Aoi, working the night shift, has started to notice the pattern — and to wonder about the person inside it.',
+    cover: 'serials/konbini.webp',
+  },
+  {
+    id: 'cafe',
+    label: 'Café',
+    labelJa: '喫茶つき',
+    color: '#a16207',
+    cadence: 'Every other week',
+    blurb:
+      'A tiny café at the end of a Kyoto alley, found by following the smell of coffee. Slow, sensory pieces about regulars, seasonal menus, and the luxury of unplanned time.',
+    cover: 'serials/cafe.webp',
+  },
+  {
+    id: 'article',
+    label: 'Standalone & articles',
+    labelJa: '読みもの',
+    color: '#6d5ba8',
+    cadence: 'Weekly · standalones',
+    blurb:
+      'Articles and one-off pieces with no plot to keep up with: how memory works, a quiet Christmas morning, and other small subjects worth ten minutes. Start anywhere.',
+    cover: 'serials/article.webp',
+  },
 ];
 
 /**

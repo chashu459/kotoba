@@ -44,9 +44,9 @@ export interface ExportedGrammar {
   exampleTranslation: string;
 }
 
-export interface KotobaExport {
+export interface MogumoguExport {
   exportedAt: string;
-  app: 'kotoba';
+  app: 'mogumogu';
   version: 1;
   summary: {
     totalWords: number;
@@ -71,7 +71,7 @@ const GRAMMAR_ORDER: (GrammarLevel | 'unmarked')[] = [
   'unmarked',
 ];
 
-export function buildExport(state: LearnerState): KotobaExport {
+export function buildExport(state: LearnerState): MogumoguExport {
   const words: ExportedWord[] = Object.entries(state.words)
     .filter(([id]) => VOCAB[id])
     .map(([id, progress]) => {
@@ -157,7 +157,7 @@ export function buildExport(state: LearnerState): KotobaExport {
 
   return {
     exportedAt: new Date().toISOString(),
-    app: 'kotoba',
+    app: 'mogumogu',
     version: 1,
     summary: {
       totalWords: words.length,
@@ -174,10 +174,10 @@ export function buildExport(state: LearnerState): KotobaExport {
   };
 }
 
-export function exportToMarkdown(data: KotobaExport): string {
+export function exportToMarkdown(data: MogumoguExport): string {
   const { summary } = data;
   const lines: string[] = [
-    `# Kotoba wordlist (${data.exportedAt.slice(0, 10)})`,
+    `# Mogumogu wordlist (${data.exportedAt.slice(0, 10)})`,
     '',
     `${summary.totalWords} words met · ${summary.piecesFinished} pieces finished · ` +
       `grammar: ${summary.grammarByLevel.mastered} mastered, ${summary.grammarByLevel.familiar} familiar, ` +
@@ -222,12 +222,12 @@ export function exportToMarkdown(data: KotobaExport): string {
   return lines.join('\n');
 }
 
-export function downloadExport(data: KotobaExport): void {
+export function downloadExport(data: MogumoguExport): void {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `kotoba-wordlist-${data.exportedAt.slice(0, 10)}.json`;
+  a.download = `mogumogu-wordlist-${data.exportedAt.slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

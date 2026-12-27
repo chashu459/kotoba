@@ -3,7 +3,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
-  "description": "Kotoba — a mobile-first Japanese reading companion. Read interesting Japanese with assistance that fades as you improve.",
+  "description": "Mogumogu （もぐもぐ) — a mochi a day. Daily Japanese stories, bite-sized.",
   "devDependencies": {
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
@@ -11,7 +11,7 @@
     "typescript": "^5.8.0",
     "vite": "^6.3.0"
   },
-  "name": "kotoba",
+  "name": "mogumogu",
   "private": true,
   "scripts": {
     "build": "tsc --noEmit && vite build",
