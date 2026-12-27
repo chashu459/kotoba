@@ -136,10 +136,10 @@ the tracker with no second list to maintain. Each point can be marked
 unmarked until you rate it. Mark from the Grammar section in Words &
 progress, directly in a sentence's grammar notes, or from the word sheet.
 Grammar notes are **anchored** to the exact phrase they explain
-(`anchor` on the note): the reader shows a small 文 marker right after
-that phrase, tapping it opens the sentence sheet scrolled to the note
-with the anchor highlighted in context, and tapping a word in the phrase
-shows the note in the word sheet. Casual/spoken patterns
+(`anchor` on the note): tapping a word in the phrase shows the note in
+the word sheet ("Grammar here"), from where it can open the sentence
+sheet scrolled to the note with the anchor highlighted in context. The
+reader itself stays marker-free. Casual/spoken patterns
 （〜って, 〜ちゃった, 〜んだけど, 〜かも…) are tagged `casual`. Slang and set
 expressions in the vocabulary are tagged the same way, clear cases only
 （気になる・身につく = expression; すごく・コンビニ・レジ = slang/colloquial):
@@ -288,8 +288,8 @@ Annotation conventions for new pieces:
   concatenate back to the exact sentence text, with romaji and English
   per chunk so the interlinear list reads well.
 - **Grammar notes anchor to a phrase**: pass the exact sentence substring
-  as the third argument, `g('〜では', '…', '写真の中では')`, so the reader
-  marker, word sheet, and sentence sheet can attach the note to its
+  as the third argument, `g('〜では', '…', '写真の中では')`, so the word
+  sheet and sentence sheet can attach the note to its
   context. Cover particle combinations and constructions a learner would
   stumble on （では, には, ても, たら, てしまう…), not just headline
   patterns; reuse the same pattern string so the tracker groups examples.

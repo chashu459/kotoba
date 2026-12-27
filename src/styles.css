@@ -1747,30 +1747,21 @@ button:disabled {
   color: var(--warm);
 }
 
-/* Grammar marker after an anchored phrase in the reader. */
-.grammar-marker {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin: 0 1px;
-  padding: 0;
+/* Word-sheet link from an anchored grammar note to its sentence. */
+.grammar-open-sentence {
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 999px;
-  background: var(--accent-soft);
+  background: var(--paper-raised);
   color: var(--accent);
-  font-family: var(--serif-ja);
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
-  vertical-align: super;
+  font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.grammar-marker:active {
-  background: var(--accent);
-  color: var(--paper);
+.grammar-open-sentence:active {
+  background: var(--accent-soft);
 }
 
 /* Conjugation breakdown row in the word sheet. */

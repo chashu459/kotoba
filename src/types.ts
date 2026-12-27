@@ -93,9 +93,9 @@ export interface GrammarNote {
   explanation: string;
   /**
    * Exact phrase in the sentence this note attaches to, e.g. "写真の中では"
-   * for 〜では. The reader puts a small 文 marker after the anchored
-   * phrase, the word sheet surfaces notes anchored on the tapped word,
-   * and the sentence sheet highlights the anchor in context. Optional:
+   * for 〜では. The word sheet surfaces notes anchored on the tapped
+   * word, and the sentence sheet highlights the anchor in context.
+   * Optional:
    * unanchored notes still appear in the sentence sheet and tracker.
    */
   anchor?: string;

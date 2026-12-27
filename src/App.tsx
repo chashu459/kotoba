@@ -97,7 +97,7 @@ type Sheet =
       piece: Piece;
       sentence: Sentence;
       index: number;
-      /** Grammar pattern to scroll to/highlight (from a reader 文 marker). */
+      /** Grammar pattern to scroll to/highlight (opened from the word sheet). */
       focusPattern?: string;
     }
   | { type: 'voice' }
@@ -396,8 +396,8 @@ export default function App() {
           onBack={() => navigate({ kind: 'library' })}
           onWords={() => navigate({ kind: 'words' })}
           onOpenWord={openWord}
-          onOpenSentence={(sentence, index, focusPattern) =>
-            setSheet({ type: 'sentence', piece: currentPiece, sentence, index, focusPattern })
+          onOpenSentence={(sentence, index) =>
+            setSheet({ type: 'sentence', piece: currentPiece, sentence, index })
           }
           onOpenVoice={() => setSheet({ type: 'voice' })}
         />
@@ -410,6 +410,15 @@ export default function App() {
           onClose={() => setSheet(null)}
           onSetFamiliarity={setFamiliarity}
           onSetGrammarLevel={setGrammarLevel}
+          onOpenSentenceGrammar={(piece, sentence, focusPattern) =>
+            setSheet({
+              type: 'sentence',
+              piece,
+              sentence,
+              index: piece.sentences.indexOf(sentence),
+              focusPattern,
+            })
+          }
         />
       )}
       {sheet?.type === 'sentence' && (
@@ -595,7 +604,7 @@ function Reader({
   onBack: () => void;
   onWords: () => void;
   onOpenWord: (vocabId: string, piece: Piece, sentence: Sentence, token: Token) => void;
-  onOpenSentence: (sentence: Sentence, index: number, focusPattern?: string) => void;
+  onOpenSentence: (sentence: Sentence, index: number) => void;
   onOpenVoice: () => void;
 }) {
   const settings = state.assistance;
@@ -868,7 +877,6 @@ function Reader({
                     token.vocabId && onOpenWord(token.vocabId, piece, sentence, token)
                   }
                   onOpenSentence={() => onOpenSentence(sentence, index)}
-                  onOpenGrammar={(note) => onOpenSentence(sentence, index, note.pattern)}
                 />
               )}
               {settings.romaji && !settings.chunked && (
@@ -1086,7 +1094,6 @@ function SentenceText({
   state,
   onOpenWord,
   onOpenSentence,
-  onOpenGrammar,
 }: {
   sentence: Sentence;
   furigana: boolean;
@@ -1095,23 +1102,8 @@ function SentenceText({
   state: LearnerState;
   onOpenWord: (token: Token) => void;
   onOpenSentence: () => void;
-  onOpenGrammar: (note: GrammarNote) => void;
 }) {
   const tap = useTap(onOpenSentence);
-  // Grammar markers sit right after the token where their anchor phrase
-  // ends, so the note is attached to the phrase it explains.
-  const markersAfter = new Map<number, GrammarNote[]>();
-  {
-    let pos = 0;
-    const ends = sentence.tokens.map((t) => (pos += t.surface.length));
-    for (const note of sentence.grammar ?? []) {
-      const anchor = anchorRange(sentence, note);
-      if (!anchor) continue;
-      const idx = ends.findIndex((end) => end >= anchor[1]);
-      if (idx === -1) continue;
-      markersAfter.set(idx, [...(markersAfter.get(idx) ?? []), note]);
-    }
-  }
   return (
     <p
       className="sentence-text"
@@ -1141,23 +1133,6 @@ function SentenceText({
               <RubyToken token={token} furigana={furigana} />
             </span>
           )}
-          {(markersAfter.get(i) ?? []).map((note, j) => (
-            <button
-              key={j}
-              type="button"
-              className="grammar-marker"
-              aria-label={`Grammar: ${note.pattern}`}
-              title={`Grammar: ${note.pattern}`}
-              onPointerDown={(e) => e.stopPropagation()}
-              onPointerUp={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenGrammar(note);
-              }}
-            >
-              文
-            </button>
-          ))}
         </span>
       ))}
     </p>
@@ -1432,12 +1407,14 @@ function WordSheet({
   onClose,
   onSetFamiliarity,
   onSetGrammarLevel,
+  onOpenSentenceGrammar,
 }: {
   sheet: Extract<Sheet, { type: 'word' }>;
   state: LearnerState;
   onClose: () => void;
   onSetFamiliarity: (vocabId: string, level: Familiarity) => void;
   onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
+  onOpenSentenceGrammar: (piece: Piece, sentence: Sentence, focusPattern: string) => void;
 }) {
   const entry = VOCAB[sheet.vocabId];
   const { voices } = useJapaneseVoices();
@@ -1524,6 +1501,17 @@ function WordSheet({
                 {note.anchor && <span className="grammar-anchor"> · {note.anchor}</span>}
               </p>
               <p>{note.explanation}</p>
+              {sheet.piece && sheet.sentence && (
+                <button
+                  type="button"
+                  className="grammar-open-sentence"
+                  onClick={() =>
+                    onOpenSentenceGrammar(sheet.piece!, sheet.sentence!, note.pattern)
+                  }
+                >
+                  Open in sentence
+                </button>
+              )}
               <GrammarLevelSelector
                 pattern={note.pattern}
                 level={state.grammar?.[note.pattern]?.level}
