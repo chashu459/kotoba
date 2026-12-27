@@ -1,11 +1,11 @@
 import type {
   AssistanceLevel,
   Familiarity,
-  GrammarLevel,
   LearnerState,
   ReaderTheme,
   ColorMode,
   SerialId,
+  TapMode,
 } from '../types.ts';
 import { ASSISTANCE_PRESETS } from '../types.ts';
 
@@ -22,7 +22,9 @@ export const defaultState: LearnerState = {
   castVoices: {},
   pieces: {},
   words: {},
-  grammar: {},
+  wordEncounters: {},
+  grammarEncounters: {},
+  grammarNoteOpens: {},
   notes: { words: {}, sentences: {} },
   onboarded: false,
   guidedChunksMigrated: true,
@@ -45,11 +47,11 @@ const asStringRecord = (value: unknown): Record<string, string> => {
 };
 
 const FAMILIARITIES: Familiarity[] = ['encountered', 'recognized', 'familiar', 'mastered'];
-const GRAMMAR_LEVELS: GrammarLevel[] = ['learning', 'familiar', 'mastered'];
 const ASSISTANCE_LEVELS: AssistanceLevel[] = ['independent', 'light', 'guided'];
 const SERIAL_IDS: SerialId[] = ['yui-ren', 'konbini', 'cafe', 'article'];
 const READER_THEMES: ReaderTheme[] = ['follow-serial', 'mogumogu', ...SERIAL_IDS];
 const COLOR_MODES: ColorMode[] = ['auto', 'light', 'dark'];
+const TAP_MODES: TapMode[] = ['bubble', 'furigana'];
 
 /**
  * Validate + normalize an untrusted learner-state object (localStorage or
@@ -111,18 +113,49 @@ export function normalizeState(
         level: raw.level as Familiarity,
         encounters,
         lastSeenAt: asNumber(raw.lastSeenAt),
+        ...(typeof raw.hiddenLookups === 'number' && raw.hiddenLookups > 0
+          ? { hiddenLookups: Math.floor(raw.hiddenLookups) }
+          : {}),
       };
     }
   }
 
-  const grammar: NonNullable<LearnerState['grammar']> = {};
-  if (isRecord(input.grammar)) {
-    for (const [pattern, raw] of Object.entries(input.grammar)) {
-      if (!isRecord(raw) || !GRAMMAR_LEVELS.includes(raw.level as GrammarLevel)) continue;
-      grammar[pattern] = {
-        level: raw.level as GrammarLevel,
-        updatedAt: asNumber(raw.updatedAt),
-      };
+  // Word exposure registry (distinct reached sentence ids per word).
+  // Older saves have none: seed it from the encounter contexts they do
+  // have, so dedupe and export counts carry over. Stored ids merge in.
+  const wordEncounters: NonNullable<LearnerState['wordEncounters']> = {};
+  if (isRecord(input.wordEncounters)) {
+    for (const [vocabId, raw] of Object.entries(input.wordEncounters)) {
+      if (!Array.isArray(raw)) continue;
+      const ids = [...new Set(raw.filter((id): id is string => typeof id === 'string' && id.length > 0))];
+      if (ids.length > 0) wordEncounters[vocabId] = ids;
+    }
+  }
+  for (const [vocabId, progress] of Object.entries(words)) {
+    const merged = [
+      ...new Set([
+        ...(wordEncounters[vocabId] ?? []),
+        ...progress.encounters.map((e) => e.sentenceId),
+      ]),
+    ];
+    if (merged.length > 0) wordEncounters[vocabId] = merged;
+  }
+
+  // Grammar counts. The old manual `grammar` levels are deliberately
+  // ignored/dropped: exposure + note opens replace self-rating.
+  const grammarEncounters: NonNullable<LearnerState['grammarEncounters']> = {};
+  if (isRecord(input.grammarEncounters)) {
+    for (const [pattern, raw] of Object.entries(input.grammarEncounters)) {
+      if (!Array.isArray(raw)) continue;
+      const ids = [...new Set(raw.filter((id): id is string => typeof id === 'string' && id.length > 0))];
+      if (ids.length > 0) grammarEncounters[pattern] = ids;
+    }
+  }
+  const grammarNoteOpens: NonNullable<LearnerState['grammarNoteOpens']> = {};
+  if (isRecord(input.grammarNoteOpens)) {
+    for (const [pattern, raw] of Object.entries(input.grammarNoteOpens)) {
+      const count = Math.floor(asNumber(raw));
+      if (count > 0) grammarNoteOpens[pattern] = count;
     }
   }
 
@@ -154,7 +187,7 @@ export function normalizeState(
       input.browseViewMode === 'compact' || input.browseViewMode === 'grid'
         ? input.browseViewMode
         : 'detailed',
-    // Absent (old saves/backups) stays undefined = follow all ongoing.
+    // Absent (old saves/backups) stays undefined = all ongoing listed.
     // A present list is authoritative even when empty; unknown ids drop.
     followedSerials: Array.isArray(input.followedSerials)
       ? [...new Set(input.followedSerials.filter(
@@ -167,6 +200,14 @@ export function normalizeState(
     colorMode: COLOR_MODES.includes(input.colorMode as ColorMode)
       ? (input.colorMode as ColorMode)
       : undefined,
+    // Legacy 'sheet' (direct-to-sheet, briefly shipped in settings)
+    // migrates to the Bubble default; unknown values drop to default.
+    tapMode:
+      input.tapMode === 'sheet'
+        ? 'bubble'
+        : TAP_MODES.includes(input.tapMode as TapMode)
+          ? (input.tapMode as TapMode)
+          : undefined,
     speechRate: [0.7, 0.85, 1].includes(input.speechRate as number)
       ? (input.speechRate as number)
       : 0.85,
@@ -178,7 +219,9 @@ export function normalizeState(
     castVoices: asStringRecord(input.castVoices),
     pieces,
     words,
-    grammar,
+    wordEncounters,
+    grammarEncounters,
+    grammarNoteOpens,
     notes: {
       words: asStringRecord(rawNotes.words),
       sentences: asStringRecord(rawNotes.sentences),
@@ -202,12 +245,13 @@ export function loadState(): LearnerState {
       normalizeState(parsed, { assumeOnboarded: true }) ?? defaultState;
     // Persist one-time migrations (e.g. Guided gaining inline chunks) so
     // later saves and backups carry the migrated settings, not the old.
-    // A legacy calendarView (removed month view) is likewise dropped
+    // A legacy calendarView (removed month view) and legacy grammar
+    // levels (replaced by encounter/note-open counts) are likewise dropped
     // from the stored save; normalizeState ignores it either way, so
     // old saves and backups load unchanged.
     if (
       isRecord(parsed) &&
-      (parsed.guidedChunksMigrated !== true || 'calendarView' in parsed)
+      (parsed.guidedChunksMigrated !== true || 'calendarView' in parsed || 'grammar' in parsed)
     ) {
       saveState(normalized);
     }

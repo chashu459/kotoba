@@ -13,6 +13,16 @@ export const forgetting: Piece = {
   level: 'N3-ish',
   estimatedMinutes: 6,
   cast: ['narrator'],
+  quiz: {
+    question: 'According to the article, what makes a memory stronger?',
+    options: [
+      'Rereading the textbook again and again',
+      'Never forgetting it in the first place',
+      'Recalling it just as you are about to forget it',
+    ],
+    answerIndex: 2,
+    explanation: 'Retrieval practice: struggling to recall is itself part of learning.',
+  },
   sentences: [
     s('wf-1',
       [w('shiken', '試験', 'しけん', 'shiken', [['試験', 'しけん']]), p('の'), w('mae', '前', 'まえ', 'mae', [['前', 'まえ']]), p('に'), w('isshoukenmei', '一生懸命', 'いっしょうけんめい', 'isshōkenmei', [['一生懸命', 'いっしょうけんめい']]), w('oboeru', '覚えた', 'おぼえた', 'oboeta', [['覚', 'おぼ'], ['えた']]), w('tango', '単語', 'たんご', 'tango', [['単語', 'たんご']]), p('が、'), w('yokujitsu', '翌日', 'よくじつ', 'yokujitsu', [['翌日', 'よくじつ']]), p('にはもう'), w('omoidasu', '思い出せない', 'おもいだせない', 'omoidasenai', [['思', 'おも'], ['い'], ['出', 'だ'], ['せない']]), p('。')],

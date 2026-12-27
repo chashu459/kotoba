@@ -29,7 +29,7 @@ export type SerialStatus = 'ongoing' | 'complete';
 export interface Serial {
   id: SerialId;
   /**
-   * 'ongoing' serials can be followed onto the home Mochi shelf;
+   * 'ongoing' serials can be put on the reading list (home Mochi shelf);
    * 'complete' ones move to the 完結 Completed shelf below it.
    */
   status: SerialStatus;
@@ -156,24 +156,6 @@ export interface GrammarPoint {
   }[];
 }
 
-/**
- * Grammar knowledge, deliberately simpler than word familiarity: three
- * levels, no "encountered" — a pattern is either not marked yet, being
- * learned, familiar in reading, or mastered (could use it yourself).
- */
-export type GrammarLevel = 'learning' | 'familiar' | 'mastered';
-
-export const GRAMMAR_LEVELS: { id: GrammarLevel; label: string; hint: string }[] = [
-  { id: 'learning', label: 'Learning', hint: 'Still need the note to parse it' },
-  { id: 'familiar', label: 'Familiar', hint: 'Recognize it while reading' },
-  { id: 'mastered', label: 'Mastered', hint: 'Could use it yourself' },
-];
-
-export interface GrammarProgress {
-  level: GrammarLevel;
-  updatedAt: number;
-}
-
 export interface Sentence {
   id: string;
   /** Speaker name as printed for conversations, e.g. "ゆい". */
@@ -223,6 +205,21 @@ export interface Character {
   speakerLabels?: string[];
 }
 
+/**
+ * Authored end-of-piece gist question: what happened in this piece.
+ * Exactly three options; `answerIndex` points at the correct one.
+ * The other two reflection questions (reading + meaning recall) are
+ * generated from the piece's vocabulary, so only the gist — which
+ * needs a human who knows the story — is authored per piece.
+ */
+export interface PieceQuiz {
+  question: string;
+  options: [string, string, string];
+  answerIndex: 0 | 1 | 2;
+  /** One line shown after answering, right or wrong. */
+  explanation?: string;
+}
+
 export interface Piece {
   id: string;
   /** Publication/story date, YYYY-MM-DD. Shown in the weekly agenda
@@ -247,6 +244,8 @@ export interface Piece {
    * omitted, the cast is derived from the sentences' speakers.
    */
   cast?: string[];
+  /** Authored gist question for the end-of-piece reflection quiz. */
+  quiz?: PieceQuiz;
   sentences: Sentence[];
 }
 
@@ -331,6 +330,11 @@ export interface WordProgress {
   level: Familiarity;
   encounters: WordEncounter[];
   lastSeenAt: number;
+  /** Cumulative bubble lookups while Familiar/Mastered (furigana
+   * hidden). A glance may be curiosity, verification, or a genuine
+   * refresher need, so it never changes the level by itself; it is
+   * kept silently as a difficulty/verification signal for export. */
+  hiddenLookups?: number;
 }
 
 export interface PieceProgress {
@@ -356,6 +360,16 @@ export type ReaderTheme = 'follow-serial' | 'mogumogu' | SerialId;
 
 /** Colour mode: follow the system (default), or pin light/dark. */
 export type ColorMode = 'auto' | 'light' | 'dark';
+
+/**
+ * What tapping a word does:
+ * - 'bubble' (default, 吹き出し Bubble): a small reading bubble anchored
+ *   to the word; tap the bubble for the full dictionary sheet.
+ * - 'furigana' (ふりがな Furigana): toggles that word's furigana inline
+ *   for the session, overriding the familiarity fade either way.
+ * There is deliberately no direct-to-sheet mode.
+ */
+export type TapMode = 'bubble' | 'furigana';
 
 export interface AssistanceSettings {
   level: AssistanceLevel;
@@ -396,6 +410,17 @@ export interface LearnerState {
   castVoices?: Record<string, string>;
   pieces: Record<string, PieceProgress>;
   words: Record<string, WordProgress>;
+  /**
+   * Word exposure, keyed by vocab id: distinct sentence ids containing
+   * the word that the learner has actually reached in the reader.
+   * Reading past a word records it as Encountered by default (manual
+   * marking only ever moves a word up; this never downgrades a higher
+   * familiarity). Deduped by sentence id like grammarEncounters, so
+   * leaving, returning, and re-reading never recount — and the count
+   * stays true even though WordProgress.encounters keeps only the
+   * most recent encounter contexts for display.
+   */
+  wordEncounters?: Record<string, string[]>;
   /** Personal notes, keyed by vocab id / sentence id. Local to this
    * device unless exported in a backup; empty notes are removed. */
   notes?: {
@@ -415,19 +440,34 @@ export interface LearnerState {
   /** Mochi storage view layout: full cards, compact rows, or a two-column grid. */
   browseViewMode?: 'detailed' | 'compact' | 'grid';
   /**
-   * Serials the learner follows onto the home Mochi shelf.
-   * Undefined = follow every ongoing serial (the default, and how
-   * pre-following saves behave). The first explicit Follow/Following
-   * toggle materializes the list; from then on it is authoritative,
-   * including when empty (followed nothing).
+   * Serials on the learner's reading list (home Mochi shelf). Field
+   * name is legacy (pre-rename "following"); kept to avoid migration.
+   * Undefined = every ongoing serial is listed (the default, and how
+   * old saves behave). The first explicit reading-list toggle
+   * materializes the list; from then on it is authoritative,
+   * including when empty (nothing listed).
    */
   followedSerials?: SerialId[];
   /** Reader colour theme. Undefined = 'follow-serial'. */
   readerTheme?: ReaderTheme;
   /** Light/dark mode. Undefined = 'auto' (system). */
   colorMode?: ColorMode;
-  /** Grammar progress keyed by pattern (GrammarPoint.id). Unmarked = absent. */
-  grammar?: Record<string, GrammarProgress>;
+  /** Word tap behaviour. Undefined = 'bubble'. */
+  tapMode?: TapMode;
+  /**
+   * Grammar exposure, keyed by pattern (GrammarPoint.id): distinct
+   * sentence ids the learner has actually reached in the reader.
+   * Encountering a pattern is not evidence of noticing or knowing it,
+   * so this is an honest exposure count, not a level. Deduped by
+   * sentence id — leaving, returning, and re-reading never recount.
+   */
+  grammarEncounters?: Record<string, string[]>;
+  /**
+   * How many times each grammar note has been opened (expanded in a
+   * sentence sheet, shown in a word sheet, or opened in Words &
+   * progress). Needing the note is the honest help signal.
+   */
+  grammarNoteOpens?: Record<string, number>;
   /** Most recently opened piece, for "continue reading". */
   lastPieceId?: string;
 }

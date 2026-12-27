@@ -13,6 +13,16 @@ export const kyotoCafe: Piece = {
   level: 'N4-ish',
   estimatedMinutes: 5,
   cast: ['narrator', 'cafe-owner'],
+  quiz: {
+    question: 'How did the narrator find Café Tsuki?',
+    options: [
+      'By following the smell of coffee through an alley',
+      'A regular recommended it',
+      'It was written on the station sign',
+    ],
+    answerIndex: 0,
+    explanation: 'Lost in a Kyoto alley, following コーヒーのいい香り.',
+  },
   sentences: [
     s('rc-1',
       [w('kyouto', '京都', 'きょうと', 'Kyōto', [['京都', 'きょうと']]), p('の'), w('roji', '路地', 'ろじ', 'roji', [['路地', 'ろじ']]), p('を'), w('aruku', '歩いている', 'あるいている', 'aruite iru', [['歩', 'ある'], ['いている']]), p('と、コーヒーのいい'), w('kaori', '香り', 'かおり', 'kaori', [['香', 'かお'], ['り']]), p('がした。')],

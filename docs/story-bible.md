@@ -1,8 +1,8 @@
 # Mogumogu Story Bible
 
 Continuity, cast, arcs, and dated plans for Mogumogu's serial pieces.
-Established facts below come from the seven published pieces
-(2026-12-21 – 2026-12-27); everything after that is plan, not canon,
+Established facts below come from the eight published pieces
+(2026-12-21 – 2026-12-28); everything after that is plan, not canon,
 until a piece is published.
 
 ## 1. Premise and how to use this bible
@@ -43,7 +43,7 @@ missed day means one main piece behind, never a pile.
 
 | Serial (`serial` field) | Cadence | Lane |
 |---|---|---|
-| **ゆい＆れん** (`yui-ren`) | **Daily — the streak piece** | Heart arc, spring deadline (§5.1). Casual dialogue, plans, feelings half-said |
+| **ゆい＆れん** (`yui-ren`) | **Daily — the streak piece** | Slow-burn heart arc (§5.1). Casual dialogue, plans, feelings half-said — much slower romance, subtext over beats |
 | **午前二時のコンビニ** (`konbini`) | Weekly chapter (Tuesdays) | Mystery (§5.2). Polite work register, narration, 田中店長's business-polite. Each chapter covers ~a week of nights, dated its final night, so 「明日の午前二時に」 stays true in-story |
 | **喫茶つき** (`cafe`) | Every other week | Slow, sensory rest beats (§5.3). Literary narration, seasonal vocab |
 | **Standalones & articles** (`article`) | Weekly | Articles and narrator one-offs, no plot cargo (§5.5). Explanatory register, vocab breadth |
@@ -110,9 +110,14 @@ recognisable from their Japanese alone.
 ### ゆい＆れん — relationship status
 
 Friends. Close, comfortable, in each other's rooms and routines — and
-neither has said anything. Both like each other; the reader should be
-slightly ahead of both of them. No confession, no dating, no third
-party yet. The spring-move deadline (§5.1) is what forces the question.
+neither has said anything. **Romance is much slower / slow-burn**
+(decided Dec 27): for a long stretch they are simply good friends
+whose routines fit. The reader may be slightly ahead of both of them,
+but scenes must work as friendship first — bags carried, plans kept,
+tea shared, nothing named and nothing forced. No confession, no
+dating, no third party, and no early teasing from friends to push the
+pace. A possible spring move (§5.1) eventually raises the question;
+it does not rush it.
 
 ### 葵 (Aoi) — `aoi`, voice 雨晴はう
 
@@ -167,17 +172,21 @@ party yet. The spring-move deadline (§5.1) is what forces the question.
 Invented for future pieces; introduce one at a time, with a register
 the main cast doesn't cover. Mark introduced here once published.
 
-- **美咲（みさき)** — ゆい's friend, the one from the Dec 20 film.
-  Fast, slangy, teasing （〜じゃん, 〜ってば). Function: notices what
-  ゆい won't admit, and says it out loud. Connection: also knows 葵
-  from school — the bridge between strands 1 and 2.
+- **美咲（みさき)** — ゆい's friend, the one from the Dec 20 film;
+  introduced Dec 28 by message, inviting ゆい to tea over New Year.
+  Fast, slangy （〜じゃん, 〜ってば), warm. **Friend-first:** her early
+  scenes are about her friendship with ゆい, purely social — no
+  teasing about れん, no noticing-what-ゆい-won't-admit. That
+  function, if it ever comes, is earned months later. Connection: also
+  knows 葵 from school — the bridge between strands 1 and 2.
 - **田中店長（たなかてんちょう)** — konbini manager, the only other
   person who knows about the closing. Businesslike polite （〜ですね,
   〜の件）, tired, decent. Function: closing-date facts, pressure on
   葵's decision, a possible leak suspect who is innocent.
 - **健太（けんた)** — れん's coworker/friend. Blunt masculine casual
-  （〜だろ, 〜じゃね？), no filter. Function: says the quiet part about
-  ゆい to れん; carrier of the spring-transfer news at work.
+  （〜だろ, 〜じゃね？), no filter. Function: carrier of the
+  spring-transfer news at work. He does not say the quiet part about
+  ゆい early — slow-burn means nobody names it for them.
 - **雪乃（ゆきの)** — elderly regular at 喫茶つき, there every morning
   for decades. Slow, old-fashioned polite. Function: café history,
   knows things about the alley and the owner; possible link to the
@@ -231,59 +240,70 @@ the main cast doesn't cover. Mark introduced here once published.
   box with last year's letter (read together, laughed a little), walk,
   mikan bought for New Year, warm tea. れん: 「ケーキがあれば、また
   手伝うよ」
+- **Dec 28** — 年末の買い物. Year-end shopping by the station; movie
+  rescheduled in dialogue to Jan 3 (れん books the café, ゆい checks
+  showtimes). 美咲's first appearance: a message inviting ゆい to tea
+  over New Year — purely social.
 
 ## 5. Arcs and beat plans
 
 Beat dates are targets. A beat may slip a few days for a seasonal piece,
 but dated promises in §6 may not slip silently.
 
-### 5.1 ゆい＆れん — the heart arc (late Dec → spring)
+### 5.1 ゆい＆れん — the heart arc, slow-burn (late Dec → late spring)
 
-**Stakes:** れん's company may transfer him in spring (April, the usual
-Japanese transfer season) — possibly to Kyoto, which braids in §5.3.
-He learns of the possibility in January and says nothing. ゆい senses
-something and plans harder. The deadline forces both to decide what
-they are before April.
+**Pace (decided Dec 27): much slower.** Months of friendship first.
+Romance lives in subtext — routines that fit, plans kept, small care
+shown by doing — not in near-moments, teasing friends, or a deadline
+forcing a confession. If a scene only works as romance, it is too
+early; it must work as two good friends having a good day.
+
+**Stakes, eventually:** れん's company may transfer him in spring
+(April, the usual Japanese transfer season) — possibly to Kyoto,
+which braids in §5.3. He learns of the possibility in February and
+says nothing for a while. The question it raises — what are we, if
+one of us leaves — is answered in late spring, on their own timing,
+not by the deadline's gun.
 
 Beats:
 
 - **Dec 28–31** — 年末 rhythm: shopping, 年越しそば plans, who spends
-  大晦日 with whom. 美咲 cameo (first): teases ゆい about れん;
-  ゆい laughs it off a beat too fast.
-- **Dec 31** — 大晦日 together, quietly. A near-moment (first snow /
-  除夜の鐘 / a shared scarf), interrupted by something small and funny.
-  They make a 初詣 plan for Jan 1 — a dated promise.
-- **Jan 1** — 初詣. おみくじ results as characterisation: ゆい draws
-  大吉 and believes it; れん draws 末吉 and keeps it anyway. A wish
-  neither says out loud.
-- **Jan 3 (Sun)** — the rescheduled movie + station café (§6). The
-  film's final scene lands differently sitting next to れん. Café
-  reservation pays off; crowded, warm, almost a date. Neither calls
-  it that.
-- **Mid-Jan** — 健太 cameo: at work drinks, transfer rumours. れん
-  learns his name is on a list for spring. He tells no one. Reader
-  knows; ゆい doesn't. Dramatic irony carries the next weeks.
-- **Late Jan** — ゆい plans a small trip / event for February with
-  total confidence; れん agrees too quietly. 美咲 notices and asks
-  ゆい directly: 「れんのこと、どう思ってるの？」 ゆい deflects.
-- **Feb** — misunderstanding beat: ゆい sees れん with a coworker
-  (work, innocent), goes bright-and-busy instead of asking. A cold
-  week of short pieces. Resolution via cake (motif, §7): he shows up
-  with cake, no speech, and the routine heals — but the unsaid thing
-  is bigger now.
-- **Valentine's (Feb 14)** — ゆい makes/buys chocolate, labels it
-  義理 with suspicious emphasis. れん accepts it like it matters.
-- **Early Mar** — the letter in the box pays off: sender revealed
-  (plan: from ゆい to herself last year, or from a friend who moved
-  away — decide before writing; either way it is about saying things
-  before people leave). ゆい reads it again alone.
-- **Mid-Mar** — transfer confirmed or denied (decide by Feb; either
-  outcome works, but the *decision scene* is the climax, not the
-  result). れん finally tells her, badly, over tea.
-- **Late Mar / early Apr** — decision point: confession, or a chosen
-  long-distance/visit rhythm with actual dates in the ledger. End the
-  arc on a plan made together for a specific future day — the serial's
-  grammar of hope. 桜 piece to close the season.
+  大晦日 with whom. 美咲 first appears as a short call/message,
+  purely social, friend-first — no teasing about れん.
+- **Dec 31** — 大晦日 together, quietly, as friends. 年越しそば,
+  除夜の鐘 or first snow. They make a 初詣 plan for Jan 1 — a dated
+  promise. No near-moment required.
+- **Jan 1** — 初詣. おみくじ as characterisation: ゆい draws 大吉 and
+  believes it; れん draws 末吉 and keeps it anyway.
+- **Jan 3 (Sun)** — the rescheduled movie + station café (§6). A good
+  film, a crowded warm café, a plan kept. It is a friends' outing;
+  neither the piece nor anyone in it calls it almost-a-date.
+- **Jan** — ordinary weeks: work, walks, small plans, 美咲 as ゆい's
+  friend in her own right (her scenes are about the two of them).
+  The routine deepening *is* the arc this month.
+- **Feb** — 健太 cameo: at work drinks, transfer rumours. れん learns
+  his name may be on a list for spring. He tells no one yet — not
+  from drama, just れん being れん. Reader knows; ゆい doesn't.
+- **Valentine's (Feb 14)** — chocolate between friends, 義理 and
+  meant as 義理. Warm, uncomplicated. (White Day in March can mirror
+  it, equally uncomplicated.)
+- **Mar** — a small misunderstanding, handled like adults: a plan
+  missed, a short quiet week, cake and an actual apology. It shows
+  the friendship's strength, not romantic jealousy.
+- **Apr** — the letter in the box pays off: sender revealed (plan:
+  from ゆい to herself last year, or from a friend who moved away —
+  decide before writing; either way it is about saying things before
+  people leave). ゆい reads it again alone. 美咲, by now long
+  established as a friend, may finally ask one gentle question —
+  earned, not early.
+- **Late Apr** — transfer confirmed or denied (decide by Mar; either
+  outcome works). れん tells her, plainly, over tea — earlier and
+  calmer than a deadline confession would allow.
+- **May** — decision point, unhurried: they name what they are, or
+  choose a long-distance/visit rhythm with actual dates in the
+  ledger. End the arc on a plan made together for a specific future
+  day — the serial's grammar of hope. Late-桜 / early-summer piece
+  to close the season.
 
 ### 5.2 午前二時のコンビニ — the mystery (weekly chapters)
 
@@ -330,7 +350,7 @@ Chapter beats (each covers ~a week of nights, dated its final night):
 
 - **Jan** — a standalone return visit (narrator or a cameo): winter
   menu, 雪乃 introduced, the old clock's story.
-- **Feb–Mar** — if れん's transfer is to Kyoto, the café becomes the
+- **Feb–Mar** — if れん's transfer (spring, §5.1) is to Kyoto, the café becomes the
   place he scouts / the place ゆい visits. 店主 remembers orders and
   people; she is the arc's quiet chorus: 「また、迷ったら寄って
   くださいね」 said to someone who is, in fact, lost.
@@ -395,7 +415,7 @@ makes a promise; tick it when depicted; reschedule only in-story.
 | Date | Promise | Made in | Status |
 |---|---|---|---|
 | Dec 23, 2 a.m. | Man returns: 「続きは、明日の午前二時に」 | Dec 22 konbini | To depict in 第2話 (covers Dec 23–29) |
-| Sun (was Dec 27) | Movie again + 駅前 café; れん reserves, ゆい checks showtimes | Dec 21 weekend-movie | **Reschedule in-story to Jan 3** (Dec 27 became 大掃除） |
+| Jan 3 (Sun) | Movie again + 駅前 café; れん reserves, ゆい checks showtimes | Dec 21 weekend-movie, rescheduled Dec 28 | Promised; depict Jan 3 |
 | Someday | Return to 喫茶つき: 「また、迷ったら寄ってくださいね」 | Dec 24 kyoto-cafe | Open; target Jan standalone |
 | Ongoing | れん helps again if there's cake | Dec 27 big-cleaning | Running gag / motif, reuse freely |
 | Jan 1 | 初詣 together (to be promised Dec 31) | planned | Beat §5.1 |
@@ -468,16 +488,16 @@ extra where scheduled. Two-piece days are marked with **+**.
 
 | Date | Main (daily) | Extra | New vocab theme |
 |---|---|---|---|
-| Dec 28 (Mon) | 年末 shopping for New Year; 美咲 first cameo, teasing; movie rescheduled to Jan 3 in dialogue (ledger honoured) | — | 年末, 買い物, お正月準備 |
+| Dec 28 (Mon) | 年末 shopping for New Year; movie rescheduled to Jan 3 in dialogue (ledger honoured); 美咲 short call/message at the end, purely social, no teasing | — | 年末, 買い物, お正月準備 |
 | Dec 29 (Tue) | Short beat: ゆい's year-end list, れん recruited for 大晦日 cooking | **+ Konbini 第2話** — nights of Dec 23–29: he returns as promised, nickname for 葵's mother, pudding hint; 葵 almost asks her mother | 夜, 仕事, 家族 |
 | Dec 30 (Wed) | れん's last work day of the year; small plans, warm tea | **+ 葵の日記** — after a week of 2 a.m. conversations: the man, the photo, her mother's face, questions she can't ask aloud. Reveal-withholding — she guesses wrong about one thing | 思う, かもしれない, 家族 (recycle) |
 | Dec 31 (Thu) | 大晦日: cooking 年越しそば together, 除夜の鐘 or first snow, 初詣 promised for tomorrow; a wish not said | — | 大晦日, 年越し, そば, 鐘 |
 | Jan 1 (Fri) | 初詣: おみくじ (her 大吉, his 末吉 kept), shrine food, New Year greetings register | — | 初詣, 神社, おみくじ, あけましておめでとう |
 | Jan 2 (Sat) | Quiet New Year day: leftover おせち-ish food, a walk, no plans on purpose | **+ ゆい's New Year diary** — resolutions, the year she wants, one line about れん she crosses out mentally | お正月, 目標, 今年 |
-| Jan 3 (Sun) | The movie, finally + 駅前 café reservation payoff; final scene lands differently beside れん; almost a date | — (weekly article slides to Jan 4–5: お正月 explainer) | 映画館 (recycle), カフェ, 予約 (recycle) |
+| Jan 3 (Sun) | The movie, finally + 駅前 café reservation payoff; a friends' outing, plan kept | — (weekly article slides to Jan 4–5: お正月 explainer) | 映画館 (recycle), カフェ, 予約 (recycle) |
 
-Then: konbini 第3話 ~Jan 5, café return in January, 健太 and the
-transfer rumour mid-January.
+Then: konbini 第3話 ~Jan 5, café return in January, ordinary
+friendship weeks, 健太 and the transfer rumour in February.
 
 ## 10. Possible ideas (not set in stone)
 
@@ -522,10 +542,9 @@ transfer rumour mid-January.
   once the reader is invested in ゆい＆れん, and it must not
   derail the transfer-deadline arc (§5.1) — it should raise stakes
   on it, not replace it.
-- **Earliest sensible slot:** late January, around when れん learns
-  about the possible transfer and goes quiet. Not before; earlier
-  would dilute a relationship the reader is still learning to root
-  for.
+- **Earliest sensible slot:** spring at the earliest, if ever —
+  romance is slow-burn (Dec 27 decision), and a triangle before the
+  friendship itself is fully established would force the pace.
 
 ### 10.3 School serial (possible konbini successor)
 

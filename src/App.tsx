@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   AssistanceLevel,
   CategoryId,
@@ -6,7 +6,6 @@ import type {
   Chunk,
   Familiarity,
   FamiliarityIconKey,
-  GrammarLevel,
   GrammarNote,
   LearnerState,
   Piece,
@@ -14,12 +13,13 @@ import type {
   ColorMode,
   Sentence,
   Serial,
+  TapMode,
   SerialId,
   Token,
   VocabEntry,
   WordEncounter,
 } from './types';
-import { ASSISTANCE_PRESETS, FAMILIARITY_LEVELS, GRAMMAR_LEVELS } from './types';
+import { ASSISTANCE_PRESETS, FAMILIARITY_LEVELS } from './types';
 import { CATEGORIES, PIECES, SERIALS, VOCAB, pieceVocabIds, sentenceText } from './data/content';
 import { GRAMMAR_POINTS } from './data/grammar';
 import { buildExport, copyText, downloadExport, exportToMarkdown } from './lib/export';
@@ -69,9 +69,10 @@ const voicevoxSelectionOf = (state: LearnerState): string =>
 const castVoicesOf = (state: LearnerState): CastVoiceOverrides => state.castVoices ?? {};
 
 /**
- * Is this serial on the learner's Mochi shelf? Undefined followedSerials
- * (never toggled / pre-following save) means every ongoing serial is
- * followed; an explicit list — even empty — is authoritative.
+ * Is this serial on the learner's reading list (Mochi shelf)? Undefined
+ * followedSerials (legacy field name; never toggled / old save) means
+ * every ongoing serial is on the list; an explicit list — even empty —
+ * is authoritative.
  */
 const isFollowingSerial = (state: LearnerState, serial: Serial): boolean =>
   state.followedSerials
@@ -247,22 +248,25 @@ function HeaderActions({
   onSettings,
 }: {
   wordCount: number;
-  onHelp: () => void;
+  /** Omitted on home — help lives in the settings sheet there. */
+  onHelp?: () => void;
   onWords: () => void;
   /** Home only: gear opening the settings sheet. */
   onSettings?: () => void;
 }) {
   return (
     <span className="hero-actions">
-      <button
-        type="button"
-        className="icon-nav-button"
-        onClick={onHelp}
-        aria-label="How it works"
-        title="How it works"
-      >
-        <Icon name="help" />
-      </button>
+      {onHelp && (
+        <button
+          type="button"
+          className="icon-nav-button"
+          onClick={onHelp}
+          aria-label="How it works"
+          title="How it works"
+        >
+          <Icon name="help" />
+        </button>
+      )}
       <button
         type="button"
         className="icon-nav-button"
@@ -371,8 +375,12 @@ function hashForView(view: View): string {
   return '#/';
 }
 
-/** Tap that does not fire while scrolling: small movement, short duration. */
-function useTap(onTap: () => void) {
+/** Tap that does not fire while scrolling: small movement, short duration.
+ * The handler gets the tapped element and point (keyboard: no point), so
+ * word taps can anchor the reading bubble to the exact token fragment. */
+function useTap(
+  onTap: (target: HTMLElement, point?: { x: number; y: number }) => void,
+) {
   const start = useRef<{ x: number; y: number; t: number } | null>(null);
   return {
     onPointerDown: (e: React.PointerEvent) => {
@@ -385,13 +393,13 @@ function useTap(onTap: () => void) {
       const moved = Math.hypot(e.clientX - s.x, e.clientY - s.y);
       if (moved < 12 && Date.now() - s.t < 600) {
         e.stopPropagation();
-        onTap();
+        onTap(e.currentTarget as HTMLElement, { x: e.clientX, y: e.clientY });
       }
     },
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        onTap();
+        onTap(e.currentTarget as HTMLElement);
       }
     },
   };
@@ -420,6 +428,7 @@ function WordToken({
   furigana,
   level,
   hasNote,
+  highlighted,
   onTap,
 }: {
   token: Token;
@@ -427,12 +436,14 @@ function WordToken({
   level?: Familiarity;
   /** Learner has a personal note on this word: show a subtle dot. */
   hasNote?: boolean;
-  onTap: () => void;
+  /** This exact occurrence has the reading bubble open. */
+  highlighted?: boolean;
+  onTap: (target: HTMLElement, point?: { x: number; y: number }) => void;
 }) {
   const tap = useTap(onTap);
   return (
     <span
-      className={`token token-word${level ? ` fam-${level}` : ''}`}
+      className={`token token-word${level ? ` fam-${level}` : ''}${highlighted ? ' bubble-anchor' : ''}`}
       role="button"
       tabIndex={0}
       aria-label={`${token.surface} — word details${hasNote ? ' (has your note)' : ''}`}
@@ -465,8 +476,25 @@ export default function App() {
     setView(next);
     const hash = hashForView(next);
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
-    if (next.kind !== 'reader') window.scrollTo({ top: 0 });
   }, []);
+
+  // Page changes start at the top. Scroll after the new view renders —
+  // scrolling in navigate() races the render (and CSS smooth-scroll), so
+  // the old offset survived. Reader is exempt: it restores its saved
+  // position itself. Manual history restoration stops the browser from
+  // re-applying offsets on back/forward.
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+  const viewKey = JSON.stringify(view);
+  useLayoutEffect(() => {
+    if (view.kind !== 'reader') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewKey]);
 
   useEffect(() => {
     const onPop = () => {
@@ -535,25 +563,42 @@ export default function App() {
     (vocabId: string, piece: Piece, sentence: Sentence) => {
       update((prev) => {
         const existing = prev.words[vocabId];
-        const context = sentenceText(sentence);
-        const already = existing?.encounters.some(
-          (e) => e.pieceId === piece.id && e.sentenceId === sentence.id,
-        );
+        const seenSentences = prev.wordEncounters?.[vocabId] ?? [];
+        const already =
+          seenSentences.includes(sentence.id) ||
+          (existing?.encounters.some(
+            (e) => e.pieceId === piece.id && e.sentenceId === sentence.id,
+          ) ??
+            false);
+        if (already && existing) return prev;
         const encounters = already
           ? (existing?.encounters ?? [])
           : [
               ...(existing?.encounters ?? []),
-              { pieceId: piece.id, sentenceId: sentence.id, context, at: Date.now() },
+              {
+                pieceId: piece.id,
+                sentenceId: sentence.id,
+                context: sentenceText(sentence),
+                at: Date.now(),
+              },
             ].slice(-20);
         return {
           ...prev,
           words: {
             ...prev.words,
             [vocabId]: {
+              // Encountering never downgrades a marked level.
               level: existing?.level ?? 'encountered',
               encounters,
               lastSeenAt: Date.now(),
+              ...(existing?.hiddenLookups
+                ? { hiddenLookups: existing.hiddenLookups }
+                : {}),
             },
+          },
+          wordEncounters: {
+            ...(prev.wordEncounters ?? {}),
+            [vocabId]: already ? seenSentences : [...seenSentences, sentence.id],
           },
         };
       });
@@ -587,6 +632,8 @@ export default function App() {
           [vocabId]: {
             ...(prev.words[vocabId] ?? { encounters: [], lastSeenAt: Date.now() }),
             level,
+            // hiddenLookups is a cumulative difficulty/verification
+            // signal for export; re-marking doesn't erase it.
           },
         },
       }));
@@ -620,16 +667,18 @@ export default function App() {
     setSheet(null);
     setView({ kind: 'library' });
     if (window.location.hash !== '#/') window.history.pushState(null, '', '#/');
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
-  const setGrammarLevel = useCallback(
-    (pattern: string, level: GrammarLevel) => {
+  // Grammar note opens: needing the explanation is the honest help
+  // signal (encounters alone don't mean a pattern was noticed).
+  const recordGrammarNoteOpen = useCallback(
+    (pattern: string) => {
       update((prev) => ({
         ...prev,
-        grammar: {
-          ...(prev.grammar ?? {}),
-          [pattern]: { level, updatedAt: Date.now() },
+        grammarNoteOpens: {
+          ...(prev.grammarNoteOpens ?? {}),
+          [pattern]: (prev.grammarNoteOpens?.[pattern] ?? 0) + 1,
         },
       }));
     },
@@ -676,9 +725,9 @@ export default function App() {
     update((prev) => ({ ...prev, castVoices: {} }));
   }, [update]);
 
-  // Follow/unfollow a serial for the home Mochi shelf. The first toggle
-  // materializes the implicit "all ongoing" default into an explicit
-  // list, so unfollowing one serial keeps the others followed.
+  // Add/remove a serial on the reading list (home Mochi shelf). The
+  // first toggle materializes the implicit "all ongoing" default into
+  // an explicit list, so removing one serial keeps the others listed.
   const setSerialFollowed = useCallback(
     (serialId: SerialId, followed: boolean) => {
       update((prev) => {
@@ -707,7 +756,6 @@ export default function App() {
           onBrowseFilter={(filter) => navigate({ kind: 'browse', ...filter })}
           onOpenSerial={(serialId) => navigate({ kind: 'serial', serialId })}
           onWords={() => navigate({ kind: 'words' })}
-          onHelp={() => setSheet({ type: 'help' })}
           onSettings={() => setSheet({ type: 'settings' })}
         />
       )}
@@ -734,7 +782,6 @@ export default function App() {
           state={state}
           onBack={() => navigate({ kind: 'library' })}
           onOpen={(pieceId) => openPiece(pieceId, 'serial', view.serialId)}
-          onBrowseFilter={(filter) => navigate({ kind: 'browse', ...filter })}
           onToggleFollow={setSerialFollowed}
           onWords={() => navigate({ kind: 'words' })}
           onHelp={() => setSheet({ type: 'help' })}
@@ -746,7 +793,7 @@ export default function App() {
           onBack={() => navigate({ kind: 'library' })}
           onOpenPiece={(pieceId) => openPiece(pieceId, 'words')}
           onOpenWord={(vocabId) => openWord(vocabId)}
-          onSetGrammarLevel={setGrammarLevel}
+          onGrammarNoteOpen={recordGrammarNoteOpen}
           onHelp={() => setSheet({ type: 'help' })}
           onRestoreBackup={restoreBackup}
         />
@@ -767,7 +814,10 @@ export default function App() {
             }
           }}
           onWords={() => navigate({ kind: 'words' })}
+          onHome={() => navigate({ kind: 'library' })}
+          onOpenPiece={(pieceId) => openPiece(pieceId, view.from, view.serialId)}
           onOpenWord={openWord}
+          onRecordWordEncounter={recordEncounter}
           onOpenSentence={(sentence, index) =>
             setSheet({ type: 'sentence', piece: currentPiece, sentence, index })
           }
@@ -782,7 +832,7 @@ export default function App() {
           onClose={() => setSheet(null)}
           onSetFamiliarity={setFamiliarity}
           onSetNote={(note) => setNote('words', sheet.vocabId, note)}
-          onSetGrammarLevel={setGrammarLevel}
+          onGrammarNoteOpen={recordGrammarNoteOpen}
           onOpenSentenceGrammar={(piece, sentence, focusPattern) =>
             setSheet({
               type: 'sentence',
@@ -796,12 +846,13 @@ export default function App() {
       )}
       {sheet?.type === 'sentence' && (
         <SentenceSheet
+          key={`${sheet.sentence.id}:${sheet.focusPattern ?? ''}`}
           sheet={sheet}
           state={state}
           onClose={() => setSheet(null)}
           onOpenWord={openWord}
           onSetNote={(note) => setNote('sentences', sheet.sentence.id, note)}
-          onSetGrammarLevel={setGrammarLevel}
+          onGrammarNoteOpen={recordGrammarNoteOpen}
         />
       )}
       {sheet?.type === 'help' && <HelpSheet onClose={dismissHelp} />}
@@ -1380,10 +1431,10 @@ function SerialShelfRow({
 
 /**
  * Home shelves under the weekly agenda. もちの棚 (Mochi shelf) holds the
- * ongoing serials the learner follows (all of them, until they unfollow
- * one from its serial page); finished serials retire to the muted
- * 完結 Completed shelf below, shown only once one exists. Unfollowed
- * ongoing serials stay reachable via chips and Mochi storage.
+ * ongoing serials on the learner's reading list (all of them, until
+ * they remove one from its serial page); finished serials retire to
+ * the muted 完結 Completed shelf below, shown only once one exists.
+ * Unlisted ongoing serials stay reachable via chips and Mochi storage.
  */
 function SerialList({
   state,
@@ -1415,8 +1466,8 @@ function SerialList({
           </ol>
         ) : (
           <p className="serial-list-empty">
-            Nothing on your shelf yet. Follow a serial from its page — find
-            them in もちの保存庫 Mochi storage below.
+            Nothing on your reading list yet. Add a serial from its page —
+            find them in もちの保存庫 Mochi storage below.
           </p>
         )}
       </section>
@@ -1451,7 +1502,6 @@ function Library({
   onBrowseFilter,
   onOpenSerial,
   onWords,
-  onHelp,
   onSettings,
 }: {
   state: LearnerState;
@@ -1460,7 +1510,6 @@ function Library({
   onBrowseFilter: BrowseFilterHandler;
   onOpenSerial: OpenSerialHandler;
   onWords: () => void;
-  onHelp: () => void;
   onSettings: () => void;
 }) {
   const lastPiece = state.lastPieceId
@@ -1488,7 +1537,7 @@ function Library({
           <p className="brand">
             もぐもぐ <span>Mogumogu</span>
           </p>
-          <HeaderActions wordCount={wordCount} onHelp={onHelp} onWords={onWords} onSettings={onSettings} />
+          <HeaderActions wordCount={wordCount} onWords={onWords} onSettings={onSettings} />
         </div>
         <h1>A mochi a day.</h1>
         <p className="hero-sub">
@@ -1854,7 +1903,6 @@ function SerialPage({
   state,
   onBack,
   onOpen,
-  onBrowseFilter,
   onToggleFollow,
   onWords,
   onHelp,
@@ -1863,12 +1911,29 @@ function SerialPage({
   state: LearnerState;
   onBack: () => void;
   onOpen: (pieceId: string) => void;
-  onBrowseFilter: BrowseFilterHandler;
   onToggleFollow: (serialId: SerialId, followed: boolean) => void;
   onWords: () => void;
   onHelp: () => void;
 }) {
   const serial = SERIALS.find((s) => s.id === serialId);
+  const coverRef = useRef<HTMLDivElement>(null);
+  const [pastCover, setPastCover] = useState(false);
+  useEffect(() => {
+    const el = coverRef.current;
+    if (!el) return;
+    // Show once most of the cover has scrolled away (short pages may
+    // never scroll the cover fully off-screen).
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        setPastCover(
+          !entry.isIntersecting ||
+            entry.boundingClientRect.bottom < window.innerHeight * 0.18,
+        ),
+      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const episodes = useMemo(
     () =>
       PIECES.filter((piece) => piece.serial === serialId).sort((a, b) =>
@@ -1897,6 +1962,14 @@ function SerialPage({
     a.id === 'narrator' ? 1 : b.id === 'narrator' ? -1 : 0,
   );
   const wordCount = Object.keys(state.words).length;
+  const ctaLabel =
+    readCount === episodes.length
+      ? 'Read again'
+      : nextStarted
+        ? 'Continue'
+        : readCount > 0
+          ? 'Next piece'
+          : 'Start reading';
 
   return (
     <main
@@ -1918,7 +1991,37 @@ function SerialPage({
         <HeaderActions wordCount={wordCount} onHelp={onHelp} onWords={onWords} />
       </header>
 
-      <SerialCover serial={serial} className="serial-cover" eager />
+      <div
+        className={pastCover ? 'serial-sticky-head serial-sticky-head-visible' : 'serial-sticky-head'}
+        aria-hidden={!pastCover}
+      >
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onBack}
+          aria-label="Back to home"
+          title="Back to home"
+          tabIndex={pastCover ? 0 : -1}
+        >
+          <Icon name="back" />
+        </button>
+        <span className="serial-sticky-title">{serial.labelJa}</span>
+        {nextPiece && (
+          <button
+            type="button"
+            className="primary-button serial-sticky-cta"
+            aria-label={`${ctaLabel}: ${nextPiece.title}`}
+            tabIndex={pastCover ? 0 : -1}
+            onClick={() => onOpen(nextPiece.id)}
+          >
+            {ctaLabel}
+          </button>
+        )}
+      </div>
+
+      <div ref={coverRef}>
+        <SerialCover serial={serial} className="serial-cover" eager />
+      </div>
 
       <p className="serial-eyebrow">
         <span
@@ -1949,15 +2052,10 @@ function SerialPage({
           <button
             type="button"
             className="primary-button serial-continue"
+            aria-label={`${ctaLabel}: ${nextPiece.title}`}
             onClick={() => onOpen(nextPiece.id)}
           >
-            {readCount === episodes.length
-              ? `Read again · ${nextPiece.title}`
-              : nextStarted
-                ? `Continue · ${nextPiece.title}`
-                : readCount > 0
-                  ? `Next piece · ${nextPiece.title}`
-                  : `Start reading · ${nextPiece.title}`}
+            {ctaLabel}
           </button>
         )}
         {serial.status === 'ongoing' &&
@@ -1974,12 +2072,12 @@ function SerialPage({
                 aria-pressed={following}
                 aria-label={
                   following
-                    ? `Following ${serial.label} — on your Mochi shelf. Tap to unfollow.`
-                    : `Follow ${serial.label} — add it to your Mochi shelf.`
+                    ? `${serial.label} is on your reading list (Mochi shelf). Tap to remove it.`
+                    : `Add ${serial.label} to your reading list (Mochi shelf).`
                 }
                 onClick={() => onToggleFollow(serial.id, !following)}
               >
-                {following ? '✓ Following' : '+ Follow'}
+                {following ? '✓ On reading list' : '＋ Reading list'}
               </button>
             );
           })()}
@@ -2043,7 +2141,9 @@ function SerialPage({
                     </span>
                   </span>
                 </button>
-                <CategoryChip piece={piece} onBrowseFilter={onBrowseFilter} />
+                <span className="serial-episode-category" aria-hidden="true">
+                  {CATEGORIES.find((c) => c.id === piece.category)?.labelJa}
+                </span>
               </li>
             ))}
           </ol>
@@ -2069,9 +2169,12 @@ type UpdateState = (fn: (prev: LearnerState) => LearnerState) => void;
 function AssistancePresetControl({
   state,
   update,
+  onBeforeSelect,
 }: {
   state: LearnerState;
   update: UpdateState;
+  /** Reader passes this to capture its scroll anchor before heights change. */
+  onBeforeSelect?: () => void;
 }) {
   return (
     <div className="segmented assistance-segmented" role="group" aria-label="Assistance level">
@@ -2081,12 +2184,13 @@ function AssistancePresetControl({
           type="button"
           className={state.assistance.level === id ? 'segment active' : 'segment'}
           aria-pressed={state.assistance.level === id}
-          onClick={() =>
+          onClick={() => {
+            onBeforeSelect?.();
             update((prev) => ({
               ...prev,
               assistance: { level: id, ...ASSISTANCE_PRESETS[id] },
-            }))
-          }
+            }));
+          }}
         >
           <span className="segment-ja">{ja}</span>
           {label}
@@ -2124,6 +2228,36 @@ function AssistanceToggles({
           className={settings[key] ? 'dock-toggle active' : 'dock-toggle'}
           aria-pressed={settings[key]}
           onClick={() => toggle(key)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TapModeControl({
+  state,
+  update,
+}: {
+  state: LearnerState;
+  update: UpdateState;
+}) {
+  const tapMode = state.tapMode ?? 'bubble';
+  return (
+    <div className="segmented tap-mode-segmented" role="group" aria-label="Word tap mode">
+      {(
+        [
+          ['bubble', '吹き出し Bubble'],
+          ['furigana', 'ふりがな Furigana'],
+        ] as [TapMode, string][]
+      ).map(([mode, label]) => (
+        <button
+          key={mode}
+          type="button"
+          className={`segment${tapMode === mode ? ' active' : ''}`}
+          aria-pressed={tapMode === mode}
+          onClick={() => update((prev) => ({ ...prev, tapMode: mode }))}
         >
           {label}
         </button>
@@ -2196,13 +2330,512 @@ function ReaderThemeControl({
   );
 }
 
+/* ---------------- End-of-piece reflection quiz ----------------
+ * Three questions in the おわり footer: reading and meaning as
+ * self-grade reveals (word with no furigana, tap to reveal, Got it /
+ * Didn't), plus the piece's authored gist question as multiple
+ * choice. Reflection, not
+ * assessment — instant feedback, skip anytime, no score or streak,
+ * and answers change nothing in learner state. Words prefer ones
+ * bubbled/looked up this session, else piece vocabulary the learner
+ * hasn't marked Familiar/Mastered. */
+
+interface ReflectionQuestion {
+  kind: 'reading' | 'meaning' | 'gist';
+  eyebrow: string;
+  prompt: React.ReactNode;
+  /** Self-grade reveal text (reading/meaning questions). */
+  reveal?: string;
+  /** Multiple-choice options (gist question only). */
+  options?: string[];
+  answerIndex?: number;
+  /** Shown after answering (or in the results line when missed). */
+  feedback: string;
+  /** Short label for the results line, e.g. "映画館 is えいがかん". */
+  missedLabel: string;
+  /** Vocab id for reading/meaning questions (furigana-hide prompt). */
+  entryId?: string;
+}
+
+/** Deterministic hash so option order is stable across re-renders
+ * but the correct answer isn't always in the same slot. */
+function quizHash(text: string): number {
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  return hash;
+}
+
+function quizShuffled<T>(items: T[], seed: string): T[] {
+  const out = [...items];
+  let state = quizHash(seed) || 1;
+  for (let i = out.length - 1; i > 0; i--) {
+    state = (state * 1103515245 + 12345) >>> 0;
+    const j = state % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+const HAS_KANJI = /[一-鿿]/;
+
+/** How many times each vocab id appears in the piece (tokens, not
+ * sentences). Quiz and hide-furigana dedupe by vocab id — one
+ * decision applies to every occurrence — and show ×N when >1. */
+function pieceVocabCounts(piece: Piece): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const sentence of piece.sentences)
+    for (const token of sentence.tokens)
+      if (token.vocabId) counts.set(token.vocabId, (counts.get(token.vocabId) ?? 0) + 1);
+  return counts;
+}
+
+function buildReflectionQuiz(
+  piece: Piece,
+  lookedUpIds: string[],
+  words: LearnerState['words'],
+): ReflectionQuestion[] {
+  const pieceIds = pieceVocabIds(piece);
+  const counts = pieceVocabCounts(piece);
+  const countBadge = (entry: VocabEntry) =>
+    (counts.get(entry.id) ?? 1) > 1 ? (
+      <span className="reflection-quiz-count">×{counts.get(entry.id)} in this piece</span>
+    ) : null;
+  const entries = pieceIds
+    .map((id) => VOCAB[id])
+    .filter((entry): entry is VocabEntry => Boolean(entry) && entry.kind !== 'name');
+  if (entries.length === 0) return [];
+
+  // Prefer words looked up this session (in tap order), then words not
+  // yet Familiar/Mastered, then the rest. Stable within each tier.
+  const lookedUp = lookedUpIds
+    .map((id) => entries.find((entry) => entry.id === id))
+    .filter((entry): entry is VocabEntry => Boolean(entry));
+  const rest = entries.filter((entry) => !lookedUp.some((e) => e.id === entry.id));
+  const shaky = rest.filter((entry) => {
+    const level = words[entry.id]?.level;
+    return level !== 'familiar' && level !== 'mastered';
+  });
+  const solid = rest.filter((entry) => !shaky.some((e) => e.id === entry.id));
+  const pool = [...lookedUp, ...quizShuffled(shaky, `${piece.id}:shaky`), ...solid];
+
+  const questions: ReflectionQuestion[] = [];
+
+  // Reading recall: a kanji word, no furigana — recall it, reveal,
+  // self-grade. The anti-cheating check.
+  const readingEntry =
+    pool.find((entry) => HAS_KANJI.test(entry.word)) ?? pool[0];
+  if (readingEntry) {
+    questions.push({
+      kind: 'reading',
+      eyebrow: '読み方 · Reading',
+      prompt: (
+        <>
+          How do you read <strong lang="ja">{readingEntry.word}</strong>?{' '}
+          {countBadge(readingEntry)}
+        </>
+      ),
+      reveal: `${readingEntry.reading} (${readingEntry.romaji}) — ${readingEntry.meaning}`,
+      feedback: `${readingEntry.word} is ${readingEntry.reading} (${readingEntry.romaji}) — ${readingEntry.meaning}.`,
+      missedLabel: `${readingEntry.word} is ${readingEntry.reading}`,
+      entryId: readingEntry.id,
+    });
+  }
+
+  // Meaning recall: a different word when the piece allows it, also
+  // shown with no furigana — reveal gives reading + meaning.
+  const meaningEntry =
+    pool.find((entry) => entry.id !== readingEntry?.id && HAS_KANJI.test(entry.word)) ??
+    pool.find((entry) => entry.id !== readingEntry?.id) ??
+    readingEntry;
+  if (meaningEntry) {
+    questions.push({
+      kind: 'meaning',
+      eyebrow: '意味 · Meaning',
+      prompt: (
+        <>
+          What does <strong lang="ja">{meaningEntry.word}</strong> mean?{' '}
+          {countBadge(meaningEntry)}
+        </>
+      ),
+      reveal: `${meaningEntry.reading} (${meaningEntry.romaji}) — ${meaningEntry.meaning}`,
+      feedback: `${meaningEntry.word}（${meaningEntry.reading}） — ${meaningEntry.meaning}.`,
+      missedLabel: `${meaningEntry.word} means “${meaningEntry.meaning}”`,
+      entryId: meaningEntry.id,
+    });
+  }
+
+  // Gist: authored per piece (what actually happened).
+  if (piece.quiz) {
+    const options = quizShuffled(
+      [...piece.quiz.options],
+      `${piece.id}:gist-options`,
+    );
+    const correct = piece.quiz.options[piece.quiz.answerIndex];
+    questions.push({
+      kind: 'gist',
+      eyebrow: '内容 · What happened',
+      prompt: piece.quiz.question,
+      options,
+      answerIndex: options.indexOf(correct),
+      feedback: piece.quiz.explanation ?? correct,
+      missedLabel: correct,
+    });
+  }
+
+  return questions;
+}
+
+function ReflectionQuiz({
+  piece,
+  lookedUpIds,
+  words,
+  onMarkFamiliar,
+}: {
+  piece: Piece;
+  lookedUpIds: string[];
+  words: LearnerState['words'];
+  /** Set these vocab ids to Familiar (furigana fades for them). */
+  onMarkFamiliar: (vocabIds: string[]) => void;
+}) {
+  // Questions build on Start, not mount: the footer mounts with the
+  // reader, before any word is bubbled, and looked-up words should be
+  // preferred. Once started the set is frozen for this piece (keyed by
+  // piece id at the call site).
+  const [questions, setQuestions] = useState<ReflectionQuestion[] | null>(null);
+  const [step, setStep] = useState(0);
+  // Per question: gist option index, self-grade 'got'/'missed', or
+  // 'skipped'.
+  const [answers, setAnswers] = useState<(number | 'got' | 'missed' | 'skipped')[]>([]);
+  // Self-grade questions: answer revealed for the current step.
+  const [revealed, setRevealed] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  // Furigana-hide prompt at the result: chip selection, dismissal, and
+  // the confirmed word names (snapshotted, since confirming updates
+  // familiarity and the candidates would otherwise vanish).
+  const [hideSelection, setHideSelection] = useState<Set<string> | null>(null);
+  const [hideDismissed, setHideDismissed] = useState(false);
+  const [hideConfirmed, setHideConfirmed] = useState<string[] | null>(null);
+
+  if (dismissed) return null;
+
+  if (questions === null) {
+    return (
+      <section className="reflection-quiz" aria-label="Reflection quiz">
+        <div className="reflection-quiz-head">
+          <p className="reflection-quiz-title">振り返り · Quick reflection</p>
+          <button
+            type="button"
+            className="reflection-quiz-dismiss"
+            onClick={() => setDismissed(true)}
+          >
+            Skip quiz
+          </button>
+        </div>
+        <p className="reflection-quiz-intro">
+          Three questions: recall a reading and a meaning (reveal, then
+          grade yourself), and what happened. No score — just a moment to
+          notice what stuck.
+        </p>
+        <button
+          type="button"
+          className="reflection-quiz-next reflection-quiz-start"
+          onClick={() => setQuestions(buildReflectionQuiz(piece, lookedUpIds, words))}
+        >
+          Start reflection
+        </button>
+      </section>
+    );
+  }
+
+  if (questions.length === 0) return null;
+
+  const done = step >= questions.length;
+  const question = questions[Math.min(step, questions.length - 1)];
+  const chosen = answers[step];
+
+  const choose = (answer: number | 'got' | 'missed') => {
+    if (chosen !== undefined) return;
+    setAnswers((prev) => {
+      const next = [...prev];
+      next[step] = answer;
+      return next;
+    });
+  };
+  const advance = () => {
+    setRevealed(false);
+    setStep((s) => s + 1);
+  };
+  const skip = () => {
+    setAnswers((prev) => {
+      const next = [...prev];
+      next[step] = 'skipped';
+      return next;
+    });
+    setRevealed(false);
+    setStep((s) => s + 1);
+  };
+  const restart = () => {
+    setAnswers([]);
+    setStep(0);
+    setRevealed(false);
+    setHideSelection(null);
+    setHideDismissed(false);
+    setHideConfirmed(null);
+  };
+
+  const missed = questions.filter(
+    (q, i) =>
+      answers[i] === 'missed' ||
+      (typeof answers[i] === 'number' && answers[i] !== q.answerIndex),
+  );
+  const answered = answers.filter(
+    (a) => typeof a === 'number' || a === 'got' || a === 'missed',
+  ).length;
+
+  // Furigana-hide candidates: only the word whose reading was just
+  // recalled correctly without furigana. Not looking a word up proves
+  // the furigana worked, not that the kanji is known — and a correct
+  // meaning answer (reading shown in the prompt) proves nothing about
+  // the reading either — so no other words are offered blindly.
+  const correctReadingIds = questions
+    .filter(
+      (q, i) => q.kind === 'reading' && q.entryId && answers[i] === 'got',
+    )
+    .map((q) => q.entryId as string);
+  const vocabCounts = pieceVocabCounts(piece);
+  const hideCandidates = [...new Set(correctReadingIds)]
+    .map((id) => VOCAB[id])
+    .filter(
+      (entry): entry is VocabEntry =>
+        Boolean(entry) &&
+        entry.kind !== 'name' &&
+        HAS_KANJI.test(entry.word) &&
+        words[entry.id]?.level !== 'familiar' &&
+        words[entry.id]?.level !== 'mastered',
+    );
+  const selectedHide =
+    hideSelection ?? new Set(hideCandidates.map((e) => e.id));
+
+  return (
+    <section className="reflection-quiz" aria-label="Reflection quiz">
+      <div className="reflection-quiz-head">
+        <p className="reflection-quiz-title">振り返り · Quick reflection</p>
+        {!done && (
+          <button
+            type="button"
+            className="reflection-quiz-dismiss"
+            onClick={() => setDismissed(true)}
+          >
+            Skip quiz
+          </button>
+        )}
+      </div>
+
+      {done ? (
+        <div className="reflection-quiz-result">
+          <p className="reflection-quiz-result-line" role="status">
+            {answered === 0
+              ? 'No worries — reflection skipped. The story was the point.'
+              : missed.length === 0
+                ? 'All of it landed. Nice reading.'
+                : `Good reflection. The ones that slipped: ${missed
+                    .map((q) => q.missedLabel)
+                    .join(' · ')}.`}
+          </p>
+          {hideConfirmed ? (
+            <p className="reflection-quiz-hide-done" role="status">
+              Furigana will fade for {hideConfirmed.join('、')}. You can change
+              familiarity anytime in the word sheet.
+            </p>
+          ) : (
+            !hideDismissed &&
+            hideCandidates.length > 0 && (
+              <div className="reflection-quiz-hide">
+                <p className="reflection-quiz-hide-prompt">
+                  Hide furigana for this one? You graded its reading
+                  "Got it" with no furigana shown — confirming marks it
+                  Familiar.
+                </p>
+                <div className="reflection-quiz-chips">
+                  {hideCandidates.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      className={`reflection-quiz-chip${
+                        selectedHide.has(entry.id) ? ' selected' : ''
+                      }`}
+                      aria-pressed={selectedHide.has(entry.id)}
+                      onClick={() =>
+                        setHideSelection(() => {
+                          const next = new Set(selectedHide);
+                          if (next.has(entry.id)) next.delete(entry.id);
+                          else next.add(entry.id);
+                          return next;
+                        })
+                      }
+                    >
+                      <span lang="ja">{entry.word}</span>
+                      <span className="reflection-quiz-chip-reading" lang="ja">
+                        {entry.reading}
+                      </span>
+                      {(vocabCounts.get(entry.id) ?? 1) > 1 && (
+                        <span className="reflection-quiz-chip-count">
+                          ×{vocabCounts.get(entry.id)}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                <div className="reflection-quiz-hide-actions">
+                  <button
+                    type="button"
+                    className="reflection-quiz-next"
+                    disabled={selectedHide.size === 0}
+                    onClick={() => {
+                      const ids = hideCandidates
+                        .filter((e) => selectedHide.has(e.id))
+                        .map((e) => e.id);
+                      onMarkFamiliar(ids);
+                      setHideConfirmed(
+                        hideCandidates
+                          .filter((e) => selectedHide.has(e.id))
+                          .map((e) => e.word),
+                      );
+                    }}
+                  >
+                    Hide furigana
+                  </button>
+                  <button
+                    type="button"
+                    className="reflection-quiz-skip"
+                    onClick={() => setHideDismissed(true)}
+                  >
+                    Not now
+                  </button>
+                </div>
+              </div>
+            )
+          )}
+          <button type="button" className="reflection-quiz-again" onClick={restart}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="reflection-quiz-dots" aria-hidden="true">
+            {questions.map((q, i) => (
+              <span
+                key={q.kind}
+                className={`reflection-quiz-dot${i === step ? ' current' : ''}${
+                  answers[i] !== undefined ? ' done' : ''
+                }`}
+              />
+            ))}
+          </div>
+          <p className="reflection-quiz-eyebrow">{question.eyebrow}</p>
+          <p className="reflection-quiz-prompt">{question.prompt}</p>
+          {question.kind === 'gist' ? (
+            <div className="reflection-quiz-options">
+              {(question.options ?? []).map((option, index) => {
+                const isChosen = chosen === index;
+                const isCorrect = index === question.answerIndex;
+                const answeredQ = chosen !== undefined;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`reflection-quiz-option${
+                      answeredQ && isCorrect ? ' correct' : ''
+                    }${answeredQ && isChosen && !isCorrect ? ' wrong' : ''}`}
+                    aria-pressed={isChosen}
+                    disabled={answeredQ}
+                    onClick={() => choose(index)}
+                  >
+                    <span>{option}</span>
+                    {answeredQ && isCorrect && (
+                      <span className="reflection-quiz-mark" aria-hidden="true">
+                        ✓
+                      </span>
+                    )}
+                    {answeredQ && isChosen && !isCorrect && (
+                      <span className="reflection-quiz-mark" aria-hidden="true">
+                        ✕
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : !revealed ? (
+            <button
+              type="button"
+              className="reflection-quiz-reveal"
+              onClick={() => setRevealed(true)}
+            >
+              {question.kind === 'reading' ? 'Reveal reading' : 'Reveal meaning'}
+            </button>
+          ) : (
+            <div className="reflection-quiz-revealed">
+              <p className="reflection-quiz-reveal-text" role="status">
+                {question.reveal}
+              </p>
+              {chosen === undefined && (
+                <div className="reflection-quiz-grade">
+                  <button
+                    type="button"
+                    className="reflection-quiz-grade-got"
+                    onClick={() => choose('got')}
+                  >
+                    Got it
+                  </button>
+                  <button
+                    type="button"
+                    className="reflection-quiz-grade-missed"
+                    onClick={() => choose('missed')}
+                  >
+                    Didn&rsquo;t
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {chosen !== undefined ? (
+            <div className="reflection-quiz-feedback" role="status">
+              <p>
+                {chosen === 'got' || chosen === question.answerIndex
+                  ? 'そう！ '
+                  : '惜しい — '}
+                {question.feedback}
+              </p>
+              <button
+                type="button"
+                className="reflection-quiz-next"
+                onClick={advance}
+              >
+                {step === questions.length - 1 ? 'See reflection' : 'Next'}
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="reflection-quiz-skip" onClick={skip}>
+              Skip this one
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Reader({
   piece,
   state,
   update,
   onBack,
   onWords,
+  onHome,
+  onOpenPiece,
   onOpenWord,
+  onRecordWordEncounter,
   onOpenSentence,
   onOpenVoice,
 }: {
@@ -2211,7 +2844,10 @@ function Reader({
   update: (fn: (prev: LearnerState) => LearnerState) => void;
   onBack: () => void;
   onWords: () => void;
+  onHome: () => void;
+  onOpenPiece: (pieceId: string) => void;
   onOpenWord: (vocabId: string, piece: Piece, sentence: Sentence, token: Token) => void;
+  onRecordWordEncounter: (vocabId: string, piece: Piece, sentence: Sentence) => void;
   onOpenSentence: (sentence: Sentence, index: number) => void;
   onOpenVoice: () => void;
 }) {
@@ -2221,10 +2857,120 @@ function Reader({
   );
   const [dockVisible, setDockVisible] = useState(true);
   const [dockCategory, setDockCategory] = useState<'reading' | 'sound' | 'theme' | null>(null);
-  const [revealedTranslations, setRevealedTranslations] = useState<Set<string>>(new Set());
+  const dockCategoryRef = useRef(dockCategory);
+  dockCategoryRef.current = dockCategory;
+  // Per-sentence 訳 toggle: ids whose translation visibility flips against
+  // the global translation setting (show when global is off, hide when on).
+  const [translationOverrides, setTranslationOverrides] = useState<Set<string>>(new Set());
+  // A global translation change resets the per-sentence flips, so the
+  // global toggle always means what it says.
+  const prevTranslationSetting = useRef(settings.translation);
+  useEffect(() => {
+    if (prevTranslationSetting.current !== settings.translation) {
+      prevTranslationSetting.current = settings.translation;
+      setTranslationOverrides(new Set());
+    }
+  }, [settings.translation]);
   // Per-sentence chunking (区切り): session-only, one hard sentence at a
   // time without switching the whole piece to Guided.
   const [chunkedSentences, setChunkedSentences] = useState<Set<string>>(new Set());
+  // Reading bubble (tapMode 'bubble'): anchored to the exact token
+  // occurrence tapped — sentence + token index identify it, anchorRect
+  // is that fragment's viewport rect (午前, not the 二時 beside it).
+  const [bubble, setBubble] = useState<{
+    sentence: Sentence;
+    token: Token;
+    tokenIndex: number;
+    anchorRect: { left: number; top: number; right: number; bottom: number };
+  } | null>(null);
+  const tapMode = state.tapMode ?? 'bubble';
+  // ふりがな Furigana tap mode: session-only per-occurrence flips of a
+  // word's furigana visibility (sentenceId:tokenIndex), overriding both
+  // the global furigana setting and the familiarity fade. Tap again
+  // restores the default for that occurrence.
+  const [furiganaOverrides, setFuriganaOverrides] = useState<Set<string>>(new Set());
+  // Words bubbled/looked up this session, in tap order — the
+  // reflection quiz prefers these for its questions.
+  const [lookedUpIds, setLookedUpIds] = useState<string[]>([]);
+  const noteLookedUp = (vocabId: string) =>
+    setLookedUpIds((prev) => (prev.includes(vocabId) ? prev : [...prev, vocabId]));
+  useEffect(() => {
+    if (tapMode !== 'bubble') setBubble(null);
+  }, [tapMode]);
+  // Tap elsewhere / scroll / resize / Escape dismisses the bubble. Word
+  // taps are exempt here: they replace (or toggle off) the bubble via
+  // handleWordTap on pointer-up, and the bubble itself opens the sheet.
+  useEffect(() => {
+    if (!bubble) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.reading-bubble, .token-word')) return;
+      setBubble(null);
+    };
+    const dismiss = () => setBubble(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBubble(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('scroll', dismiss, { passive: true });
+    window.addEventListener('resize', dismiss);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('scroll', dismiss);
+      window.removeEventListener('resize', dismiss);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [bubble]);
+
+  const handleWordTap = (
+    sentence: Sentence,
+    token: Token,
+    tokenIndex: number,
+    anchorRect: { left: number; top: number; right: number; bottom: number },
+  ) => {
+    if (!token.vocabId) return;
+    if (tapMode === 'furigana') {
+      onRecordWordEncounter(token.vocabId, piece, sentence);
+      setFuriganaOverrides((prev) => {
+        const next = new Set(prev);
+        const key = `${sentence.id}:${tokenIndex}`;
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+      return;
+    }
+    if (bubble?.sentence.id === sentence.id && bubble.tokenIndex === tokenIndex) {
+      setBubble(null);
+      return;
+    }
+    // A bubble glance is meeting the word, same as opening its sheet.
+    noteLookedUp(token.vocabId);
+    onRecordWordEncounter(token.vocabId, piece, sentence);
+    // Bubbling a furigana-hidden word may be curiosity, verification,
+    // or a genuine refresher need. Count it silently for export; the
+    // bubble's ふりがな toggle lets the learner decide what it meant.
+    const level = state.words[token.vocabId]?.level;
+    if (level === 'familiar' || level === 'mastered') {
+      const vocabId = token.vocabId;
+      update((prev) => {
+        const existing = prev.words[vocabId];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          words: {
+            ...prev.words,
+            [vocabId]: {
+              ...existing,
+              hiddenLookups: (existing.hiddenLookups ?? 0) + 1,
+            },
+          },
+        };
+      });
+    }
+    setBubble({ sentence, token, tokenIndex, anchorRect });
+  };
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const { voices, loaded: voicesLoaded } = useJapaneseVoices();
@@ -2237,6 +2983,43 @@ function Reader({
   }, [playingIndex]);
   const lastScrollY = useRef(0);
   const saveTimer = useRef<number | null>(null);
+  const endRef = useRef<HTMLElement | null>(null);
+  // While resetting, ignore scroll saves: the jump back to the top would
+  // otherwise re-record the bottom position and re-complete the piece.
+  const resettingRef = useRef(false);
+  // Scroll anchor for assistance preset changes: sentence heights change
+  // a lot between Independent/Light/Guided, so remember the topmost
+  // visible sentence and its viewport offset, then restore it after the
+  // new layout so the reader doesn't lose their place.
+  const scrollAnchorRef = useRef<{ id: string; top: number } | null>(null);
+  const captureScrollAnchor = () => {
+    for (const sentence of piece.sentences) {
+      const el = document.getElementById(`sentence-${sentence.id}`);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < window.innerHeight) {
+        scrollAnchorRef.current = { id: sentence.id, top: rect.top };
+        return;
+      }
+    }
+    scrollAnchorRef.current = null;
+  };
+  useLayoutEffect(() => {
+    const anchor = scrollAnchorRef.current;
+    if (!anchor) return;
+    scrollAnchorRef.current = null;
+    const el = document.getElementById(`sentence-${anchor.id}`);
+    if (!el) return;
+    const delta = el.getBoundingClientRect().top - anchor.top;
+    if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'instant' });
+  }, [settings.level, settings.furigana, settings.romaji, settings.translation, settings.chunked]);
+
+  const serial = serialOf(piece);
+  const serialPieces = PIECES.filter((p) => p.serial === piece.serial).sort(
+    (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
+  );
+  const nextPiece = serialPieces[serialPieces.findIndex((p) => p.id === piece.id) + 1];
+  const pieceCompleted = state.pieces[piece.id]?.completed ?? false;
 
   const audioSource = audioSourceOf(state);
   const voicevoxSelection = voicevoxSelectionOf(state);
@@ -2265,9 +3048,19 @@ function Reader({
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const progress = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
       setScrollProgress(progress);
-      if (!playingRef.current && y > lastScrollY.current + 24 && y > 160) setDockVisible(false);
+      // Never hide while a dock panel is open: preset switches restore
+      // scroll position programmatically, which would otherwise hide the
+      // very panel the reader is using to compare assistance levels.
+      if (
+        !playingRef.current &&
+        !dockCategoryRef.current &&
+        y > lastScrollY.current + 24 &&
+        y > 160
+      )
+        setDockVisible(false);
       if (y < lastScrollY.current - 8 || y < 160) setDockVisible(true);
       lastScrollY.current = y;
+      if (resettingRef.current) return;
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
       saveTimer.current = window.setTimeout(() => {
         update((prev) => {
@@ -2314,6 +3107,160 @@ function Reader({
     }, 5000);
     return () => window.clearInterval(timer);
   }, [piece.id, update]);
+
+  // Reaching the end footer marks the piece read, even if the scroll
+  // ratio never quite crossed the completion threshold (short pieces,
+  // tall viewports).
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || pieceCompleted) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting) || resettingRef.current) return;
+        update((prev) => {
+          const existing = prev.pieces[piece.id];
+          if (!existing || existing.completed) return prev;
+          return {
+            ...prev,
+            pieces: {
+              ...prev.pieces,
+              [piece.id]: { ...existing, progress: 1, completed: true, lastReadAt: Date.now() },
+            },
+          };
+        });
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [piece.id, pieceCompleted, update]);
+
+  // Sentence encounters (grammar + words): distinct sentences actually
+  // reached in the reader, deduped by sentence id in persisted state —
+  // leaving, returning, and re-reading the same sentence never
+  // recounts, while sentences in a new piece do. Exposure only:
+  // reaching a sentence doesn't mean its grammar was noticed, and a
+  // word read past is Encountered by default — manual marking only
+  // moves words up, this never downgrades a higher familiarity.
+  useEffect(() => {
+    const sentenceById = new Map(piece.sentences.map((s) => [s.id, s]));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const reached = entries
+          .filter((entry) => entry.isIntersecting)
+          .map((entry) => (entry.target as HTMLElement).dataset.sentenceId)
+          .filter((id): id is string => Boolean(id));
+        if (reached.length === 0) return;
+        update((prev) => {
+          let changed = false;
+          const nextGrammar = { ...(prev.grammarEncounters ?? {}) };
+          const nextWordSentences = { ...(prev.wordEncounters ?? {}) };
+          let nextWords = prev.words;
+          const now = Date.now();
+          for (const sentenceId of reached) {
+            const sentence = sentenceById.get(sentenceId);
+            if (!sentence) continue;
+            for (const note of sentence.grammar ?? []) {
+              const existing = nextGrammar[note.pattern] ?? [];
+              if (!existing.includes(sentenceId)) {
+                nextGrammar[note.pattern] = [...existing, sentenceId];
+                changed = true;
+              }
+            }
+            const vocabIds = [
+              ...new Set(
+                sentence.tokens
+                  .map((token) => token.vocabId)
+                  .filter((id): id is string => Boolean(id)),
+              ),
+            ];
+            for (const vocabId of vocabIds) {
+              const seenSentences = nextWordSentences[vocabId] ?? [];
+              const existing = nextWords[vocabId];
+              const already =
+                seenSentences.includes(sentenceId) ||
+                (existing?.encounters.some((e) => e.sentenceId === sentenceId) ?? false);
+              if (already && existing) continue;
+              nextWordSentences[vocabId] = already
+                ? seenSentences
+                : [...seenSentences, sentenceId];
+              if (nextWords === prev.words) nextWords = { ...prev.words };
+              nextWords[vocabId] = {
+                ...(existing?.hiddenLookups
+                  ? { hiddenLookups: existing.hiddenLookups }
+                  : {}),
+                level: existing?.level ?? 'encountered',
+                encounters: already
+                  ? (existing?.encounters ?? [])
+                  : [
+                      ...(existing?.encounters ?? []),
+                      {
+                        pieceId: piece.id,
+                        sentenceId,
+                        context: sentenceText(sentence),
+                        at: now,
+                      },
+                    ].slice(-20),
+                lastSeenAt: now,
+              };
+              changed = true;
+            }
+          }
+          return changed
+            ? {
+                ...prev,
+                grammarEncounters: nextGrammar,
+                wordEncounters: nextWordSentences,
+                words: nextWords,
+              }
+            : prev;
+        });
+      },
+      { threshold: 0.01, rootMargin: '0px 0px -8% 0px' },
+    );
+    for (const sentence of piece.sentences) {
+      const el = document.getElementById(`sentence-${sentence.id}`);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [piece, update]);
+
+  const backToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const resetProgress = () => {
+    if (
+      !window.confirm(
+        `Reset reading progress for 「${piece.title}」? Only this piece's progress, read state, and scroll position are cleared — word familiarity, encounters, notes, and grammar counts are kept.`,
+      )
+    ) {
+      return;
+    }
+    resettingRef.current = true;
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    update((prev) => {
+      const existing = prev.pieces[piece.id];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        pieces: {
+          ...prev.pieces,
+          [piece.id]: {
+            ...existing,
+            progress: 0,
+            scrollY: 0,
+            lastSentenceIndex: 0,
+            completed: false,
+          },
+        },
+      };
+    });
+    setScrollProgress(0);
+    lastScrollY.current = 0;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.setTimeout(() => {
+      resettingRef.current = false;
+    }, 400);
+  };
 
   const stopPlayback = useCallback(() => {
     playToken.current += 1;
@@ -2467,12 +3414,13 @@ function Reader({
 
         {piece.sentences.map((sentence, index) => {
           const showTranslation =
-            settings.translation || revealedTranslations.has(sentence.id);
+            settings.translation !== translationOverrides.has(sentence.id);
           const sentenceChunked = settings.chunked || chunkedSentences.has(sentence.id);
           return (
             <section
               key={sentence.id}
               id={`sentence-${sentence.id}`}
+              data-sentence-id={sentence.id}
               className={`sentence-block${playingIndex === index ? ' playing' : ''}`}
             >
               {sentence.speaker && <p className="speaker">{sentence.speaker}</p>}
@@ -2482,30 +3430,39 @@ function Reader({
                 chunked={sentenceChunked}
                 showChunkMeaning={showTranslation}
                 state={state}
-                onOpenWord={(token) =>
-                  token.vocabId && onOpenWord(token.vocabId, piece, sentence, token)
+                highlightedTokenIndex={
+                  bubble?.sentence.id === sentence.id ? bubble.tokenIndex : undefined
                 }
-                onOpenSentence={() => onOpenSentence(sentence, index)}
+                furiganaOverrideIndexes={
+                  new Set(
+                    [...furiganaOverrides]
+                      .filter((key) => key.startsWith(`${sentence.id}:`))
+                      .map((key) => Number(key.slice(sentence.id.length + 1))),
+                  )
+                }
+                onOpenWord={(token, tokenIndex, anchorRect) =>
+                  handleWordTap(sentence, token, tokenIndex, anchorRect)
+                }
               />
               {settings.romaji && !sentenceChunked && (
                 <p className="sentence-romaji">{sentence.romaji}</p>
               )}
               {/* Chunked sentences move romaji (always) and, when
-                  translation is on/revealed, English into the chunks, so
+                  translation is on for that sentence, English into the chunks, so
                   neither full-sentence line duplicates them underneath. */}
               {showTranslation && !sentenceChunked && (
                 <p className="sentence-translation">{sentence.translation}</p>
               )}
               <div className="sentence-actions">
-                {!settings.translation && (
-                  <button
-                    type="button"
-                    className="sentence-action"
-                    onClick={() => toggleInSet(setRevealedTranslations, sentence.id)}
-                  >
-                    {revealedTranslations.has(sentence.id) ? 'Hide translation' : '訳 Translation'}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={`sentence-action${showTranslation ? ' active' : ''}`}
+                  aria-pressed={showTranslation}
+                  aria-label="Toggle translation for this sentence"
+                  onClick={() => toggleInSet(setTranslationOverrides, sentence.id)}
+                >
+                  訳 Translation
+                </button>
                 <button
                   type="button"
                   className="sentence-action"
@@ -2545,20 +3502,124 @@ function Reader({
           );
         })}
 
-        <footer className="reading-end">
-          <p>— おわり —</p>
+        <footer className="reading-end" ref={endRef}>
+          <p className="reading-end-mark">— おわり —</p>
           <p className="reading-end-note">
-            You met {pieceVocabIds(piece).length} tappable words in this piece. Words you tapped
-            are waiting in Words &amp; progress, with the sentences you met them in.
+            You met {pieceVocabIds(piece).length} tappable words in this piece.
           </p>
-          <button type="button" className="primary-button" onClick={onWords}>
+          <ReflectionQuiz
+            key={piece.id}
+            piece={piece}
+            lookedUpIds={lookedUpIds}
+            words={state.words}
+            onMarkFamiliar={(vocabIds) =>
+              update((prev) => {
+                const nextWords = { ...prev.words };
+                for (const vocabId of vocabIds) {
+                  const existing = nextWords[vocabId];
+                  // Seed an encounter context if the word was never
+                  // recorded (jumped straight to the footer), so a
+                  // Familiar word still shows where it was met.
+                  const firstSentence = piece.sentences.find((sentence) =>
+                    sentence.tokens.some((token) => token.vocabId === vocabId),
+                  );
+                  nextWords[vocabId] = {
+                    level: 'familiar',
+                    encounters:
+                      existing && existing.encounters.length > 0
+                        ? existing.encounters
+                        : firstSentence
+                          ? [
+                              {
+                                pieceId: piece.id,
+                                sentenceId: firstSentence.id,
+                                context: sentenceText(firstSentence),
+                                at: Date.now(),
+                              },
+                            ]
+                          : [],
+                    lastSeenAt: existing?.lastSeenAt ?? Date.now(),
+                  };
+                }
+                return { ...prev, words: nextWords };
+              })
+            }
+          />
+          {nextPiece ? (
+            <button
+              type="button"
+              className="primary-button reading-end-next"
+              onClick={() => onOpenPiece(nextPiece.id)}
+            >
+              <span className="reading-end-next-label">
+                次の話 · Next in {serial?.labelJa ?? 'this serial'}
+              </span>
+              <span className="reading-end-next-title">{nextPiece.title}</span>
+            </button>
+          ) : (
+            <>
+              <p className="reading-end-coming">次の話は仕込み中 · Next piece is in the oven</p>
+              <button type="button" className="primary-button" onClick={onHome}>
+                Back home
+              </button>
+            </>
+          )}
+          <button type="button" className="ghost-button" onClick={onWords}>
             See words &amp; progress
           </button>
-          <button type="button" className="ghost-button" onClick={onBack}>
-            Back to library
+          <div className="reading-end-row">
+            <button type="button" className="ghost-button" onClick={backToTop}>
+              ↑ Back to top
+            </button>
+            <button type="button" className="ghost-button" onClick={onBack}>
+              Back to library
+            </button>
+          </div>
+          <button type="button" className="reading-end-reset" onClick={resetProgress}>
+            Reset reading progress for this piece
           </button>
         </footer>
       </article>
+
+      {bubble && (
+        <ReadingBubble
+          key={`${bubble.sentence.id}:${bubble.tokenIndex}`}
+          token={bubble.token}
+          anchorRect={bubble.anchorRect}
+          level={
+            bubble.token.vocabId
+              ? state.words[bubble.token.vocabId]?.level
+              : undefined
+          }
+          onOpen={() => {
+            const { sentence, token } = bubble;
+            setBubble(null);
+            if (token.vocabId) onOpenWord(token.vocabId, piece, sentence, token);
+          }}
+          onToggleFurigana={(furiganaOn) => {
+            const vocabId = bubble.token.vocabId;
+            if (!vocabId) return;
+            // The bubble toggle is the familiarity fade, directly:
+            // furigana on = Recognized, off = Familiar. The reader
+            // re-renders from state, so the word updates immediately
+            // while the bubble stays open. hiddenLookups is preserved
+            // as a silent export signal.
+            update((prev) => {
+              const existing = prev.words[vocabId];
+              return {
+                ...prev,
+                words: {
+                  ...prev.words,
+                  [vocabId]: {
+                    ...(existing ?? { encounters: [], lastSeenAt: Date.now() }),
+                    level: furiganaOn ? 'recognized' : 'familiar',
+                  },
+                },
+              };
+            });
+          }}
+        />
+      )}
 
       {!dockVisible && (
         <button
@@ -2606,8 +3667,13 @@ function Reader({
         </div>
         {dockCategory === 'reading' && (
           <div className="dock-panel" id="dock-panel-reading">
-            <AssistancePresetControl state={state} update={update} />
+            <AssistancePresetControl
+              state={state}
+              update={update}
+              onBeforeSelect={captureScrollAnchor}
+            />
             <AssistanceToggles state={state} update={update} />
+            <TapModeControl state={state} update={update} />
           </div>
         )}
         {dockCategory === 'sound' && (
@@ -2733,47 +3799,231 @@ function grammarForToken(sentence: Sentence, token: Token): GrammarNote[] {
   });
 }
 
+/**
+ * 吹き出し Bubble tap mode: a small bubble anchored to the exact token
+ * tapped — reading + short meaning at a glance, tap for the full word
+ * sheet, plus a compact ふりがな toggle for the familiarity fade. The
+ * bubble is clamped to the viewport edges and the caret offsets to
+ * keep pointing at the word (午前, not the 二時 beside it).
+ */
+function ReadingBubble({
+  token,
+  anchorRect,
+  level,
+  onOpen,
+  onToggleFurigana,
+}: {
+  token: Token;
+  anchorRect: { left: number; top: number; right: number; bottom: number };
+  level?: Familiarity;
+  onOpen: () => void;
+  /** Set the familiarity fade directly: on = Recognized, off = Familiar. */
+  onToggleFurigana: (furiganaOn: boolean) => void;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{
+    left: number;
+    top: number;
+    caretLeft: number;
+    placement: 'above' | 'below';
+  } | null>(null);
+  const entry = token.vocabId ? VOCAB[token.vocabId] : undefined;
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // offsetWidth/Height, not the rect: the entrance animation's
+    // transform would shrink the measured size and break edge clamping.
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    const margin = 12;
+    const gap = 10;
+    // Toggling furigana changes the anchored word's height and shifts
+    // the sentence, so re-measure that exact occurrence (the fragment
+    // nearest the original tap centre, for wrapped tokens) instead of
+    // trusting the rect captured when the bubble opened.
+    const originalCenter = (anchorRect.left + anchorRect.right) / 2;
+    const anchorEl = document.querySelector('.token-word.bubble-anchor');
+    const fragments = anchorEl ? [...anchorEl.getClientRects()] : [];
+    const liveRect =
+      fragments.sort(
+        (a, b) =>
+          Math.abs((a.left + a.right) / 2 - originalCenter) -
+          Math.abs((b.left + b.right) / 2 - originalCenter),
+      )[0] ?? anchorRect;
+    const anchorCenter = (liveRect.left + liveRect.right) / 2;
+    const left = Math.min(
+      Math.max(anchorCenter - width / 2, margin),
+      Math.max(margin, window.innerWidth - width - margin),
+    );
+    const placement =
+      liveRect.top >= height + gap + margin ? 'above' : 'below';
+    const top =
+      placement === 'above' ? liveRect.top - height - gap : liveRect.bottom + gap;
+    const caretLeft = Math.min(Math.max(anchorCenter - left, 18), width - 18);
+    setPos({ left, top, caretLeft, placement });
+    // Level flips move the anchored word; reposition against it.
+  }, [anchorRect, level]);
+
+  if (!entry) return null;
+  const reading = token.reading ?? entry.reading;
+  const romaji = token.romaji ?? entry.romaji;
+  const meaning = token.contextMeaning ?? entry.meaning;
+  // Only when the met surface differs from the dictionary form
+  // (笑っていた → 笑う); dictionary-form words and nouns stay as-is.
+  const conjugation = conjugationOf(token.surface, entry);
+  // The toggle reflects the familiarity fade itself: Familiar and
+  // Mastered words have furigana off; Encountered/Recognized (or a
+  // word with no mark yet) have it on.
+  const furiganaOn = level !== 'familiar' && level !== 'mastered';
+  return (
+    <div
+      ref={ref}
+      className={`reading-bubble${pos ? ` bubble-${pos.placement}` : ''}`}
+      style={
+        pos
+          ? { left: pos.left, top: pos.top }
+          : { left: 0, top: 0, visibility: 'hidden' }
+      }
+    >
+      <button
+        type="button"
+        className="reading-bubble-open"
+        aria-label={`${token.surface} — ${reading}, ${meaning}${conjugation ? `. ${conjugation.dictionaryForm}, ${conjugation.form}` : ''}. Tap for word details`}
+        onClick={onOpen}
+      >
+        <span className="reading-bubble-main">
+          <span className="reading-bubble-reading">{reading}</span>
+          {romaji && <span className="reading-bubble-romaji">{romaji}</span>}
+          {conjugation && (
+            <span className="reading-bubble-conjugation">
+              <span className="reading-bubble-derivation">
+                {conjugation.dictionaryForm}
+                <span className="reading-bubble-dict-reading">
+                  （{entry.reading}）
+                </span>
+                <span className="reading-bubble-arrow"> → </span>
+                {conjugation.ending ? (
+                  <>
+                    {conjugation.stem}
+                    <span className="reading-bubble-ending">
+                      +{conjugation.ending}
+                    </span>
+                  </>
+                ) : (
+                  token.surface
+                )}
+              </span>
+              <span className="reading-bubble-form">{conjugation.form}</span>
+            </span>
+          )}
+          <span className="reading-bubble-meaning">{meaning}</span>
+        </span>
+        <span className="reading-bubble-more" aria-hidden="true">
+          ›
+        </span>
+      </button>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={furiganaOn}
+        aria-label={`ふりがな Furigana for ${token.surface}: ${furiganaOn ? 'on (Recognized)' : 'off (Familiar)'}. Tap to turn ${furiganaOn ? 'off and mark Familiar' : 'on and mark Recognized'}`}
+        className={`reading-bubble-furigana-toggle${furiganaOn ? ' on' : ' off'}`}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggleFurigana(!furiganaOn);
+        }}
+      >
+        <span className="reading-bubble-a" lang="ja" aria-hidden="true">
+          あ
+        </span>
+      </button>
+      {pos && (
+        <span
+          className="reading-bubble-caret"
+          style={{ left: pos.caretLeft }}
+          aria-hidden="true"
+        />
+      )}
+    </div>
+  );
+}
+
 function SentenceText({
   sentence,
   furigana,
   chunked = false,
   showChunkMeaning = false,
   state,
+  highlightedTokenIndex,
+  furiganaOverrideIndexes,
   onOpenWord,
-  onOpenSentence,
 }: {
   sentence: Sentence;
   furigana: boolean;
   /**
    * Guided/chunked view: phrases flow inline as wrapped groups instead
    * of one row per chunk. Romaji always sits under each chunk; English
-   * joins it only when translation is on (or revealed for this
-   * sentence). Words stay tappable inside their chunk; tapping
-   * elsewhere in the sentence still opens the sentence sheet.
+   * joins it only when translation is on for this
+   * sentence). Words stay tappable inside their chunk; the sentence
+   * sheet opens only via the 解説 Explain button, never by tapping
+   * the sentence/chunk background.
    */
   chunked?: boolean;
   showChunkMeaning?: boolean;
   state: LearnerState;
-  onOpenWord: (token: Token) => void;
-  onOpenSentence: () => void;
+  /** Token occurrence with the reading bubble open, if in this sentence. */
+  highlightedTokenIndex?: number;
+  /** Token occurrences whose furigana visibility is flipped this session
+   * (ふりがな Furigana tap mode), overriding fade/global either way. */
+  furiganaOverrideIndexes?: Set<number>;
+  onOpenWord: (
+    token: Token,
+    tokenIndex: number,
+    anchorRect: { left: number; top: number; right: number; bottom: number },
+  ) => void;
 }) {
-  const tap = useTap(onOpenSentence);
 
-  const renderToken = (token: Token, key: string) =>
+  const renderToken = (token: Token, key: string, tokenIndex: number) =>
     token.vocabId ? (
       <WordToken
         key={key}
         token={token}
         furigana={
-          furigana &&
-          !(
-            state.words[token.vocabId]?.level === 'familiar' ||
-            state.words[token.vocabId]?.level === 'mastered'
-          )
+          (furigana &&
+            !(
+              state.words[token.vocabId]?.level === 'familiar' ||
+              state.words[token.vocabId]?.level === 'mastered'
+            )) !== (furiganaOverrideIndexes?.has(tokenIndex) ?? false)
         }
         level={state.words[token.vocabId]?.level}
         hasNote={Boolean(state.notes?.words[token.vocabId])}
-        onTap={() => onOpenWord(token)}
+        highlighted={highlightedTokenIndex === tokenIndex}
+        onTap={(target, point) => {
+          // Anchor to the exact fragment tapped: a token can wrap across
+          // lines, and its union rect would point the bubble's caret at
+          // the wrong place (between 午前 and 二時, say). Pick the client
+          // rect containing the tap point; keyboard uses the first.
+          const rects = [...target.getClientRects()];
+          const rect =
+            (point &&
+              rects.find(
+                (r) =>
+                  point.x >= r.left - 2 &&
+                  point.x <= r.right + 2 &&
+                  point.y >= r.top - 2 &&
+                  point.y <= r.bottom + 2,
+              )) ||
+            rects[0] ||
+            target.getBoundingClientRect();
+          onOpenWord(token, tokenIndex, {
+            left: rect.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+          });
+        }}
       />
     ) : (
       <span key={key} className="token">
@@ -2783,14 +4033,8 @@ function SentenceText({
 
   if (!chunked) {
     return (
-      <p
-        className="sentence-text"
-        role="button"
-        tabIndex={0}
-        aria-label="Sentence — tap for explanation"
-        {...tap}
-      >
-        {sentence.tokens.map((token, i) => renderToken(token, String(i)))}
+      <p className="sentence-text">
+        {sentence.tokens.map((token, i) => renderToken(token, String(i), i))}
       </p>
     );
   }
@@ -2799,7 +4043,8 @@ function SentenceText({
   // can fall inside a plain token (particles/punctuation spans like
   // "、れんはゆいの"), so plain tokens are split at the boundary;
   // vocabulary tokens never straddle one in the authored content.
-  const groups: { chunk: Chunk; tokens: Token[] }[] = sentence.chunks.map(
+  const groups: { chunk: Chunk; tokens: { token: Token; tokenIndex: number }[] }[] =
+    sentence.chunks.map(
     (chunk) => ({ chunk, tokens: [] }),
   );
   const boundaries: number[] = [];
@@ -2809,7 +4054,7 @@ function SentenceText({
     boundaries.push(chunkEnd);
   }
   let pos = 0;
-  for (const token of sentence.tokens) {
+  for (const [tokenIndex, token] of sentence.tokens.entries()) {
     let rest = token.surface;
     let restStart = pos;
     pos += token.surface.length;
@@ -2819,26 +4064,24 @@ function SentenceText({
       const room = boundaries[index] - restStart;
       const take = room > 0 ? Math.min(rest.length, room) : rest.length;
       const piece = rest.slice(0, take);
-      groups[index].tokens.push(
-        piece === token.surface ? token : { ...token, surface: piece, ruby: undefined },
-      );
+      groups[index].tokens.push({
+        token:
+          piece === token.surface ? token : { ...token, surface: piece, ruby: undefined },
+        tokenIndex,
+      });
       rest = rest.slice(take);
       restStart += take;
     }
   }
 
   return (
-    <p
-      className="sentence-text chunked"
-      role="button"
-      tabIndex={0}
-      aria-label="Sentence in chunks — tap for explanation"
-      {...tap}
-    >
+    <p className="sentence-text chunked">
       {groups.map(({ chunk, tokens }, i) => (
         <span key={i} className="inline-chunk">
           <span className="inline-chunk-jp" lang="ja">
-            {tokens.map((token, j) => renderToken(token, `${i}-${j}`))}
+            {tokens.map(({ token, tokenIndex }, j) =>
+              renderToken(token, `${i}-${j}`, tokenIndex),
+            )}
           </span>
           <span className="inline-chunk-meta">
             <span className="inline-chunk-romaji">{chunk.romaji}</span>
@@ -3447,6 +4690,8 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
             articles and one-offs. Diary pieces appear irregularly,
             after big moments. Tap a serial's
             chip to open its home page — cover, cast, and episodes in order.
+            The もちの棚 (Mochi shelf) on home holds the serials on your
+            reading list; add or remove one from its home page.
             Read today's, or start
             from the beginning and catch up — each piece stands on its own.
           </p>
@@ -3472,13 +4717,23 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
           <h3>Tap anything</h3>
           <p>
             Tap an underlined <strong>word</strong> for its reading, meaning, how it's
-            used, and grammar anchored on it. Tap a whole <strong>sentence</strong> (or
-            解説 Explain) for the translation, a chunk-by-chunk breakdown, grammar
+            used, and grammar anchored on it. By default a tap shows a
+            吹き出し Bubble — reading and meaning anchored to the word;
+            tap the bubble for the full dictionary sheet. Its small
+            ふりがな toggle is the familiarity fade for that word:
+            on = Recognized, off = Familiar, applied immediately.
+            読み方 Reading
+            settings can switch word taps to ふりがな Furigana mode
+            instead: tapping a word toggles its furigana inline (handy
+            when a Familiar word's reading has faded), tapping again
+            restores it. <strong>解説 Explain</strong> under a sentence
+            opens its sheet: the translation, a chunk-by-chunk breakdown, grammar
             notes, and occasionally a side note explaining why that sentence works
             the way it does. One hard sentence? <strong>区切り Chunks</strong> under it
             breaks just that sentence into phrases, without switching the whole
             piece to Guided — romaji sits under each phrase, and English joins
-            it when translation is on. Both sheets have a{' '}
+            it when translation is on. <strong>訳 Translation</strong> toggles the
+            English for just that sentence, against the global setting. Both sheets have a{' '}
             <strong>My note</strong> box for your own words — a small dot marks words and
             sentences you've noted.
           </p>
@@ -3490,7 +4745,9 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
             The four mochi in the word sheet's footer are your familiarity scale —
             sweating (just met it), thinking (figuring it out), whistling (got it,
             instantly), sunglasses (could use it yourself). Judge by the weaker of
-            meaning and reading. Familiar words lose their furigana, so the page gets
+            meaning and reading. Words in sentences you read are saved as
+            Encountered automatically, tapped or not — marking only ever moves a
+            word up. Familiar words lose their furigana, so the page gets
             cleaner as you improve. The ? box explains each level.
           </p>
           <div className="help-mochi-row" aria-hidden="true">
@@ -3501,6 +4758,22 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
               </span>
             ))}
           </div>
+        </div>
+
+        <div className="sheet-section">
+          <h3>振り返り · Quick reflection</h3>
+          <p>
+            At the おわり footer, an optional three-question reflection:
+            recall a reading and a meaning (word shown with no furigana —
+            tap to reveal, then grade yourself Got it / Didn't), plus a
+            multiple-choice question on what happened. Words you tapped are
+            preferred. No score, no streak — skip any question, or the
+            whole thing. If you grade the reading Got it, it offers
+            to hide that word's furigana; confirming marks it Familiar.
+            The other way too: the bubble's ふりがな toggle brings a
+            Familiar word's furigana back (Recognized) whenever a
+            glance turns out to be more than curiosity or verification.
+          </p>
         </div>
 
         <div className="sheet-section">
@@ -3515,7 +4788,7 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         <div className="sheet-section">
           <h3>Words, progress &amp; backup</h3>
           <p>
-            Words &amp; progress collects every word you've met, your grammar levels,
+            Words &amp; progress collects every word you've met, grammar encounter counts,
             and your notes. Export the wordlist to get new pieces calibrated to what
             you know, and download a backup file there too — restoring it on another
             device or browser brings everything with you.
@@ -3536,7 +4809,7 @@ function WordSheet({
   onClose,
   onSetFamiliarity,
   onSetNote,
-  onSetGrammarLevel,
+  onGrammarNoteOpen,
   onOpenSentenceGrammar,
 }: {
   sheet: Extract<Sheet, { type: 'word' }>;
@@ -3544,7 +4817,7 @@ function WordSheet({
   onClose: () => void;
   onSetFamiliarity: (vocabId: string, level: Familiarity) => void;
   onSetNote: (note: string) => void;
-  onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
+  onGrammarNoteOpen: (pattern: string) => void;
   onOpenSentenceGrammar: (piece: Piece, sentence: Sentence, focusPattern: string) => void;
 }) {
   const entry = VOCAB[sheet.vocabId];
@@ -3565,6 +4838,17 @@ function WordSheet({
   const conjugation = sheet.surface ? conjugationOf(sheet.surface, entry) : null;
   const anchoredGrammar =
     sheet.sentence && sheet.token ? grammarForToken(sheet.sentence, sheet.token) : [];
+  // Anchored notes are shown expanded here, so viewing them counts as
+  // opening each note — once per word-sheet opening, not per render.
+  const countedGrammarRef = useRef<string | null>(null);
+  const anchoredPatterns = anchoredGrammar.map((note) => note.pattern).join('|');
+  useEffect(() => {
+    if (!anchoredPatterns) return;
+    const key = `${sheet.vocabId}:${sheet.sentence?.id ?? ''}:${anchoredPatterns}`;
+    if (countedGrammarRef.current === key) return;
+    countedGrammarRef.current = key;
+    for (const pattern of anchoredPatterns.split('|')) onGrammarNoteOpen(pattern);
+  }, [anchoredPatterns, onGrammarNoteOpen, sheet.sentence?.id, sheet.vocabId]);
 
   return (
     <SheetShell
@@ -3772,11 +5056,7 @@ function WordSheet({
                   Open in sentence
                 </button>
               )}
-              <GrammarLevelSelector
-                pattern={note.pattern}
-                level={state.grammar?.[note.pattern]?.level}
-                onSetGrammarLevel={onSetGrammarLevel}
-              />
+              <GrammarCounts state={state} pattern={note.pattern} />
             </div>
           ))}
         </div>
@@ -3786,31 +5066,15 @@ function WordSheet({
   );
 }
 
-/** Learning / Familiar / Mastered selector for one grammar pattern. */
-function GrammarLevelSelector({
-  pattern,
-  level,
-  onSetGrammarLevel,
-}: {
-  pattern: string;
-  level?: GrammarLevel;
-  onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
-}) {
+/** Small honest counts for one grammar pattern: exposure + help. */
+function GrammarCounts({ state, pattern }: { state: LearnerState; pattern: string }) {
+  const encounters = state.grammarEncounters?.[pattern]?.length ?? 0;
+  const noteOpens = state.grammarNoteOpens?.[pattern] ?? 0;
   return (
-    <div className="grammar-levels" role="group" aria-label={`Grammar level for ${pattern}`}>
-      {GRAMMAR_LEVELS.map(({ id, label, hint }) => (
-        <button
-          key={id}
-          type="button"
-          className={`grammar-level-option${level === id ? ' active' : ''}`}
-          aria-pressed={level === id}
-          title={hint}
-          onClick={() => onSetGrammarLevel(pattern, id)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <p className="grammar-counts">
+      Seen in {encounters} {encounters === 1 ? 'sentence' : 'sentences'} · note
+      opened {noteOpens}×
+    </p>
   );
 }
 
@@ -3820,14 +5084,14 @@ function SentenceSheet({
   onClose,
   onOpenWord,
   onSetNote,
-  onSetGrammarLevel,
+  onGrammarNoteOpen,
 }: {
   sheet: Extract<Sheet, { type: 'sentence' }>;
   state: LearnerState;
   onClose: () => void;
   onOpenWord: (vocabId: string, piece: Piece, sentence: Sentence, token: Token) => void;
   onSetNote: (note: string) => void;
-  onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
+  onGrammarNoteOpen: (pattern: string) => void;
 }) {
   const { piece, sentence } = sheet;
   const { voices } = useJapaneseVoices();
@@ -3837,12 +5101,33 @@ function SentenceSheet({
   const [playing, setPlaying] = useState(false);
   useEffect(() => () => sheetController.current?.stop(), []);
   const vocabTokens = sentence.tokens.filter((t) => t.vocabId);
+  // Grammar notes in reading order (by where their anchor falls in the
+  // sentence), collapsed into an accordion so a note-heavy sentence
+  // stays scannable. First note open; a focused pattern opens instead.
+  const sortedGrammar = [...(sentence.grammar ?? [])].sort((a, b) => {
+    const ra = anchorRange(sentence, a);
+    const rb = anchorRange(sentence, b);
+    return (ra?.[0] ?? Number.MAX_SAFE_INTEGER) - (rb?.[0] ?? Number.MAX_SAFE_INTEGER);
+  });
+  const [openGrammar, setOpenGrammar] = useState<string | null>(
+    sheet.focusPattern ?? sortedGrammar[0]?.pattern ?? null,
+  );
   const focusRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (sheet.focusPattern && focusRef.current) {
       focusRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   }, [sheet.focusPattern]);
+  // The initially open note (first, or the focused pattern) counts as
+  // opened once for this sheet; expanding another note counts too.
+  const countedInitialGrammarRef = useRef(false);
+  useEffect(() => {
+    if (countedInitialGrammarRef.current) return;
+    countedInitialGrammarRef.current = true;
+    const initial = sheet.focusPattern ?? sortedGrammar[0]?.pattern;
+    if (initial) onGrammarNoteOpen(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <SheetShell
@@ -3915,32 +5200,55 @@ function SentenceSheet({
         </div>
       )}
 
-      {sentence.grammar && sentence.grammar.length > 0 && (
+      {sortedGrammar.length > 0 && (
         <div className="sheet-section">
-          <h3>Grammar notes</h3>
-          {sentence.grammar.map((note, i) => (
-            <div
-              key={i}
-              ref={note.pattern === sheet.focusPattern ? focusRef : undefined}
-              className={`grammar-note${note.pattern === sheet.focusPattern ? ' focused' : ''}`}
-            >
-              <p className="grammar-pattern">{note.pattern}</p>
-              {note.anchor && (
-                <p className="grammar-context">
-                  <HighlightedText
-                    text={sentenceText(sentence)}
-                    candidates={[note.anchor]}
-                  />
-                </p>
-              )}
-              <p>{note.explanation}</p>
-              <GrammarLevelSelector
-                pattern={note.pattern}
-                level={state.grammar?.[note.pattern]?.level}
-                onSetGrammarLevel={onSetGrammarLevel}
-              />
-            </div>
-          ))}
+          <h3>Grammar notes · {sortedGrammar.length}</h3>
+          {sortedGrammar.map((note) => {
+            const open = openGrammar === note.pattern;
+            return (
+              <div
+                key={note.pattern}
+                ref={note.pattern === sheet.focusPattern ? focusRef : undefined}
+                className={`grammar-note grammar-accordion-item${open ? ' open' : ''}${
+                  note.pattern === sheet.focusPattern ? ' focused' : ''
+                }`}
+              >
+                <button
+                  type="button"
+                  className="grammar-accordion-toggle"
+                  aria-expanded={open}
+                  onClick={() => {
+                    if (!open) onGrammarNoteOpen(note.pattern);
+                    setOpenGrammar(open ? null : note.pattern);
+                  }}
+                >
+                  <span className="grammar-pattern">{note.pattern}</span>
+                  {note.anchor && (
+                    <span className="grammar-accordion-anchor">{note.anchor}</span>
+                  )}
+                  <span className="grammar-accordion-chevron" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </span>
+                </button>
+                {open && (
+                  <div className="grammar-accordion-body">
+                    {note.anchor && (
+                      <p className="grammar-context">
+                        <HighlightedText
+                          text={sentenceText(sentence)}
+                          candidates={[note.anchor]}
+                        />
+                      </p>
+                    )}
+                    <p>{note.explanation}</p>
+                    <GrammarCounts state={state} pattern={note.pattern} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -4638,9 +5946,13 @@ function SettingsSheet({
           <h3>読み方 Reading</h3>
           <AssistancePresetControl state={state} update={update} />
           <AssistanceToggles state={state} update={update} />
+          <TapModeControl state={state} update={update} />
           <p className="settings-note">
             Your default assistance — still changeable mid-read from the
-            dock. Familiar words always lose their furigana.
+            dock. Familiar words always lose their furigana. Word taps
+            either show a 吹き出し Bubble (reading + meaning; tap it for
+            the dictionary sheet) or, in ふりがな Furigana mode, toggle
+            that word's furigana inline.
           </p>
         </div>
 
@@ -4696,7 +6008,7 @@ function WordsView({
   onBack,
   onOpenPiece,
   onOpenWord,
-  onSetGrammarLevel,
+  onGrammarNoteOpen,
   onHelp,
   onRestoreBackup,
 }: {
@@ -4704,23 +6016,27 @@ function WordsView({
   onBack: () => void;
   onOpenPiece: (pieceId: string) => void;
   onOpenWord: (vocabId: string) => void;
-  onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
+  onGrammarNoteOpen: (pattern: string) => void;
   onHelp: () => void;
   onRestoreBackup: (state: LearnerState) => void;
 }) {
   const [filter, setFilter] = useState<Familiarity | 'all'>('all');
-  const grammarCounts = useMemo(() => {
-    const result: Record<GrammarLevel | 'unmarked', number> = {
-      learning: 0,
-      familiar: 0,
-      mastered: 0,
-      unmarked: 0,
-    };
-    for (const point of GRAMMAR_POINTS) {
-      result[state.grammar?.[point.id]?.level ?? 'unmarked'] += 1;
-    }
-    return result;
-  }, [state.grammar]);
+  const grammarSummary = useMemo(
+    () => ({
+      encountered: GRAMMAR_POINTS.filter(
+        (point) => (state.grammarEncounters?.[point.id]?.length ?? 0) > 0,
+      ).length,
+      encounters: GRAMMAR_POINTS.reduce(
+        (sum, point) => sum + (state.grammarEncounters?.[point.id]?.length ?? 0),
+        0,
+      ),
+      noteOpens: GRAMMAR_POINTS.reduce(
+        (sum, point) => sum + (state.grammarNoteOpens?.[point.id] ?? 0),
+        0,
+      ),
+    }),
+    [state.grammarEncounters, state.grammarNoteOpens],
+  );
   const wordEntries = useMemo(
     () =>
       Object.entries(state.words)
@@ -4805,7 +6121,7 @@ function WordsView({
         <h2>Export wordlist</h2>
         <p className="export-note">
           Send this to Muse to get new stories and articles calibrated to what you
-          actually know — words by familiarity, grammar by level, slang flagged.
+          actually know — words by familiarity, grammar by encounter counts, slang flagged.
         </p>
         <ExportControls state={state} />
       </section>
@@ -4814,7 +6130,7 @@ function WordsView({
         <h2>Backup &amp; restore</h2>
         <p className="export-note">
           Your progress lives only in this browser — no account. Download a backup to
-          keep it safe or move to another device: familiarity, grammar levels, your
+          keep it safe or move to another device: familiarity, grammar counts, your
           notes, reading position, settings, and cast voices, all in one file.
           Restoring replaces everything on this device.
         </p>
@@ -4850,8 +6166,8 @@ function WordsView({
         <h2>{filter === 'all' ? 'Words you have met' : `Words: ${filter}`}</h2>
         {visibleWords.length === 0 ? (
           <p className="empty-note">
-            No words here yet. Open a piece and tap any underlined word — it will be saved here
-            with the sentence you met it in.
+            No words here yet. Open a piece and start reading — words in the sentences you
+            reach are saved here as Encountered, with the sentence you met them in.
           </p>
         ) : (
           <div className="word-list">
@@ -4868,7 +6184,12 @@ function WordsView({
                   <span className="word-row-main">
                     <span className="word-row-word">{entry.word}</span>
                     <span className="word-row-reading">
-                      {entry.reading} · {entry.romaji}
+                      {entry.reading} · {entry.romaji} · seen in{' '}
+                      {state.wordEncounters?.[vocabId]?.length ?? progress.encounters.length}{' '}
+                      {(state.wordEncounters?.[vocabId]?.length ?? progress.encounters.length) ===
+                      1
+                        ? 'sentence'
+                        : 'sentences'}
                     </span>
                     <span className="word-row-meaning">{entry.meaning}</span>
                     {lastEncounter && (
@@ -4888,24 +6209,33 @@ function WordsView({
 
       <section className="words-section">
         <h2>
-          Grammar ({grammarCounts.mastered} mastered · {grammarCounts.familiar} familiar ·{' '}
-          {grammarCounts.learning} learning · {grammarCounts.unmarked} unmarked)
+          Grammar ({grammarSummary.encountered}/{GRAMMAR_POINTS.length} encountered ·{' '}
+          {grammarSummary.encounters} sentence encounters · {grammarSummary.noteOpens}{' '}
+          note opens)
         </h2>
         <p className="export-note">
-          Patterns from the pieces you read. Mark how well you know each — it goes in the
-          export so new content reuses what you know and stretches what you're learning.
-          You can also mark from any sentence's grammar notes.
+          Patterns from the pieces you read, counted honestly: sentences you've
+          reached containing each pattern, and how often you've opened its note.
+          Encountering a pattern doesn't mean you noticed it — the counts go in
+          the export as exposure and help signals, not mastery.
         </p>
         <div className="grammar-list">
           {GRAMMAR_POINTS.map((point) => {
-            const level = state.grammar?.[point.id]?.level;
+            const encounters = state.grammarEncounters?.[point.id]?.length ?? 0;
+            const noteOpens = state.grammarNoteOpens?.[point.id] ?? 0;
             return (
-              <details key={point.id} className="grammar-row">
+              <details
+                key={point.id}
+                className="grammar-row"
+                onToggle={(e) => {
+                  if (e.currentTarget.open) onGrammarNoteOpen(point.id);
+                }}
+              >
                 <summary>
                   <span className="grammar-row-pattern">{point.pattern}</span>
                   {point.casual && <span className="meta-chip kind-chip">casual</span>}
-                  <span className={`level-pill${level ? ` gram-${level}` : ''}`}>
-                    {level ?? 'unmarked'}
+                  <span className="grammar-row-counts">
+                    {encounters} seen · {noteOpens} opened
                   </span>
                 </summary>
                 <p className="grammar-row-explanation">{point.explanation}</p>
@@ -4920,11 +6250,7 @@ function WordsView({
                     </span>
                   </p>
                 )}
-                <GrammarLevelSelector
-                  pattern={point.id}
-                  level={level}
-                  onSetGrammarLevel={onSetGrammarLevel}
-                />
+                <GrammarCounts state={state} pattern={point.id} />
               </details>
             );
           })}

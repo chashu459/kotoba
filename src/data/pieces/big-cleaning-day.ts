@@ -13,6 +13,16 @@ export const bigCleaningDay: Piece = {
   level: 'N4-ish',
   estimatedMinutes: 4,
   cast: ['narrator', 'yui', 'ren'],
+  quiz: {
+    question: 'What did Yui and Ren find while cleaning?',
+    options: [
+      'A box with a letter from last year',
+      'A lost set of keys',
+      'An old photograph of the town',
+    ],
+    answerIndex: 0,
+    explanation: 'The box held last year’s letter — they sat down, read it, and laughed.',
+  },
   sentences: [
     s('osd-1',
       [w('fuyu', '冬', 'ふゆ', 'fuyu', [['冬', 'ふゆ']]), p('の'), w('asa', '朝', 'あさ', 'asa', [['朝', 'あさ']]), p('、れんはゆいの'), w('heya', '部屋', 'へや', 'heya', [['部屋', 'へや']]), p('に'), w('kuru', '来た', 'きた', 'kita', [['来', 'き'], ['た']]), p('。'), w('machi', '町', 'まち', 'machi', [['町', 'まち']]), p('はまだ'), w('shizuka', '静かだった', 'しずかだった', 'shizuka datta', [['静', 'しず'], ['かだった']]), p('。')],

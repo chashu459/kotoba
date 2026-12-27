@@ -128,6 +128,7 @@ const vocabList: VocabEntry[] = [
   V('yoyaku', '予約する', 'よやくする', 'yoyaku suru', 'to reserve; to book', 'suru verb', '予約 (reservation) + する. 予約した = booked (past); 予約して = te-form; 予約しておく = book in advance (and have it done).', ['レストランを予約した。', 'I booked a restaurant.']),
   V('hou', '方', 'ほう', 'hō', 'side; direction; (better) option', 'noun', '方 = side/direction; also the option chosen. Pattern: [verb in past form] + 方（ほう）がいい = it is better to do ~, a gentle recommendation. The past-form verb is a separate word: 予約した方がいい = better to reserve. 〜の方が = the ~ side/option, used in comparisons.'),
   V('boku', '僕', 'ぼく', 'boku', 'I (male, casual-polite)', 'pronoun', 'Softer than 俺, less formal than 私. Common for men with friends.'),
+  V('watashi', '私', 'わたし', 'watashi', 'I; me', 'pronoun', 'Neutral-polite I. 僕 is softer masculine, 俺 rougher; 私 works almost everywhere.'),
   V('tanoshimi', '楽しみ', 'たのしみ', 'tanoshimi', 'looking forward to it; pleasure', 'noun / na-adjective', '楽しみだなあ = "I\'m really looking forward to it." 楽しみにしている = I\'m looking forward to ~.'),
   V('tamani', 'たまに', 'たまに', 'tama ni', 'occasionally; once in a while', 'adverb', 'たまには〜もいい = once in a while, ~ is nice too.'),
   V('nonbiri', 'のんびり', 'のんびり', 'nonbiri', 'relaxed; leisurely; laid-back', 'adverb / suru verb', 'のんびりする = to take it easy. A beloved weekend word.'),
@@ -340,6 +341,15 @@ const vocabList: VocabEntry[] = [
   V('mikan', 'みかん', 'みかん', 'mikan', 'mandarin orange', 'noun', 'A winter and New Year staple in Japan, eaten at home in the cold months.', ['お正月にみかんを食べる。', 'We eat mikan at New Year.']),
   V('ocha', 'お茶', 'おちゃ', 'ocha', 'tea', 'noun', 'お茶を飲む = drink tea; お茶を入れる = make/brew tea. The お is polite and standard here.', ['温かいお茶を飲んだ。', 'I drank warm tea.']),
   V('nomu', '飲む', 'のむ', 'nomu', 'to drink', 'godan verb', 'Te-form is 飲んで (nonde), past 飲んだ — the む becomes ん, like 読む.', ['お茶を全部飲んだ。', 'I drank all the tea.']),
+  // Year-end shopping (added Dec 28)
+  V('misaki', '美咲', 'みさき', 'Misaki', 'Misaki (name)', 'proper noun (name)', 'A woman\'s name: 美 (beautiful) + 咲 (bloom). Name readings are unpredictable, so it carries furigana until familiar.'),
+  V('risuto', 'リスト', 'りすと', 'risuto', 'list', 'noun', 'From English. リストを見る = look at a list; 買い物リスト = shopping list.'),
+  V('motsu', '持つ', 'もつ', 'motsu', 'to hold; to carry', 'godan verb', '袋を持つ = carry a bag. 持っている = have / be holding.'),
+  V('omoi', '重い', 'おもい', 'omoi', 'heavy', 'i-adjective', 'Opposite: 軽い (light). Also for serious topics: 重い話.'),
+  V('ichigatsu', '一月', 'いちがつ', 'ichigatsu', 'January', 'noun', 'Months are number + 月 (がつ): 一月 January, 二月 February. 一月三日 = January 3.'),
+  V('mikka', '三日', 'みっか', 'mikka', 'the 3rd (day of the month); three days', 'noun', 'Native counting for days: 一日（ついたち） the 1st, 二日（ふつか） the 2nd, 三日（みっか） the 3rd.'),
+  V('message', 'メッセージ', 'めっせーじ', 'messēji', 'message', 'noun', 'メッセージが届く = a message arrives; メッセージを送る = send a message.'),
+  V('tanoshimi', '楽しみ', 'たのしみ', 'tanoshimi', 'something to look forward to; anticipation', 'noun / na-adjective', '楽しみだ = I am looking forward to it. From 楽しい (fun).'),
   V('warui', '悪い', 'わるい', 'warui', 'bad', 'i-adjective', '悪くない = not bad — often quiet praise. 悪くなかった = it was not bad.', ['大掃除も悪くなかった。', 'The big clean was not bad either.']),
 ];
 
@@ -356,7 +366,7 @@ const KIND_TAGS: Record<string, VocabEntry['kind']> = {
   sugoku: 'slang', // すごく — casual intensifier
   konbini: 'slang', // コンビニ — spoken abbreviation
   reji: 'slang', // レジ — spoken abbreviation
-  aoi: 'name', nihon: 'name', toukyou: 'name', kissatsuki: 'name',
+  aoi: 'name', nihon: 'name', toukyou: 'name', kissatsuki: 'name', misaki: 'name',
 };
 
 export const VOCAB: Record<string, VocabEntry> = Object.fromEntries(

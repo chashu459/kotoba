@@ -58,6 +58,16 @@ export const CHARACTERS: Character[] = [
     speakerLabels: ['れん'],
   },
   {
+    id: 'misaki',
+    name: '美咲',
+    nameRomaji: 'Misaki',
+    description: 'Yui’s friend; first appears by message in 年末の買い物',
+    traits: ['fast', 'warm', 'slangy'],
+    personality: 'Yui’s friend first: quick, warm, a little slangy — her scenes are about the friendship, not about anyone else.',
+    defaultVoiceId: 'ritsu',
+    speakerLabels: ['美咲'],
+  },
+  {
     id: 'aoi',
     name: '葵',
     nameRomaji: 'Aoi',

@@ -1,11 +1,11 @@
-import type { Familiarity, GrammarLevel, LearnerState } from '../types.ts';
+import type { Familiarity, LearnerState } from '../types.ts';
 import { PIECES, VOCAB, sentenceText } from '../data/content.ts';
 import { GRAMMAR_POINTS } from '../data/grammar.ts';
 
 /**
  * Wordlist export, designed to be handed to an AI (e.g. Muse) to
  * generate new reading content calibrated to what the learner knows:
- * words grouped by familiarity, grammar by level, slang/expressions
+ * words grouped by familiarity, grammar by encounter/note-open counts, slang/expressions
  * flagged. JSON for attaching as a file, markdown for pasting into chat.
  */
 
@@ -17,7 +17,18 @@ export interface ExportedWord {
   partOfSpeech: string;
   kind?: 'slang' | 'expression' | 'name';
   familiarity: Familiarity;
+  /**
+   * Distinct sentences containing this word that the learner has
+   * actually reached (reading past counts; tapping isn't required).
+   * For Encountered words this is exposure, not evidence of noticing.
+   */
   encounters: number;
+  /**
+   * Bubble lookups while Familiar/Mastered (furigana hidden).
+   * Curiosity, verification, or a refresher need — a difficulty
+   * signal, not proof the word is unknown.
+   */
+  hiddenLookups: number;
   firstSeen?: string;
   lastSeen?: string;
   exampleSentence?: string;
@@ -36,9 +47,16 @@ export interface ExportedGrammar {
   pattern: string;
   explanation: string;
   casual?: boolean;
-  /** 'unmarked' = in the app's content but learner hasn't rated it. */
-  level: GrammarLevel | 'unmarked';
-  /** Appears in a piece the learner has started reading. */
+  /**
+   * Distinct sentences containing this pattern that the learner has
+   * actually reached. Exposure only — encountering a pattern does not
+   * mean they noticed or know it.
+   */
+  encounters: number;
+  /** Times the learner opened this pattern's grammar note. */
+  noteOpens: number;
+  /** Appears in a piece the learner has started reading (or has
+   * actually reached a sentence containing it). */
   seenInReadPiece: boolean;
   example: string;
   exampleTranslation: string;
@@ -51,8 +69,14 @@ export interface MogumoguExport {
   summary: {
     totalWords: number;
     byFamiliarity: Record<Familiarity, number>;
+    /** Distinct word-in-sentence encounters across all words. */
+    wordEncounters: number;
+    /** Bubble lookups of furigana-hidden (Familiar/Mastered) words. */
+    hiddenWordLookups: number;
     totalGrammarPoints: number;
-    grammarByLevel: Record<GrammarLevel | 'unmarked', number>;
+    grammarEncountered: number;
+    grammarEncounters: number;
+    grammarNoteOpens: number;
     readingTimeSeconds: number;
     piecesFinished: number;
     piecesStarted: { title: string; progress: number; completed: boolean }[];
@@ -64,13 +88,6 @@ export interface MogumoguExport {
 }
 
 const FAMILIARITY_ORDER: Familiarity[] = ['mastered', 'familiar', 'recognized', 'encountered'];
-const GRAMMAR_ORDER: (GrammarLevel | 'unmarked')[] = [
-  'mastered',
-  'familiar',
-  'learning',
-  'unmarked',
-];
-
 export function buildExport(state: LearnerState): MogumoguExport {
   const words: ExportedWord[] = Object.entries(state.words)
     .filter(([id]) => VOCAB[id])
@@ -86,7 +103,8 @@ export function buildExport(state: LearnerState): MogumoguExport {
         partOfSpeech: entry.partOfSpeech,
         kind: entry.kind,
         familiarity: progress.level,
-        encounters: progress.encounters.length,
+        encounters: state.wordEncounters?.[id]?.length ?? progress.encounters.length,
+        hiddenLookups: progress.hiddenLookups ?? 0,
         firstSeen: times.length ? new Date(Math.min(...times)).toISOString() : undefined,
         lastSeen: progress.lastSeenAt
           ? new Date(progress.lastSeenAt).toISOString()
@@ -118,21 +136,19 @@ export function buildExport(state: LearnerState): MogumoguExport {
     pattern: point.pattern,
     explanation: point.explanation,
     casual: point.casual,
-    level: (state.grammar?.[point.id]?.level ?? 'unmarked') as GrammarLevel | 'unmarked',
-    seenInReadPiece: point.examples.some((e) => readPieceIds.has(e.pieceId)),
+    encounters: state.grammarEncounters?.[point.id]?.length ?? 0,
+    noteOpens: state.grammarNoteOpens?.[point.id] ?? 0,
+    seenInReadPiece:
+      (state.grammarEncounters?.[point.id]?.length ?? 0) > 0 ||
+      point.examples.some((e) => readPieceIds.has(e.pieceId)),
     example: point.examples[0]?.sentence ?? '',
     exampleTranslation: point.examples[0]?.translation ?? '',
   })).sort(
-    (a, b) => GRAMMAR_ORDER.indexOf(a.level) - GRAMMAR_ORDER.indexOf(b.level),
+    (a, b) =>
+      b.encounters - a.encounters ||
+      b.noteOpens - a.noteOpens ||
+      a.pattern.localeCompare(b.pattern),
   );
-
-  const grammarByLevel: Record<GrammarLevel | 'unmarked', number> = {
-    learning: 0,
-    familiar: 0,
-    mastered: 0,
-    unmarked: 0,
-  };
-  for (const point of grammar) grammarByLevel[point.level] += 1;
 
   const piecesStarted = PIECES.filter((p) => state.pieces[p.id]).map((p) => ({
     title: p.title,
@@ -162,8 +178,12 @@ export function buildExport(state: LearnerState): MogumoguExport {
     summary: {
       totalWords: words.length,
       byFamiliarity,
+      wordEncounters: words.reduce((sum, w) => sum + w.encounters, 0),
+      hiddenWordLookups: words.reduce((sum, w) => sum + w.hiddenLookups, 0),
       totalGrammarPoints: grammar.length,
-      grammarByLevel,
+      grammarEncountered: grammar.filter((g) => g.encounters > 0).length,
+      grammarEncounters: grammar.reduce((sum, g) => sum + g.encounters, 0),
+      grammarNoteOpens: grammar.reduce((sum, g) => sum + g.noteOpens, 0),
       readingTimeSeconds: Object.values(state.pieces).reduce((sum, p) => sum + p.seconds, 0),
       piecesFinished: piecesStarted.filter((p) => p.completed).length,
       piecesStarted,
@@ -180,11 +200,17 @@ export function exportToMarkdown(data: MogumoguExport): string {
     `# Mogumogu wordlist (${data.exportedAt.slice(0, 10)})`,
     '',
     `${summary.totalWords} words met · ${summary.piecesFinished} pieces finished · ` +
-      `grammar: ${summary.grammarByLevel.mastered} mastered, ${summary.grammarByLevel.familiar} familiar, ` +
-      `${summary.grammarByLevel.learning} learning, ${summary.grammarByLevel.unmarked} unmarked`,
+      `grammar: ${summary.grammarEncountered}/${summary.totalGrammarPoints} patterns encountered ` +
+      `(${summary.grammarEncounters} sentence encounters, ${summary.grammarNoteOpens} note opens)`,
     '',
     'Familiarity = recognition while reading (judged by weaker of meaning/reading). ' +
-      'Generate content mostly from Familiar/Mastered, recycle Recognized, introduce few Encountered/new.',
+      'Encountered includes every word in sentences the learner has read past, tapped or not — ' +
+      'exposure, not evidence they noticed or know it; higher levels are manually marked. ' +
+      'Generate content mostly from Familiar/Mastered, recycle Recognized, introduce few Encountered/new. ' +
+      'Grammar counts are exposure/help signals, not mastery: encounters = distinct sentences reached ' +
+      'containing the pattern (may not have been noticed), note opens = times its explanation was opened. ' +
+      'hiddenLookups = bubble lookups while a word was Familiar/Mastered (furigana hidden); ' +
+      'that can be curiosity or verification, but repeated lookups suggest the fade may be premature.',
   ];
 
   for (const level of FAMILIARITY_ORDER) {
@@ -193,24 +219,28 @@ export function exportToMarkdown(data: MogumoguExport): string {
     if (group.length === 0) lines.push('(none)');
     for (const w of group) {
       const tag = w.kind ? ` [${w.kind}]` : '';
-      lines.push(`- ${w.word}（${w.reading}）= ${w.meaning}${tag}`);
+      const hidden =
+        w.hiddenLookups > 0
+          ? ` — looked up while furigana hidden ${w.hiddenLookups}×`
+          : '';
+      lines.push(`- ${w.word}（${w.reading}）= ${w.meaning}${tag}${hidden}`);
       if (w.note) lines.push(`  - My note: ${w.note}`);
     }
   }
 
-  for (const level of GRAMMAR_ORDER) {
-    const group = data.grammar.filter((g) => g.level === level);
-    lines.push('', `## Grammar — ${level} (${group.length})`, '');
-    if (group.length === 0) lines.push('(none)');
-    if (level === 'unmarked') {
-      // Compact: patterns only, these are "in the app, not yet rated".
-      lines.push(group.map((g) => g.pattern).join('、'));
-    } else {
-      for (const g of group) {
-        lines.push(`- ${g.pattern}${g.casual ? ' [casual]' : ''} — ${g.explanation}`);
-      }
-    }
+  const encounteredGrammar = data.grammar.filter((g) => g.encounters > 0 || g.noteOpens > 0);
+  const unseenGrammar = data.grammar.filter((g) => g.encounters === 0 && g.noteOpens === 0);
+  lines.push('', `## Grammar — encountered (${encounteredGrammar.length})`, '');
+  if (encounteredGrammar.length === 0) lines.push('(none)');
+  for (const g of encounteredGrammar) {
+    lines.push(
+      `- ${g.pattern}${g.casual ? ' [casual]' : ''} — seen in ${g.encounters} ` +
+        `${g.encounters === 1 ? 'sentence' : 'sentences'}, note opened ${g.noteOpens}× — ${g.explanation}`,
+    );
   }
+  lines.push('', `## Grammar — not yet encountered (${unseenGrammar.length})`, '');
+  // Compact: patterns only, these exist in the app but haven't been reached.
+  lines.push(unseenGrammar.length ? unseenGrammar.map((g) => g.pattern).join('、') : '(none)');
 
   if (data.sentenceNotes.length > 0) {
     lines.push('', `## My sentence notes (${data.sentenceNotes.length})`, '');

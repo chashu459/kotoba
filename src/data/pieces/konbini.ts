@@ -14,6 +14,16 @@ export const konbini: Piece = {
   estimatedMinutes: 6,
   cast: ['narrator', 'aoi', 'konbini-man'],
   series: '連載 · 第1話',
+  quiz: {
+    question: 'What did the man reveal tonight?',
+    options: [
+      'He is the store’s new manager',
+      'He worked at this store thirty years ago, with the woman in the photo',
+      'He comes every night for the pudding discount',
+    ],
+    answerIndex: 1,
+    explanation: '「三十年前、ここで働いていたんです。彼女と一緒に」 — and the rest comes tomorrow at 2 a.m.',
+  },
   sentences: [
     s('kb-1',
       [w('gozen', '午前', 'ごぜん', 'gozen', [['午前', 'ごぜん']]), w('niji', '二時', 'にじ', 'niji', [['二時', 'にじ']]), p('、'), w('konbini', 'コンビニ', 'こんびに', 'konbini'), p('の'), w('jidoudoa', '自動ドア', 'じどうどあ', 'jidō doa', [['自動', 'じどう'], ['ドア']]), p('が'), w('aku', '開く', 'あく', 'aku', [['開', 'あ'], ['く']]), w('oto', '音', 'おと', 'oto', [['音', 'おと']]), p('で、'), w('aoi', '葵', 'あおい', 'Aoi', [['葵', 'あおい']]), p('は'), w('kao', '顔', 'かお', 'kao', [['顔', 'かお']]), p('を'), w('ageru', '上げた', 'あげた', 'ageta', [['上', 'あ'], ['げた']], 'raised (her face) — looked up'), p('。')],

@@ -52,8 +52,8 @@ in-progress piece, then もちスケジュール (Mochi schedule): the
 week's pieces as a vertical agenda (one row per day with title,
 serial label, and read state; today highlighted; prev/next week;
 tap a day for a preview popup), then もちの棚 (Mochi shelf): the ongoing
-serials the learner follows (all of them by default; unfollow from a
-serial's home page), one row each with cover thumbnail, cadence, and
+serials on the learner's reading list (all of them by default; add or
+remove from a serial's home page), one row each with cover thumbnail, cadence, and
 read progress, tapping through to its home page. Finished serials
 (`status: 'complete'` in `src/data/content.ts`) retire to a muted
 完結 Completed shelf below it, shown only once one exists. **もちの保存庫 (Mochi storage)** (`#/browse`) holds the full
@@ -67,8 +67,9 @@ Detailed/Compact/Grid layouts (persisted). Each serial also has a
 **home page** (`#/serial/<id>`, tap its chip on any card or preview):
 cover art, a spoiler-free blurb, the cast with the voice each character
 currently speaks in, episodes in story order with read states, a
-Start/Continue button for the first unread piece, and a Follow/Following
-toggle for the Mochi shelf (ongoing serials only). The page is themed in
+Start/Continue button for the first unread piece, and a
+＋ Reading list / ✓ On reading list toggle for the Mochi shelf
+(ongoing serials only). The page is themed in
 the serial's colour (tinted background, accent headings/chips/buttons);
 the 今日のもち showcase card carries its serial's cover and accent too,
 and preview popups open with the cover. Cover art lives in
@@ -88,7 +89,7 @@ contexts.
   translation, and chunks sit next to them, so any preset can be
   customized mid-read. Chunked sentences (Guided, or 区切り on one
   sentence) always carry romaji under each chunk; English appears in
-  the chunks only when translation is on/revealed, replacing the
+  the chunks only when translation is on for that sentence, replacing the
   full-sentence romaji/translation lines. Romaji is a transitional
   aid you can keep as long as it helps. The reader's colours follow the
   piece's serial by default (accents, dock, progress, sheets, a subtle
@@ -97,7 +98,19 @@ contexts.
   All of it — theme, reading defaults, voice, wordlist export,
   backup/restore, help — is also in **設定 Settings**, the gear in the
   home header, so nothing requires opening a piece first.
-- **Tap a word** → bottom sheet (side panel on desktop): reading, romaji,
+- **Tap a word** → two tap modes in 読み方 Reading settings (dock +
+  home), no direct-to-sheet. Default 吹き出し Bubble: a small bubble
+  anchored to the exact word tapped (caret tracks it even when the
+  bubble clamps to a screen edge) with reading, romaji, and short
+  meaning; tapping the bubble opens the full dictionary sheet (side
+  panel on desktop), tapping elsewhere or scrolling dismisses it. The
+  bubble also has a compact ふりがな toggle — the familiarity fade for
+  that word (on = Recognized, off = Familiar), applied immediately
+  while the bubble stays open.
+  ふりがな Furigana mode: tapping a word toggles that occurrence's
+  furigana inline for the session — overriding the familiarity fade
+  and the global furigana setting either way; tap again to restore.
+  The sheet has: reading, romaji,
   meaning, dictionary form, part of speech, a **conjugation breakdown**
   when the met form is inflected (form name + stem/ending split, e.g.
   予約し+た → 予約する, 笑って+いた → 笑う), grammar notes anchored on
@@ -123,7 +136,7 @@ contexts.
   Light/Guided, furigana always fades for Familiar/Mastered words —
   tapping the word still shows its reading. Romaji is
   sentence/chunk-level, so it does not fade per word.
-- **Tap a sentence** (or 解説 Explain) → sheet with furigana, romaji, natural
+- **解説 Explain** under a sentence → sheet with furigana, romaji, natural
   translation, chunk-by-chunk breakdown, vocabulary list, and concise
   grammar notes. Close and keep reading.
 - **Chunked reading** (the Guided preset, or the Chunks toggle in any
@@ -133,8 +146,9 @@ contexts.
   **inline** as wrapped groups — Japanese phrase on top, its romaji and
   English meaning directly beneath (each following its toggle), subtle
   alternating tint so boundaries stay visible. Words remain tappable
-  inside their chunk, and tapping the sentence still opens its sheet,
-  where the chunk-by-chunk breakdown keeps the detailed row list.
+  inside their chunk; the sentence sheet (解説 Explain only — tapping
+  the sentence/chunk background does nothing) keeps the detailed
+  chunk-by-chunk row list.
 - **Audio**: play a sentence or the whole passage (current sentence
   highlights, next line preloaded so dialogue flows without gaps),
   pause/stop, 0.7×/0.85×/1× speed. Two sources, toggled in the 声 voice
@@ -186,7 +200,31 @@ contexts.
 
 **Words & progress** — lightweight on purpose: reading time, words met,
 pieces finished, familiarity breakdown, recently read, and every word you've
-tapped with the sentence you met it in. No streaks, no dashboard bloat.
+met with the sentence you met it in and how many distinct sentences you've
+seen it in. Words are Encountered by default: every vocabulary word in a
+sentence you actually reach in the reader is recorded (deduped by sentence
+id, like grammar encounters, so leaving/returning/re-reading never
+recounts), tapped or not. Manual marking only moves a word up —
+encountering never downgrades Recognized/Familiar/Mastered. No streaks, no
+dashboard bloat.
+
+**Reflection quiz** — the おわり footer offers an optional 振り返り:
+three questions, one at a time: reading and meaning are self-grade
+reveals (word shown with no furigana, tap to reveal, Got it / Didn't),
+and an authored what-happened gist question in each piece's `quiz`
+field stays multiple choice. Words bubbled/looked up this session are
+preferred, else piece vocabulary not yet Familiar/Mastered. No score
+or streak, skip any question or the whole quiz, and answers alone
+change nothing. At the result, only the word whose reading was
+self-graded Got it is
+offered, pre-selected, for hiding its furigana — confirming marks it
+Familiar. Not looking a word up only proves the furigana worked, so
+other words are never offered blindly. Conversely, the bubble's
+ふりがな toggle can bring a Familiar word's furigana back
+(Recognized) at any time. Bubble lookups of furigana-hidden words
+are counted silently (`hiddenLookups`, included in the wordlist
+export) as a difficulty/verification signal — a glance may be mere
+curiosity, so nothing ever downgrades automatically.
 
 **Sharing & onboarding** — no accounts, no comments board: each reader's
 progress lives in their own browser. A first-run "How it works" sheet
@@ -211,11 +249,13 @@ sentences have none.
 **Grammar & slang tracking** — yes, tracked, but lightly. The grammar
 registry is derived from the per-sentence grammar notes (same pattern =
 same point, examples collected), so adding a note to a sentence adds it to
-the tracker with no second list to maintain. Each point can be marked
-**Learning** (still need the note) / **Familiar** (recognize while reading)
-/ **Mastered** (could use it yourself) — three levels, no "encountered",
-unmarked until you rate it. Mark from the Grammar section in Words &
-progress, directly in a sentence's grammar notes, or from the word sheet.
+the tracker with no second list to maintain. There are no manual grammar
+levels — encountering a pattern doesn't mean you noticed it, so the app
+keeps honest counts instead: **encounters** (distinct sentences containing
+the pattern that you've actually reached in the reader, deduped by
+sentence id, so leaving/returning/re-reading never recounts) and **note
+opens** (how often you've expanded its explanation). Counts show in
+sentence/word sheets and the Grammar section in Words & progress.
 Grammar notes are **anchored** to the exact phrase they explain
 (`anchor` on the note): the note attaches to the last vocabulary word
 the phrase overlaps — its head morpheme (はず for あるはずだ, 前 for
@@ -237,14 +277,16 @@ the tag shows in the word sheet and in the export.
 (`mogumogu-wordlist-YYYY-MM-DD.json`) or **Copy markdown** for pasting into
 chat. The intended workflow: export → send to Muse → get new stories and
 articles generated calibrated to your current knowledge (mostly
-Familiar/Mastered words and grammar, Recognized/Learning recycled, a few
+Familiar/Mastered words, Recognized recycled, grammar calibrated from
+encounter/note-open counts, a few
 new items introduced). JSON shape:
 
 ```jsonc
 {
   "exportedAt": "2026-12-26T…", "app": "mogumogu", "version": 1,
-  "summary": { "totalWords": 42, "byFamiliarity": {…},
-               "totalGrammarPoints": 67, "grammarByLevel": {…},
+  "summary": { "totalWords": 42, "byFamiliarity": {…}, "wordEncounters": 87,
+               "totalGrammarPoints": 113, "grammarEncountered": 20,
+               "grammarEncounters": 45, "grammarNoteOpens": 12,
                "readingTimeSeconds": 1234, "piecesFinished": 2,
                "piecesStarted": [{ "title": "…", "progress": 0.5, "completed": false }] },
   "words":   [{ "word": "映画館", "reading": "えいがかん", "romaji": "eigakan",
@@ -253,29 +295,33 @@ new items introduced). JSON shape:
                 "familiarity": "familiar", "encounters": 3,
                 "firstSeen": "…", "lastSeen": "…", "exampleSentence": "…" }],
   "grammar": [{ "pattern": "〜ちゃった", "explanation": "…", "casual": true,
-                "level": "learning|familiar|mastered|unmarked",
+                "encounters": 4, "noteOpens": 2,
                 "seenInReadPiece": true,
                 "example": "…", "exampleTranslation": "…" }]
 }
 ```
 
-Words are sorted by familiarity (Mastered first), then encounter count;
-grammar by level. `unmarked` grammar is included so the generator knows
-what patterns exist in the app but you haven't rated — `seenInReadPiece`
-says whether it appeared in something you've started. The markdown version
-groups words by familiarity as `word（reading）= meaning` lines (slang
-tagged), lists marked grammar with explanations, and compresses unmarked
-grammar to a pattern list.
+Words are sorted by familiarity (Mastered first), then encounter count
+(distinct sentences reached containing the word — Encountered is exposure
+from reading past, not evidence of noticing; higher levels are manually
+marked); grammar by encounter count, then note opens. Not-yet-encountered grammar
+is included so the generator knows what patterns exist in the app but you
+haven't reached — `seenInReadPiece` says whether it appeared in something
+you've started. Grammar counts are exposure/help signals, not mastery.
+The markdown version groups words by familiarity as
+`word（reading）= meaning` lines (slang tagged), lists encountered grammar
+with counts and explanations, and compresses not-yet-encountered grammar
+to a pattern list.
 
 **Persistence** — `localStorage` only (key `kotoba-learner-v1`, deliberately
 kept from before the rename so existing progress survives it): assistance level and toggles, speech
 rate, audio source, VOICEVOX selection, per-character cast voices and chosen device voice, per-piece scroll position/progress/reading time, word familiarity with
-encounter contexts, grammar levels, personal notes, onboarding state.
+encounter contexts and per-word reached-sentence ids, grammar encounter/note-open counts, personal notes, onboarding state.
 Refreshing mid-piece returns you to the same sentence
 (hash routes: `#/read/<piece-id>`, `#/words`).
 
 **Backup & restore** — in 設定 Settings (home gear) and Words & progress: **Download backup** saves the
-full state (familiarity, grammar levels, notes, reading position,
+full state (familiarity, grammar counts, notes, reading position,
 settings, cast voices) as `mogumogu-backup-YYYY-MM-DD.json` (backups
 from before the rename, `kotoba-backup-*.json`, still restore fine);
 **Restore from file…** validates the file, asks for confirmation (it

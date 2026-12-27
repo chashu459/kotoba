@@ -13,6 +13,16 @@ export const weekendMovie: Piece = {
   level: 'N4-ish',
   estimatedMinutes: 4,
   cast: ['yui', 'ren'],
+  quiz: {
+    question: 'Why does Yui want to see the movie again?',
+    options: [
+      'It made her cry at the final scene',
+      'She fell asleep halfway through',
+      'Ren has never seen it',
+    ],
+    answerIndex: 0,
+    explanation: 'She saw it with a friend yesterday and cried — good enough for a second viewing.',
+  },
   sentences: [
     s('wm-1',
       [p('ねえ、'), w('shuumatsu', '週末', 'しゅうまつ', 'shūmatsu', [['週末', 'しゅうまつ']]), p('って'), w('yotei', '予定', 'よてい', 'yotei', [['予定', 'よてい']]), w('aru', 'ある', 'ある', 'aru'), p('？')],

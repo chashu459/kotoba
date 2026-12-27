@@ -13,6 +13,16 @@ export const christmas: Piece = {
   level: 'N4-ish',
   estimatedMinutes: 4,
   cast: ['narrator'],
+  quiz: {
+    question: 'How did the narrator spend Christmas morning?',
+    options: [
+      'At a big tree in front of a Tokyo station',
+      'Shopping for cake and lights',
+      'Quietly at home with warm tea',
+    ],
+    answerIndex: 2,
+    explanation: 'No plans — warm tea, a friend’s message, and a quiet snowy morning.',
+  },
   sentences: [
     s('cm-1',
       [w('kurisumasu', 'クリスマス', 'くりすます', 'kurisumasu'), p('の'), w('asa', '朝', 'あさ', 'asa', [['朝', 'あさ']]), p('、'), w('mado', '窓', 'まど', 'mado', [['窓', 'まど']]), p('の'), w('soto', '外', 'そと', 'soto', [['外', 'そと']]), p('は'), w('shizuka', '静かだった', 'しずかだった', 'shizuka datta', [['静', 'しず'], ['かだった']]), p('。')],

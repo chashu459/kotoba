@@ -13,6 +13,16 @@ export const dayAfterChristmas: Piece = {
   level: 'N4-ish',
   estimatedMinutes: 4,
   cast: ['narrator', 'yui', 'ren'],
+  quiz: {
+    question: 'What was Ren’s condition for helping with the big clean?',
+    options: [
+      'Warm tea first, then work',
+      'Cake before the big clean',
+      'A walk before the big clean',
+    ],
+    answerIndex: 1,
+    explanation: '「大掃除の前にケーキね」 — cake first, deal?',
+  },
   sentences: [
     s('dac-1',
       [w('kurisumasu', 'クリスマス', 'くりすます', 'kurisumasu'), p('の'), w('tsuginohi', '次の日', 'つぎのひ', 'tsugi no hi', [['次', 'つぎ'], ['の'], ['日', 'ひ']]), p('、'), w('machi', '町', 'まち', 'machi', [['町', 'まち']]), p('は'), w('sukoshi', '少し', 'すこし', 'sukoshi', [['少', 'すこ'], ['し']]), w('shizuka', '静かだった', 'しずかだった', 'shizuka datta', [['静', 'しず'], ['かだった']]), p('。')],
