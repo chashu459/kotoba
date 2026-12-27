@@ -1,6 +1,6 @@
-import type { Familiarity, GrammarLevel, LearnerState } from '../types';
-import { PIECES, VOCAB } from '../data/content';
-import { GRAMMAR_POINTS } from '../data/grammar';
+import type { Familiarity, GrammarLevel, LearnerState } from '../types.ts';
+import { PIECES, VOCAB, sentenceText } from '../data/content.ts';
+import { GRAMMAR_POINTS } from '../data/grammar.ts';
 
 /**
  * Wordlist export, designed to be handed to an AI (e.g. Muse) to
@@ -21,6 +21,15 @@ export interface ExportedWord {
   firstSeen?: string;
   lastSeen?: string;
   exampleSentence?: string;
+  /** Learner's own note on this word, if any. */
+  note?: string;
+}
+
+export interface ExportedSentenceNote {
+  pieceTitle: string;
+  sentence: string;
+  translation: string;
+  note: string;
 }
 
 export interface ExportedGrammar {
@@ -50,6 +59,8 @@ export interface KotobaExport {
   };
   words: ExportedWord[];
   grammar: ExportedGrammar[];
+  /** Learner's own sentence notes. */
+  sentenceNotes: ExportedSentenceNote[];
 }
 
 const FAMILIARITY_ORDER: Familiarity[] = ['mastered', 'familiar', 'recognized', 'encountered'];
@@ -81,6 +92,7 @@ export function buildExport(state: LearnerState): KotobaExport {
           ? new Date(progress.lastSeenAt).toISOString()
           : undefined,
         exampleSentence: last?.context,
+        note: state.notes?.words[id],
       };
     })
     .sort(
@@ -128,6 +140,21 @@ export function buildExport(state: LearnerState): KotobaExport {
     completed: state.pieces[p.id]?.completed ?? false,
   }));
 
+  const sentenceNotes: ExportedSentenceNote[] = [];
+  for (const piece of PIECES) {
+    for (const sentence of piece.sentences) {
+      const note = state.notes?.sentences[sentence.id];
+      if (note) {
+        sentenceNotes.push({
+          pieceTitle: piece.title,
+          sentence: sentenceText(sentence),
+          translation: sentence.translation,
+          note,
+        });
+      }
+    }
+  }
+
   return {
     exportedAt: new Date().toISOString(),
     app: 'kotoba',
@@ -143,6 +170,7 @@ export function buildExport(state: LearnerState): KotobaExport {
     },
     words,
     grammar,
+    sentenceNotes,
   };
 }
 
@@ -166,6 +194,7 @@ export function exportToMarkdown(data: KotobaExport): string {
     for (const w of group) {
       const tag = w.kind ? ` [${w.kind}]` : '';
       lines.push(`- ${w.word}（${w.reading}）= ${w.meaning}${tag}`);
+      if (w.note) lines.push(`  - My note: ${w.note}`);
     }
   }
 
@@ -180,6 +209,13 @@ export function exportToMarkdown(data: KotobaExport): string {
       for (const g of group) {
         lines.push(`- ${g.pattern}${g.casual ? ' [casual]' : ''} — ${g.explanation}`);
       }
+    }
+  }
+
+  if (data.sentenceNotes.length > 0) {
+    lines.push('', `## My sentence notes (${data.sentenceNotes.length})`, '');
+    for (const n of data.sentenceNotes) {
+      lines.push(`- 「${n.sentence}」(${n.pieceTitle}) — ${n.note}`);
     }
   }
 

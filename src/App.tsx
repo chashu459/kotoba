@@ -19,7 +19,13 @@ import { CATEGORIES, PIECES, SERIALS, VOCAB, pieceVocabIds, sentenceText } from 
 import { GRAMMAR_POINTS } from './data/grammar';
 import { buildExport, copyText, downloadExport, exportToMarkdown } from './lib/export';
 import { conjugationOf } from './lib/conjugation';
-import { formatMinutes, loadState, saveState } from './lib/storage';
+import {
+  downloadBackup,
+  formatMinutes,
+  loadState,
+  parseBackup,
+  saveState,
+} from './lib/storage';
 import {
   VOICE_PREVIEW_TEXT,
   resolveVoice,
@@ -102,6 +108,7 @@ type Sheet =
       focusPattern?: string;
     }
   | { type: 'voice' }
+  | { type: 'help' }
   | null;
 
 function viewFromHash(): View {
@@ -166,11 +173,14 @@ function WordToken({
   token,
   furigana,
   level,
+  hasNote,
   onTap,
 }: {
   token: Token;
   furigana: boolean;
   level?: Familiarity;
+  /** Learner has a personal note on this word: show a subtle dot. */
+  hasNote?: boolean;
   onTap: () => void;
 }) {
   const tap = useTap(onTap);
@@ -179,10 +189,11 @@ function WordToken({
       className={`token token-word${level ? ` fam-${level}` : ''}`}
       role="button"
       tabIndex={0}
-      aria-label={`${token.surface} — word details`}
+      aria-label={`${token.surface} — word details${hasNote ? ' (has your note)' : ''}`}
       {...tap}
     >
       <RubyToken token={token} furigana={furigana} />
+      {hasNote && <span className="note-dot" aria-hidden="true" />}
     </span>
   );
 }
@@ -190,7 +201,9 @@ function WordToken({
 export default function App() {
   const [state, setState] = useState<LearnerState>(loadState);
   const [view, setView] = useState<View>(viewFromHash);
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheet, setSheet] = useState<Sheet>(() =>
+    state.onboarded ? null : { type: 'help' },
+  );
 
   const update = useCallback((fn: (prev: LearnerState) => LearnerState) => {
     setState((prev) => {
@@ -318,6 +331,35 @@ export default function App() {
     [update],
   );
 
+  const setNote = useCallback(
+    (kind: 'words' | 'sentences', id: string, note: string) => {
+      update((prev) => {
+        const notes = {
+          words: { ...(prev.notes?.words ?? {}) },
+          sentences: { ...(prev.notes?.sentences ?? {}) },
+        };
+        if (note.trim()) notes[kind][id] = note;
+        else delete notes[kind][id];
+        return { ...prev, notes };
+      });
+    },
+    [update],
+  );
+
+  const dismissHelp = useCallback(() => {
+    setSheet(null);
+    update((prev) => (prev.onboarded ? prev : { ...prev, onboarded: true }));
+  }, [update]);
+
+  const restoreBackup = useCallback((next: LearnerState) => {
+    saveState(next);
+    setState(next);
+    setSheet(null);
+    setView({ kind: 'library' });
+    if (window.location.hash !== '#/') window.history.pushState(null, '', '#/');
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const setGrammarLevel = useCallback(
     (pattern: string, level: GrammarLevel) => {
       update((prev) => ({
@@ -377,7 +419,12 @@ export default function App() {
   return (
     <div className="app">
       {view.kind === 'library' && (
-        <Library state={state} onOpen={openPiece} onWords={() => navigate({ kind: 'words' })} />
+        <Library
+          state={state}
+          onOpen={openPiece}
+          onWords={() => navigate({ kind: 'words' })}
+          onHelp={() => setSheet({ type: 'help' })}
+        />
       )}
       {view.kind === 'words' && (
         <WordsView
@@ -386,6 +433,8 @@ export default function App() {
           onOpenPiece={openPiece}
           onOpenWord={(vocabId) => openWord(vocabId)}
           onSetGrammarLevel={setGrammarLevel}
+          onHelp={() => setSheet({ type: 'help' })}
+          onRestoreBackup={restoreBackup}
         />
       )}
       {view.kind === 'reader' && currentPiece && (
@@ -410,6 +459,7 @@ export default function App() {
           state={state}
           onClose={() => setSheet(null)}
           onSetFamiliarity={setFamiliarity}
+          onSetNote={(note) => setNote('words', sheet.vocabId, note)}
           onSetGrammarLevel={setGrammarLevel}
           onOpenSentenceGrammar={(piece, sentence, focusPattern) =>
             setSheet({
@@ -428,9 +478,11 @@ export default function App() {
           state={state}
           onClose={() => setSheet(null)}
           onOpenWord={openWord}
+          onSetNote={(note) => setNote('sentences', sheet.sentence.id, note)}
           onSetGrammarLevel={setGrammarLevel}
         />
       )}
+      {sheet?.type === 'help' && <HelpSheet onClose={dismissHelp} />}
       {sheet?.type === 'voice' && (
         <VoiceSheet
           state={state}
@@ -672,10 +724,12 @@ function Library({
   state,
   onOpen,
   onWords,
+  onHelp,
 }: {
   state: LearnerState;
   onOpen: (pieceId: string) => void;
   onWords: () => void;
+  onHelp: () => void;
 }) {
   const [category, setCategory] = useState<string>('all');
   const [serial, setSerial] = useState<string>('all');
@@ -697,10 +751,15 @@ function Library({
           <p className="brand">
             言葉 <span>Kotoba</span>
           </p>
-          <button type="button" className="nav-button" onClick={onWords}>
-            Words &amp; progress
-            {wordCount > 0 && <span className="badge">{wordCount}</span>}
-          </button>
+          <span className="hero-actions">
+            <button type="button" className="nav-button" onClick={onHelp}>
+              How it works
+            </button>
+            <button type="button" className="nav-button" onClick={onWords}>
+              Words &amp; progress
+              {wordCount > 0 && <span className="badge">{wordCount}</span>}
+            </button>
+          </span>
         </div>
         <h1>Read Japanese you actually want to finish.</h1>
         <p className="hero-sub">
@@ -816,7 +875,8 @@ function Library({
       <footer className="library-footer">
         <p>
           Assistance fades with you: <strong>Independent</strong> (Japanese only),{' '}
-          <strong>Light</strong> (furigana), <strong>Guided</strong> (romaji + translation).
+          <strong>Light</strong> (furigana), <strong>Guided</strong> (inline chunks with
+          romaji + meaning).
           Tap any underlined word, or a whole sentence, whenever you want help.
         </p>
       </footer>
@@ -1109,24 +1169,29 @@ function Reader({
               className={`sentence-block${playingIndex === index ? ' playing' : ''}`}
             >
               {sentence.speaker && <p className="speaker">{sentence.speaker}</p>}
-              {settings.chunked ? (
-                <ChunkList chunks={sentence.chunks} showRomaji={settings.romaji} />
-              ) : (
-                <SentenceText
-                  sentence={sentence}
-                  furigana={settings.furigana}
-                  hideFamiliarFurigana={state.hideFamiliarFurigana !== false}
-                  state={state}
-                  onOpenWord={(token) =>
-                    token.vocabId && onOpenWord(token.vocabId, piece, sentence, token)
-                  }
-                  onOpenSentence={() => onOpenSentence(sentence, index)}
-                />
-              )}
+              <SentenceText
+                sentence={sentence}
+                furigana={settings.furigana}
+                chunked={settings.chunked}
+                showChunkRomaji={settings.romaji}
+                showChunkMeaning={settings.translation}
+                hideFamiliarFurigana={state.hideFamiliarFurigana !== false}
+                state={state}
+                onOpenWord={(token) =>
+                  token.vocabId && onOpenWord(token.vocabId, piece, sentence, token)
+                }
+                onOpenSentence={() => onOpenSentence(sentence, index)}
+              />
               {settings.romaji && !settings.chunked && (
                 <p className="sentence-romaji">{sentence.romaji}</p>
               )}
-              {showTranslation && !settings.chunked && <p className="sentence-translation">{sentence.translation}</p>}
+              {/* In chunked view the per-chunk meanings already carry the
+                  translation; the full sentence translation only appears
+                  when explicitly revealed. */}
+              {(revealedTranslations.has(sentence.id) ||
+                (showTranslation && !settings.chunked)) && (
+                <p className="sentence-translation">{sentence.translation}</p>
+              )}
               <div className="sentence-actions">
                 <ListenIconButton
                   label="Listen to this sentence"
@@ -1134,7 +1199,7 @@ function Reader({
                   playing={playingIndex === index}
                   onClick={() => playSentence(sentence, index)}
                 />
-                {!settings.translation && !settings.chunked && (
+                {!settings.translation && (
                   <button
                     type="button"
                     className="sentence-action"
@@ -1147,8 +1212,16 @@ function Reader({
                   type="button"
                   className="sentence-action"
                   onClick={() => onOpenSentence(sentence, index)}
+                  aria-label={
+                    state.notes?.sentences[sentence.id]
+                      ? 'Explain this sentence (has your note)'
+                      : undefined
+                  }
                 >
                   解説 Explain
+                  {state.notes?.sentences[sentence.id] && (
+                    <span className="note-dot" aria-hidden="true" />
+                  )}
                 </button>
               </div>
             </section>
@@ -1348,6 +1421,9 @@ function grammarForToken(sentence: Sentence, token: Token): GrammarNote[] {
 function SentenceText({
   sentence,
   furigana,
+  chunked = false,
+  showChunkRomaji = false,
+  showChunkMeaning = false,
   hideFamiliarFurigana,
   state,
   onOpenWord,
@@ -1355,6 +1431,15 @@ function SentenceText({
 }: {
   sentence: Sentence;
   furigana: boolean;
+  /**
+   * Guided/chunked view: phrases flow inline as wrapped groups, each with
+   * its romaji and English meaning underneath, instead of one row per
+   * chunk. Words stay tappable inside their chunk; tapping elsewhere in
+   * the sentence still opens the sentence sheet.
+   */
+  chunked?: boolean;
+  showChunkRomaji?: boolean;
+  showChunkMeaning?: boolean;
   /** Fade furigana on Familiar/Mastered words (training wheels off). */
   hideFamiliarFurigana: boolean;
   state: LearnerState;
@@ -1362,33 +1447,97 @@ function SentenceText({
   onOpenSentence: () => void;
 }) {
   const tap = useTap(onOpenSentence);
+
+  const renderToken = (token: Token, key: string) =>
+    token.vocabId ? (
+      <WordToken
+        key={key}
+        token={token}
+        furigana={
+          furigana &&
+          !(
+            hideFamiliarFurigana &&
+            (state.words[token.vocabId]?.level === 'familiar' ||
+              state.words[token.vocabId]?.level === 'mastered')
+          )
+        }
+        level={state.words[token.vocabId]?.level}
+        hasNote={Boolean(state.notes?.words[token.vocabId])}
+        onTap={() => onOpenWord(token)}
+      />
+    ) : (
+      <span key={key} className="token">
+        <RubyToken token={token} furigana={furigana} />
+      </span>
+    );
+
+  if (!chunked) {
+    return (
+      <p
+        className="sentence-text"
+        role="button"
+        tabIndex={0}
+        aria-label="Sentence — tap for explanation"
+        {...tap}
+      >
+        {sentence.tokens.map((token, i) => renderToken(token, String(i)))}
+      </p>
+    );
+  }
+
+  // Partition tokens into chunks by character offset. Chunk boundaries
+  // can fall inside a plain token (particles/punctuation spans like
+  // "、れんはゆいの"), so plain tokens are split at the boundary;
+  // vocabulary tokens never straddle one in the authored content.
+  const groups: { chunk: Chunk; tokens: Token[] }[] = sentence.chunks.map(
+    (chunk) => ({ chunk, tokens: [] }),
+  );
+  const boundaries: number[] = [];
+  let chunkEnd = 0;
+  for (const chunk of sentence.chunks) {
+    chunkEnd += chunk.jp.length;
+    boundaries.push(chunkEnd);
+  }
+  let pos = 0;
+  for (const token of sentence.tokens) {
+    let rest = token.surface;
+    let restStart = pos;
+    pos += token.surface.length;
+    while (rest.length > 0) {
+      const groupIndex = boundaries.findIndex((end) => restStart < end);
+      const index = groupIndex === -1 ? groups.length - 1 : groupIndex;
+      const room = boundaries[index] - restStart;
+      const take = room > 0 ? Math.min(rest.length, room) : rest.length;
+      const piece = rest.slice(0, take);
+      groups[index].tokens.push(
+        piece === token.surface ? token : { ...token, surface: piece, ruby: undefined },
+      );
+      rest = rest.slice(take);
+      restStart += take;
+    }
+  }
+
   return (
     <p
-      className="sentence-text"
+      className="sentence-text chunked"
       role="button"
       tabIndex={0}
-      aria-label="Sentence — tap for explanation"
+      aria-label="Sentence in chunks — tap for explanation"
       {...tap}
     >
-      {sentence.tokens.map((token, i) => (
-        <span key={i}>
-          {token.vocabId ? (
-            <WordToken
-              token={token}
-              furigana={
-                furigana &&
-                !(
-                  hideFamiliarFurigana &&
-                  (state.words[token.vocabId]?.level === 'familiar' ||
-                    state.words[token.vocabId]?.level === 'mastered')
-                )
-              }
-              level={state.words[token.vocabId]?.level}
-              onTap={() => onOpenWord(token)}
-            />
-          ) : (
-            <span className="token">
-              <RubyToken token={token} furigana={furigana} />
+      {groups.map(({ chunk, tokens }, i) => (
+        <span key={i} className="inline-chunk">
+          <span className="inline-chunk-jp" lang="ja">
+            {tokens.map((token, j) => renderToken(token, `${i}-${j}`))}
+          </span>
+          {(showChunkRomaji || showChunkMeaning) && (
+            <span className="inline-chunk-meta">
+              {showChunkRomaji && (
+                <span className="inline-chunk-romaji">{chunk.romaji}</span>
+              )}
+              {showChunkMeaning && (
+                <span className="inline-chunk-meaning">{chunk.meaning}</span>
+              )}
             </span>
           )}
         </span>
@@ -1457,9 +1606,10 @@ function SheetShell({
 }
 
 /**
- * Interlinear chunk list: Japanese first, then romaji (when enabled) and the
- * English meaning directly beneath — always visible, no tap-to-reveal.
- * Shared by the reader's chunk mode and the sentence sheet.
+ * Interlinear chunk list for the sentence sheet's detailed breakdown:
+ * Japanese first, then romaji and the English meaning directly beneath —
+ * always visible, no tap-to-reveal. The reader's Guided view renders the
+ * same chunks inline instead (see SentenceText).
  */
 function ChunkList({ chunks, showRomaji }: { chunks: Chunk[]; showRomaji: boolean }) {
   return (
@@ -1766,11 +1916,176 @@ function UsageText({ usage }: { usage: string }) {
   );
 }
 
+
+/**
+ * Personal note editor (word or sentence). Autosaves as you type
+ * (debounced) and on blur; emptying the box deletes the note. Local
+ * state is the source of truth while typing so the caret never fights
+ * a parent re-render.
+ */
+function NoteEditor({
+  initialNote,
+  placeholder,
+  onSave,
+}: {
+  initialNote?: string;
+  placeholder: string;
+  onSave: (note: string) => void;
+}) {
+  const [value, setValue] = useState(initialNote ?? '');
+  const [saved, setSaved] = useState(false);
+  const timer = useRef<number | null>(null);
+  const save = useCallback(
+    (note: string) => {
+      onSave(note);
+      setSaved(true);
+    },
+    [onSave],
+  );
+  useEffect(
+    () => () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+  return (
+    <div className="sheet-section note-section">
+      <h3>
+        My note{' '}
+        {saved && value.trim() && (
+          <span className="note-saved" role="status">
+            saved
+          </span>
+        )}
+      </h3>
+      <textarea
+        className="note-textarea"
+        value={value}
+        placeholder={placeholder}
+        rows={3}
+        aria-label="My note"
+        onChange={(e) => {
+          const next = e.target.value;
+          setValue(next);
+          setSaved(false);
+          if (timer.current) window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => save(next), 500);
+        }}
+        onBlur={() => {
+          if (timer.current) window.clearTimeout(timer.current);
+          save(value);
+        }}
+      />
+      <p className="note-hint">
+        In your own words — a mnemonic, a question, how you'd explain it. Saved on this
+        device and included in your exports and backup.
+      </p>
+    </div>
+  );
+}
+
+/** First-run welcome + permanent "How it works" help. Same sheet both
+ * ways; dismissing it marks onboarding done. */
+function HelpSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <SheetShell title="How Kotoba works" onClose={onClose}>
+      <div className="help-sheet">
+        <p className="sheet-eyebrow">言葉 · Kotoba</p>
+        <h2 className="help-title">Read Japanese you actually want to finish.</h2>
+        <p>
+          Short original stories, conversations, and articles — a new piece most days,
+          following recurring characters. Ten quiet minutes is enough. No account:
+          your progress lives on this device.
+        </p>
+
+        <div className="sheet-section">
+          <h3>Daily pieces &amp; serials</h3>
+          <p>
+            The calendar on the home screen shows each day's piece, coloured by serial:
+            ゆいとれん (the daily main story), 午前二時のコンビニ (a weekly mystery),
+            喫茶つき (a Kyoto café, every other week), and 読みもの (articles and
+            one-offs). Diary pieces appear after big moments. Read today's, or start
+            from the beginning and catch up — each piece stands on its own.
+          </p>
+        </div>
+
+        <div className="sheet-section">
+          <h3>Assistance that fades</h3>
+          <p>
+            The dock at the bottom of a piece switches between <strong>Independent</strong>{' '}
+            (Japanese only), <strong>Light</strong> (furigana over kanji), and{' '}
+            <strong>Guided</strong> (the sentence in inline phrase chunks, each with
+            romaji + meaning underneath). Furigana, romaji, translation,
+            and chunks also toggle individually, any time, mid-read. Use as much
+            help as you need today; turn it down as reading gets easier.
+          </p>
+        </div>
+
+        <div className="sheet-section">
+          <h3>Tap anything</h3>
+          <p>
+            Tap an underlined <strong>word</strong> for its reading, meaning, how it's
+            used, and grammar anchored on it. Tap a whole <strong>sentence</strong> (or
+            解説 Explain) for the translation, a chunk-by-chunk breakdown, grammar
+            notes, and occasionally a side note explaining why that sentence works
+            the way it does. Both sheets have a{' '}
+            <strong>My note</strong> box for your own words — a small dot marks words and
+            sentences you've noted.
+          </p>
+        </div>
+
+        <div className="sheet-section">
+          <h3>How well do you know this word?</h3>
+          <p>
+            The four mochi in the word sheet's footer are your familiarity scale —
+            sweating (just met it), thinking (figuring it out), whistling (got it,
+            instantly), sunglasses (could use it yourself). Judge by the weaker of
+            meaning and reading. Familiar words lose their furigana, so the page gets
+            cleaner as you improve. The ? box explains each level.
+          </p>
+          <div className="help-mochi-row" aria-hidden="true">
+            {FAMILIARITY_LEVELS.map((level) => (
+              <span key={level.id} className="help-mochi">
+                <FamiliaritySticker level={level} size={44} />
+                <span>{level.label}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="sheet-section">
+          <h3>Listen</h3>
+          <p>
+            Every sentence has a listen button, and ▶ in the dock plays the whole piece.
+            Dialogue is cast — each character keeps their own voice across stories, with
+            a calm narrator for narration. Change voices and speed in the 声 settings.
+          </p>
+        </div>
+
+        <div className="sheet-section">
+          <h3>Words, progress &amp; backup</h3>
+          <p>
+            Words &amp; progress collects every word you've met, your grammar levels,
+            and your notes. Export the wordlist to get new pieces calibrated to what
+            you know, and download a backup file there too — restoring it on another
+            device or browser brings everything with you.
+          </p>
+        </div>
+
+        <button type="button" className="primary-button help-start" onClick={onClose}>
+          Start reading
+        </button>
+      </div>
+    </SheetShell>
+  );
+}
+
 function WordSheet({
   sheet,
   state,
   onClose,
   onSetFamiliarity,
+  onSetNote,
   onSetGrammarLevel,
   onOpenSentenceGrammar,
 }: {
@@ -1778,6 +2093,7 @@ function WordSheet({
   state: LearnerState;
   onClose: () => void;
   onSetFamiliarity: (vocabId: string, level: Familiarity) => void;
+  onSetNote: (note: string) => void;
   onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
   onOpenSentenceGrammar: (piece: Piece, sentence: Sentence, focusPattern: string) => void;
 }) {
@@ -1978,6 +2294,12 @@ function WordSheet({
           </ul>
         </div>
       )}
+      <NoteEditor
+        key={entry.id}
+        initialNote={state.notes?.words[entry.id]}
+        placeholder="e.g. how you'll remember it, or what still confuses you…"
+        onSave={onSetNote}
+      />
       {anchoredGrammar.length > 0 && (
         <div className="sheet-section">
           <h3>Grammar here</h3>
@@ -2046,12 +2368,14 @@ function SentenceSheet({
   state,
   onClose,
   onOpenWord,
+  onSetNote,
   onSetGrammarLevel,
 }: {
   sheet: Extract<Sheet, { type: 'sentence' }>;
   state: LearnerState;
   onClose: () => void;
   onOpenWord: (vocabId: string, piece: Piece, sentence: Sentence, token: Token) => void;
+  onSetNote: (note: string) => void;
   onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
 }) {
   const { piece, sentence } = sheet;
@@ -2167,6 +2491,20 @@ function SentenceSheet({
           ))}
         </div>
       )}
+
+      {sentence.sideNote && (
+        <div className="sheet-section side-note">
+          <h3>Side note</h3>
+          <p>{sentence.sideNote}</p>
+        </div>
+      )}
+
+      <NoteEditor
+        key={sentence.id}
+        initialNote={state.notes?.sentences[sentence.id]}
+        placeholder="Your take on this sentence — a question, a pattern you noticed…"
+        onSave={onSetNote}
+      />
     </SheetShell>
   );
 }
@@ -2688,15 +3026,43 @@ function WordsView({
   onOpenPiece,
   onOpenWord,
   onSetGrammarLevel,
+  onHelp,
+  onRestoreBackup,
 }: {
   state: LearnerState;
   onBack: () => void;
   onOpenPiece: (pieceId: string) => void;
   onOpenWord: (vocabId: string) => void;
   onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
+  onHelp: () => void;
+  onRestoreBackup: (state: LearnerState) => void;
 }) {
   const [filter, setFilter] = useState<Familiarity | 'all'>('all');
   const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [backupStatus, setBackupStatus] = useState<string | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
+
+  const importBackupFile = async (file: File) => {
+    const restored = parseBackup(await file.text());
+    if (!restored) {
+      setBackupStatus('That file is not a Kotoba backup — nothing was changed.');
+      return;
+    }
+    const wordCount = Object.keys(restored.words).length;
+    const noteCount =
+      Object.keys(restored.notes?.words ?? {}).length +
+      Object.keys(restored.notes?.sentences ?? {}).length;
+    const ok = window.confirm(
+      `Restore this backup? It replaces everything on this device ` +
+        `(${wordCount} words, ${noteCount} notes, reading progress, settings). ` +
+        `This cannot be undone — download a backup of the current state first if unsure.`,
+    );
+    if (!ok) {
+      setBackupStatus('Restore cancelled — nothing was changed.');
+      return;
+    }
+    onRestoreBackup(restored);
+  };
   const grammarCounts = useMemo(() => {
     const result: Record<GrammarLevel | 'unmarked', number> = {
       learning: 0,
@@ -2740,6 +3106,9 @@ function WordsView({
           ←
         </button>
         <h1>Words &amp; progress</h1>
+        <button type="button" className="nav-button" onClick={onHelp}>
+          How it works
+        </button>
       </header>
 
       <section className="stat-row" aria-label="Reading summary">
@@ -2811,6 +3180,52 @@ function WordsView({
         )}
       </section>
 
+      <section className="words-section export-section">
+        <h2>Backup &amp; restore</h2>
+        <p className="export-note">
+          Your progress lives only in this browser — no account. Download a backup to
+          keep it safe or move to another device: familiarity, grammar levels, your
+          notes, reading position, settings, and cast voices, all in one file.
+          Restoring replaces everything on this device.
+        </p>
+        <div className="export-buttons">
+          <button
+            type="button"
+            className="export-button"
+            onClick={() => {
+              downloadBackup(state);
+              setBackupStatus('Backup downloaded — keep it somewhere safe.');
+            }}
+          >
+            Download backup
+          </button>
+          <button
+            type="button"
+            className="export-button secondary"
+            onClick={() => backupInputRef.current?.click()}
+          >
+            Restore from file…
+          </button>
+          <input
+            ref={backupInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="visually-hidden"
+            aria-label="Choose a Kotoba backup file to restore"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void importBackupFile(file);
+            }}
+          />
+        </div>
+        {backupStatus && (
+          <p className="export-status" role="status">
+            {backupStatus}
+          </p>
+        )}
+      </section>
+
       {recentPieces.length > 0 && (
         <section className="words-section">
           <h2>Recently read</h2>
@@ -2865,6 +3280,9 @@ function WordsView({
                       <span className="word-row-context">“{lastEncounter.context}”</span>
                     )}
                   </span>
+                  {state.notes?.words[vocabId] && (
+                    <span className="note-dot" aria-label="Has your note" role="img" />
+                  )}
                   <span className={`level-pill fam-${progress.level}`}>{progress.level}</span>
                 </button>
               );

@@ -177,6 +177,13 @@ export interface Sentence {
   translation: string;
   chunks: Chunk[];
   grammar?: GrammarNote[];
+  /**
+   * Side note for the learner: sentence-specific explanation of why this
+   * sentence works this way — what to notice, nuance/ambiguity, why the
+   * translation reads as it does. Not author commentary. Use sparingly —
+   * only where it genuinely helps; most sentences have none.
+   */
+  sideNote?: string;
 }
 
 /**
@@ -372,6 +379,22 @@ export interface LearnerState {
   hideFamiliarFurigana?: boolean;
   pieces: Record<string, PieceProgress>;
   words: Record<string, WordProgress>;
+  /** Personal notes, keyed by vocab id / sentence id. Local to this
+   * device unless exported in a backup; empty notes are removed. */
+  notes?: {
+    words: Record<string, string>;
+    sentences: Record<string, string>;
+  };
+  /** First-run welcome dismissed. Absent on pre-onboarding saves, which
+   * loadState treats as already onboarded. */
+  onboarded?: boolean;
+  /**
+   * Guided became the inline chunked view. Absent on older saves, whose
+   * assistance settings normalizeState migrates once (old Guided gains
+   * chunks; chunks already on becomes Guided) before setting this, so a
+   * later deliberate Chunks-off choice in Guided is preserved.
+   */
+  guidedChunksMigrated?: boolean;
   /** Grammar progress keyed by pattern (GrammarPoint.id). Unmarked = absent. */
   grammar?: Record<string, GrammarProgress>;
   /** Most recently opened piece, for "continue reading". */
@@ -383,6 +406,7 @@ export const ASSISTANCE_PRESETS: Record<AssistanceLevel, Omit<AssistanceSettings
   independent: { furigana: false, romaji: false, translation: false, chunked: false },
   // Furigana on kanji; translation and chunks on demand.
   light: { furigana: true, romaji: false, translation: false, chunked: false },
-  // Romaji + translation visible, chunks one toggle away.
-  guided: { furigana: true, romaji: true, translation: true, chunked: false },
+  // The chunked view: phrases flow inline, each carrying its romaji and
+  // English meaning underneath. Toggles can still peel layers away.
+  guided: { furigana: true, romaji: true, translation: true, chunked: true },
 };

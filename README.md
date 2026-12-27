@@ -57,8 +57,10 @@ contexts.
 
 - Three assistance levels, switchable mid-read from the bottom dock:
   **Independent** (Japanese only), **Light** (furigana), **Guided**
-  (furigana + romaji + translation). Individual toggles for furigana, romaji,
-  translation, and chunked view sit next to them. Romaji is a transitional
+  (the chunked view: inline phrase chunks with furigana, romaji, and
+  meaning). Individual toggles for furigana, romaji,
+  translation, and chunks sit next to them, so any preset can be
+  customized mid-read. Romaji is a transitional
   aid you can keep as long as it helps.
 - **Tap a word** → bottom sheet (side panel on desktop): reading, romaji,
   meaning, dictionary form, part of speech, a **conjugation breakdown**
@@ -90,10 +92,15 @@ contexts.
 - **Tap a sentence** (or 解説 Explain) → sheet with furigana, romaji, natural
   translation, chunk-by-chunk breakdown, vocabulary list, and concise
   grammar notes. Close and keep reading.
-- **Chunked reading**: sentences split at grammatical boundaries into
-  small phrase chunks (roughly one bunsetsu-ish phrase, ~4–9 characters)
-  shown as an interlinear list — Japanese chunk, romaji, and English
-  meaning directly beneath, always visible.
+- **Chunked reading** (the Guided preset, or the Chunks toggle in any
+  preset): sentences split at grammatical boundaries into small phrase
+  chunks (bunsetsu-ish meaning units, usually ~4–9 characters; a noun
+  phrase is kept whole with its head noun, so it can run longer) that flow
+  **inline** as wrapped groups — Japanese phrase on top, its romaji and
+  English meaning directly beneath (each following its toggle), subtle
+  alternating tint so boundaries stay visible. Words remain tappable
+  inside their chunk, and tapping the sentence still opens its sheet,
+  where the chunk-by-chunk breakdown keeps the detailed row list.
 - **Audio**: play a sentence or the whole passage (current sentence
   highlights, next line preloaded so dialogue flows without gaps),
   pause/stop, 0.7×/0.85×/1× speed. Two sources, toggled in the 声 voice
@@ -146,6 +153,26 @@ contexts.
 **Words & progress** — lightweight on purpose: reading time, words met,
 pieces finished, familiarity breakdown, recently read, and every word you've
 tapped with the sentence you met it in. No streaks, no dashboard bloat.
+
+**Sharing & onboarding** — no accounts, no comments board: each reader's
+progress lives in their own browser. A first-run "How it works" sheet
+explains the daily serials/calendar, assistance levels, tapping words and
+sentences, the mochi familiarity footer, cast-voice listening, and export;
+it reopens any time from **How it works** in the library or Words &
+progress. Existing saves from before onboarding aren't greeted with it.
+
+**Personal notes** — word and sentence sheets each have a **My note** box:
+your own mnemonic, question, or explanation, autosaved as you type. A
+small dot marks noted words/sentences in the reader and word list. Notes
+are included in the wordlist export (JSON + markdown) and in backups, so
+questions can travel with the export when asking for new pieces.
+
+**Side notes** — some sentences carry a `sideNote`: a learner-facing
+explanation in the sentence sheet of why *this* sentence works the way
+it does — what to notice, nuance or ambiguity, why the translation reads
+as it does (why the に in 誰にでもある, why 翌日には means "by", what a
+trailing けど is doing). Not author commentary. Sparingly — most
+sentences have none.
 
 **Grammar & slang tracking** — yes, tracked, but lightly. The grammar
 registry is derived from the per-sentence grammar notes (same pattern =
@@ -208,8 +235,16 @@ grammar to a pattern list.
 
 **Persistence** — `localStorage` only: assistance level and toggles, speech
 rate, audio source, VOICEVOX selection, per-character cast voices and chosen device voice, per-piece scroll position/progress/reading time, word familiarity with
-encounter contexts. Refreshing mid-piece returns you to the same sentence
+encounter contexts, grammar levels, personal notes, onboarding state.
+Refreshing mid-piece returns you to the same sentence
 (hash routes: `#/read/<piece-id>`, `#/words`).
+
+**Backup & restore** — in Words & progress: **Download backup** saves the
+full state (familiarity, grammar levels, notes, reading position,
+settings, cast voices) as `kotoba-backup-YYYY-MM-DD.json`;
+**Restore from file…** validates the file, asks for confirmation (it
+replaces everything on the device), and restores it — the way to move
+between phone/computer or survive a cleared browser, no account needed.
 
 ## Architecture
 
@@ -219,7 +254,7 @@ src/
   data/content.ts   Library index: piece order, categories, re-exports
   data/pieces/      One file per piece (manually annotated)
   data/vocab.ts     Shared vocabulary dictionary + authoring helpers
-  lib/storage.ts    localStorage load/save, defaults
+  lib/storage.ts    localStorage load/save, state validation, backup/restore
   lib/tts.ts        speechSynthesis wrapper: device-voice ranking + playback
   lib/audio.ts      VOICEVOX/device source routing, cast resolution, fallback, preload
   data/characters.ts      Character registry: recurring characters + default voices
@@ -319,11 +354,16 @@ the audio workflow above, which generates and commits the recordings.
 
 Annotation conventions for new pieces:
 
-- **Chunks stay small**: roughly one bunsetsu-ish phrase per chunk
-  (~4–9 characters; split noun phrases, relative clauses, and quotes at
-  phrase boundaries rather than whole clauses). Chunk Japanese must
+- **Chunks are bunsetsu-ish meaning units**: roughly one bunsetsu-ish
+  phrase per chunk (~4–9 characters), but a complete noun phrase is kept
+  whole with its head noun — relative clause + head
+  （自動ドアが開く音で), の-chains + head （小さな町の映画館が舞台の話で),
+  adjective + noun — even when that runs longer; splitting before the
+  head forces the reader to assemble the phrase backwards. Hinge
+  conjunctions （けれど, でも, ところが) stay separate where they turn the
+  sentence. Chunk Japanese must
   concatenate back to the exact sentence text, with romaji and English
-  per chunk so the interlinear list reads well.
+  per chunk so the inline Guided view reads well.
 - **Grammar notes anchor to a phrase**: pass the exact sentence substring
   as the third argument, `g('〜では', '…', '写真の中では')`, so the word
   sheet and sentence sheet can attach the note to its
@@ -332,6 +372,13 @@ Annotation conventions for new pieces:
   word where you can. Cover particle combinations and constructions a learner would
   stumble on （では, には, ても, たら, てしまう…), not just headline
   patterns; reuse the same pattern string so the tracker groups examples.
+- **Side notes are for the learner, and rare**: pass a `sideNote` as the
+  last argument to `s(...)` (after grammar and speaker) only where a
+  sentence-specific explanation genuinely helps — why this sentence works
+  this way, what to notice, nuance/ambiguity, why the translation reads
+  as it does. Learner-facing explanatory voice, never author commentary
+  or subtext-as-author; point to the grammar point for the general rule.
+  Never forced onto every sentence — a handful per piece at most.
 - **Usage is general, context is specific**: a vocab entry's `usage` is
   dictionary-level — patterns and nuance reusable in future pieces. What
   the word means *in one sentence* goes in that token's

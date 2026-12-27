@@ -76,7 +76,7 @@ export const bigCleaningDay: Piece = {
       [w('heya', '部屋', 'へや', 'heya', [['部屋', 'へや']]), p('が'), w('kirei', 'きれい', 'きれい', 'kirei'), p('になったあと、'), w('futari', '二人', 'ふたり', 'futari', [['二人', 'ふたり']]), p('は'), w('machi', '町', 'まち', 'machi', [['町', 'まち']]), p('を'), w('sanpo', '散歩した', 'さんぽした', 'sanpo shita', [['散歩', 'さんぽ'], ['した']]), p('。')],
       'Heya ga kirei ni natta ato, futari wa machi o sanpo shita.',
       'After the room was clean, the two of them took a walk around town.',
-      [c('部屋が', 'heya ga', 'The room'), c('きれいになったあと、', 'kirei ni natta ato,', 'after it became clean,'), c('二人は町を', 'futari wa machi o', 'the two of them, around town,'), c('散歩した。', 'sanpo shita.', 'took a walk.')],
+      [c('部屋がきれいになったあと、', 'heya ga kirei ni natta ato,', 'After the room became clean,'), c('二人は町を', 'futari wa machi o', 'the two of them, around town,'), c('散歩した。', 'sanpo shita.', 'took a walk.')],
       [g('〜たあと', 'Sequence with the first step completed: past-form verb + あと = after doing ~. 〜てから also means after, but emphasizes starting the next thing once done; 〜たあと focuses on the time after.', 'なったあと'),
        g('〜になる', 'Change of state for nouns and na-adjectives: きれいになった = became clean. I-adjectives use 〜くなる. Watch set phrases where the meaning shifts: 気になる = be on one’s mind.', 'きれいになった')]),
     s('osd-11',
@@ -92,6 +92,6 @@ export const bigCleaningDay: Piece = {
       [c('大掃除も悪くなかったね。', 'ōsōji mo waruku nakatta ne.', 'The big clean wasn’t so bad either.'), c('…ケーキがあれば、', '…kēki ga areba,', '…If there’s cake,'), c('また手伝うよ。', 'mata tetsudau yo.', 'I’ll help again.')],
       [g('〜ば', 'General condition: if ~ in general or whenever — ケーキがあれば = if there is cake. Contrast 〜たら for one specific occasion and 〜と for automatic results. 〜ばいい (should / it would be good if) is a set suggestion pattern.', 'あれば'),
        g('〜くなかった', 'Often understatement rather than plain denial: 悪くなかった (was not bad) usually means it was actually pretty good. The negative past of an i-adjective softens praise or criticism.', '悪くなかった')],
-      'れん'),
+      'れん', 'ケーキがあれば = if there is cake: ある in its conditional 〜ば form, so Ren\'s help is literally conditional on cake. Notice また (again) — he helped today, and this is him offering next time while pretending it is only about the cake. The … before it is a pause, not missing text.'),
   ],
 };
