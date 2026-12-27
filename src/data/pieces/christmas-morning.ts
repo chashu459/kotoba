@@ -8,7 +8,7 @@ export const christmas: Piece = {
   title: '十二月二十五日の朝',
   titleRomaji: 'Jūnigatsu nijūgonichi no asa',
   description:
-    'A quiet Christmas morning: a little snow, a message from a friend, and how Christmas in Japan is spent with friends and partners rather than family. Written for December 25.',
+    'A quiet Christmas morning: a little snow, a message from a friend, and how Christmas in Japan is spent with friends and partners rather than family.',
   category: 'slice-of-life',
   level: 'N4-ish',
   estimatedMinutes: 4,

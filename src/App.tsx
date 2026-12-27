@@ -85,7 +85,11 @@ function useJapaneseVoices(): { voices: SpeechSynthesisVoice[]; loaded: boolean 
   return result;
 }
 
-type View = { kind: 'library' } | { kind: 'reader'; pieceId: string } | { kind: 'words' };
+type View =
+  | { kind: 'library' }
+  | { kind: 'browse' }
+  | { kind: 'reader'; pieceId: string; from?: 'library' | 'browse' | 'words' }
+  | { kind: 'words' };
 
 type Sheet =
   | {
@@ -116,12 +120,14 @@ function viewFromHash(): View {
   const match = hash.match(/^#\/read\/(.+)$/);
   if (match && PIECES.some((p) => p.id === match[1])) return { kind: 'reader', pieceId: match[1] };
   if (hash === '#/words') return { kind: 'words' };
+  if (hash === '#/browse') return { kind: 'browse' };
   return { kind: 'library' };
 }
 
 function hashForView(view: View): string {
   if (view.kind === 'reader') return `#/read/${view.pieceId}`;
   if (view.kind === 'words') return '#/words';
+  if (view.kind === 'browse') return '#/browse';
   return '#/';
 }
 
@@ -245,7 +251,7 @@ export default function App() {
   }, [sheet]);
 
   const openPiece = useCallback(
-    (pieceId: string) => {
+    (pieceId: string, from: 'library' | 'browse' | 'words' = 'library') => {
       update((prev) => ({
         ...prev,
         lastPieceId: pieceId,
@@ -263,7 +269,7 @@ export default function App() {
           },
         },
       }));
-      navigate({ kind: 'reader', pieceId });
+      navigate({ kind: 'reader', pieceId, from });
     },
     [navigate, update],
   );
@@ -422,6 +428,22 @@ export default function App() {
         <Library
           state={state}
           onOpen={openPiece}
+          onCalendarViewChange={(calendarView) =>
+            update((prev) => ({ ...prev, calendarView }))
+          }
+          onBrowse={() => navigate({ kind: 'browse' })}
+          onWords={() => navigate({ kind: 'words' })}
+          onHelp={() => setSheet({ type: 'help' })}
+        />
+      )}
+      {view.kind === 'browse' && (
+        <Browse
+          state={state}
+          onOpen={(pieceId) => openPiece(pieceId, 'browse')}
+          onViewModeChange={(browseViewMode) =>
+            update((prev) => ({ ...prev, browseViewMode }))
+          }
+          onBack={() => navigate({ kind: 'library' })}
           onWords={() => navigate({ kind: 'words' })}
           onHelp={() => setSheet({ type: 'help' })}
         />
@@ -430,7 +452,7 @@ export default function App() {
         <WordsView
           state={state}
           onBack={() => navigate({ kind: 'library' })}
-          onOpenPiece={openPiece}
+          onOpenPiece={(pieceId) => openPiece(pieceId, 'words')}
           onOpenWord={(vocabId) => openWord(vocabId)}
           onSetGrammarLevel={setGrammarLevel}
           onHelp={() => setSheet({ type: 'help' })}
@@ -443,7 +465,7 @@ export default function App() {
           piece={currentPiece}
           state={state}
           update={update}
-          onBack={() => navigate({ kind: 'library' })}
+          onBack={() => navigate({ kind: view.from ?? 'library' })}
           onWords={() => navigate({ kind: 'words' })}
           onOpenWord={openWord}
           onOpenSentence={(sentence, index) =>
@@ -540,14 +562,140 @@ function SerialChip({ piece }: { piece: Piece }) {
   );
 }
 
-function DailyCalendar({
+function readStateLabel(state: LearnerState, piece: Piece): string {
+  const progress = state.pieces[piece.id];
+  if (progress?.completed) return 'Read ✓';
+  if ((progress?.progress ?? 0) > 0.01)
+    return `Started · ${Math.round((progress?.progress ?? 0) * 100)}%`;
+  return 'Not started';
+}
+
+function readButtonLabel(state: LearnerState, piece: Piece, startLabel = 'Read'): string {
+  const progress = state.pieces[piece.id];
+  if (progress?.completed) return 'Read again';
+  if ((progress?.progress ?? 0) > 0.01)
+    return `Continue · ${Math.round((progress?.progress ?? 0) * 100)}%`;
+  return startLabel;
+}
+
+/** Full detailed piece card (home latest + Browse detailed mode). */
+function PieceCard({
+  piece,
   state,
   onOpen,
 }: {
+  piece: Piece;
   state: LearnerState;
   onOpen: (pieceId: string) => void;
 }) {
+  const progress = state.pieces[piece.id];
+  const cat = CATEGORIES.find((c) => c.id === piece.category);
+  return (
+    <article className="piece-card">
+      <p className="piece-eyebrow">
+        {formatPieceDate(piece.date)} · {cat?.labelJa} · {cat?.label}
+        {piece.series ? ` · ${piece.series}` : ''} <SerialChip piece={piece} />
+      </p>
+      <h2 className="piece-title">{piece.title}</h2>
+      <p className="piece-romaji">{piece.titleRomaji}</p>
+      <p className="piece-desc">{piece.description}</p>
+      <p className="piece-meta">
+        {piece.level} · ~{piece.estimatedMinutes} min · {piece.sentences.length} sentences ·{' '}
+        {pieceVocabIds(piece).length} tappable words
+      </p>
+      {progress && progress.progress > 0.01 && (
+        <span className="progress-track" aria-hidden="true">
+          <span
+            className="progress-fill"
+            style={{ width: `${Math.round(progress.progress * 100)}%` }}
+          />
+        </span>
+      )}
+      <button type="button" className="primary-button" onClick={() => onOpen(piece.id)}>
+        {readButtonLabel(state, piece, 'Start reading')}
+      </button>
+    </article>
+  );
+}
+
+/**
+ * Piece preview popup (bottom sheet): date, serial, title, description,
+ * level/minutes, read state, Read/Continue + Close. Used by calendar day
+ * taps (one or several pieces) and Browse compact/grid taps.
+ */
+function PiecePreviewSheet({
+  pieces,
+  state,
+  eyebrow,
+  onClose,
+  onOpen,
+}: {
+  pieces: Piece[];
+  state: LearnerState;
+  eyebrow: string;
+  onClose: () => void;
+  onOpen: (pieceId: string) => void;
+}) {
+  return (
+    <SheetShell title={`Preview: ${pieces.map((p) => p.title).join(', ')}`} onClose={onClose}>
+      <div className="calendar-preview">
+        <p className="sheet-eyebrow">{eyebrow}</p>
+        {pieces.map((piece) => {
+          const progress = state.pieces[piece.id];
+          const started = (progress?.progress ?? 0) > 0.01;
+          const percent = Math.round((progress?.progress ?? 0) * 100);
+          const cat = CATEGORIES.find((c) => c.id === piece.category);
+          return (
+            <article key={piece.id} className="calendar-preview-piece">
+              <p className="piece-eyebrow">
+                <SerialChip piece={piece} /> {cat?.labelJa} · {cat?.label}
+                {piece.series ? ` · ${piece.series}` : ''}
+              </p>
+              <h2 className="piece-title">{piece.title}</h2>
+              <p className="piece-romaji">{piece.titleRomaji}</p>
+              <p className="piece-desc">{piece.description}</p>
+              <p className="piece-meta">
+                {piece.level} · ~{piece.estimatedMinutes} min · {piece.sentences.length}{' '}
+                sentences
+              </p>
+              <p className="calendar-preview-status">{readStateLabel(state, piece)}</p>
+              {started && !progress?.completed && (
+                <span className="progress-track" aria-hidden="true">
+                  <span className="progress-fill" style={{ width: `${percent}%` }} />
+                </span>
+              )}
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  onClose();
+                  onOpen(piece.id);
+                }}
+              >
+                {readButtonLabel(state, piece)}
+              </button>
+            </article>
+          );
+        })}
+        <button type="button" className="ghost-button" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </SheetShell>
+  );
+}
+
+function DailyCalendar({
+  state,
+  onOpen,
+  onViewChange,
+}: {
+  state: LearnerState;
+  onOpen: (pieceId: string) => void;
+  onViewChange: (view: 'week' | 'month') => void;
+}) {
   const today = useMemo(() => new Date(), []);
+  const view = state.calendarView ?? 'week';
   const byDate = useMemo(() => {
     const map = new Map<string, Piece[]>();
     for (const piece of PIECES) {
@@ -557,39 +705,50 @@ function DailyCalendar({
     }
     return map;
   }, []);
-  const [cursor, setCursor] = useState<Date>(() => {
-    // Start on the current month; if it has no pieces yet (e.g. opening
-    // the app in a later month), fall back to the newest piece's month
-    // so the calendar never opens empty.
-    const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  // Anchor date the visible week/month is derived from. Starts on today;
+  // if the current month has no pieces yet (e.g. opening the app in a
+  // later month), falls back to the newest piece so the calendar never
+  // opens empty.
+  const [anchor, setAnchor] = useState<Date>(() => {
     const hasThisMonth = PIECES.some((piece) => {
       const d = parsePieceDate(piece.date);
       return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
     });
-    if (hasThisMonth || PIECES.length === 0) return thisMonth;
-    const latest = PIECES.map((piece) => parsePieceDate(piece.date)).sort(
+    if (hasThisMonth || PIECES.length === 0) return today;
+    return PIECES.map((piece) => parsePieceDate(piece.date)).sort(
       (a, b) => b.getTime() - a.getTime(),
     )[0];
-    return new Date(latest.getFullYear(), latest.getMonth(), 1);
   });
   const [selected, setSelected] = useState<string | null>(null);
 
-  const year = cursor.getFullYear();
-  const month = cursor.getMonth();
+  const year = anchor.getFullYear();
+  const month = anchor.getMonth();
+  const weekStart = new Date(year, month, anchor.getDate() - anchor.getDay());
+  const weekDays = Array.from(
+    { length: 7 },
+    (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i),
+  );
   const firstWeekday = new Date(year, month, 1).getDay(); // Sunday = 0
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells: (Date | null)[] = [
+  const monthCells: (Date | null)[] = [
     ...Array.from({ length: firstWeekday }, () => null),
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(year, month, i + 1)),
   ];
-  while (cells.length % 7 !== 0) cells.push(null);
+  while (monthCells.length % 7 !== 0) monthCells.push(null);
+  const cells: (Date | null)[] = view === 'week' ? weekDays : monthCells;
 
-  const monthLabel = cursor.toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-  });
-  const moveMonth = (delta: number) => {
-    setCursor(new Date(year, month + delta, 1));
+  const shortDate = (d: Date) =>
+    d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const periodLabel =
+    view === 'week'
+      ? `${shortDate(weekDays[0])} – ${shortDate(weekDays[6])}`
+      : anchor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const move = (delta: number) => {
+    setAnchor(
+      view === 'week'
+        ? new Date(year, month, anchor.getDate() + delta * 7)
+        : new Date(year, month + delta, 1),
+    );
     setSelected(null);
   };
   const selectedPieces = selected ? (byDate.get(selected) ?? []) : [];
@@ -598,29 +757,46 @@ function DailyCalendar({
     <section className="calendar" aria-label="Daily pieces calendar">
       <div className="calendar-head">
         <h2 className="calendar-title">Daily pieces</h2>
-        <div className="calendar-nav">
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => moveMonth(-1)}
-            aria-label="Previous month"
-          >
-            ‹
-          </button>
-          <span className="calendar-month" aria-live="polite">
-            {monthLabel}
-          </span>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => moveMonth(1)}
-            aria-label="Next month"
-          >
-            ›
-          </button>
+        <div className="calendar-view-toggle" role="group" aria-label="Calendar view">
+          {(['week', 'month'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={view === v ? 'calendar-view-button active' : 'calendar-view-button'}
+              aria-pressed={view === v}
+              onClick={() => onViewChange(v)}
+            >
+              {v === 'week' ? 'Week' : 'Month'}
+            </button>
+          ))}
         </div>
       </div>
-      <div className="calendar-grid" role="grid" aria-label={monthLabel}>
+      <div className="calendar-nav-row">
+        <button
+          type="button"
+          className="icon-button"
+          onClick={() => move(-1)}
+          aria-label={view === 'week' ? 'Previous week' : 'Previous month'}
+        >
+          ‹
+        </button>
+        <span className="calendar-month" aria-live="polite">
+          {periodLabel}
+        </span>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={() => move(1)}
+          aria-label={view === 'week' ? 'Next week' : 'Next month'}
+        >
+          ›
+        </button>
+      </div>
+      <div
+        className={`calendar-grid ${view}`}
+        role="grid"
+        aria-label={periodLabel}
+      >
         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
           <span key={d} className="calendar-weekday" aria-hidden="true">
             {d}
@@ -651,10 +827,8 @@ function DailyCalendar({
               disabled={pieces.length === 0}
               aria-label={label}
               aria-current={isToday ? 'date' : undefined}
-              onClick={() => {
-                if (pieces.length === 1) onOpen(pieces[0].id);
-                else setSelected(selected === key ? null : key);
-              }}
+              aria-haspopup="dialog"
+              onClick={() => setSelected(key)}
             >
               <span className="calendar-day">{day.getDate()}</span>
               {pieces.length > 0 && (
@@ -677,6 +851,12 @@ function DailyCalendar({
                   {pieces.length > 4 && <span className="calendar-more">+{pieces.length - 4}</span>}
                 </span>
               )}
+              {view === 'week' && pieces.length > 0 && (
+                <span className="calendar-cell-title" aria-hidden="true">
+                  {pieces[0].title}
+                  {pieces.length > 1 ? ` +${pieces.length - 1}` : ''}
+                </span>
+              )}
             </button>
           );
         })}
@@ -690,59 +870,51 @@ function DailyCalendar({
         ))}
         <span className="calendar-legend-note">filled = read · ring = started</span>
       </div>
-      {selected && selectedPieces.length > 1 && (
-        <div className="calendar-day-pieces">
-          <p className="calendar-day-label">{formatPieceDate(selected)}</p>
-          {selectedPieces.map((piece) => (
-            <button
-              key={piece.id}
-              type="button"
-              className="calendar-piece-link"
-              onClick={() => onOpen(piece.id)}
-            >
-              <span className="calendar-piece-title">
-                {piece.title} <SerialChip piece={piece} />
-              </span>
-              <span className="calendar-piece-meta">
-                {state.pieces[piece.id]?.completed
-                  ? 'Read ✓'
-                  : (state.pieces[piece.id]?.progress ?? 0) > 0.01
-                    ? `${Math.round((state.pieces[piece.id]?.progress ?? 0) * 100)}%`
-                    : `~${piece.estimatedMinutes} min`}
-              </span>
-            </button>
-          ))}
-        </div>
+      {selected && selectedPieces.length > 0 && (
+        <PiecePreviewSheet
+          pieces={selectedPieces}
+          state={state}
+          eyebrow={formatPieceDate(selected)}
+          onClose={() => setSelected(null)}
+          onOpen={onOpen}
+        />
       )}
     </section>
   );
 }
 
-/* ---------------- Library ---------------- */
+/* ---------------- Library (home) ---------------- */
 
 function Library({
   state,
   onOpen,
+  onCalendarViewChange,
+  onBrowse,
   onWords,
   onHelp,
 }: {
   state: LearnerState;
   onOpen: (pieceId: string) => void;
+  onCalendarViewChange: (view: 'week' | 'month') => void;
+  onBrowse: () => void;
   onWords: () => void;
   onHelp: () => void;
 }) {
-  const [category, setCategory] = useState<string>('all');
-  const [serial, setSerial] = useState<string>('all');
   const lastPiece = state.lastPieceId
     ? PIECES.find((p) => p.id === state.lastPieceId)
     : undefined;
   const lastProgress = lastPiece ? state.pieces[lastPiece.id] : undefined;
   const wordCount = Object.keys(state.words).length;
-  const visible = PIECES.filter(
-    (p) =>
-      (category === 'all' || p.category === category) &&
-      (serial === 'all' || p.serial === serial),
-  );
+  // Today's piece if one is dated today, else the latest piece so far
+  // (future-dated pieces only become "latest" once their day arrives,
+  // unless nothing earlier exists).
+  const todayKey = dateKey(new Date());
+  const byDateAsc = [...PIECES].sort((a, b) => a.date.localeCompare(b.date));
+  const latestPiece =
+    byDateAsc.find((p) => p.date === todayKey) ??
+    [...byDateAsc].reverse().find((p) => p.date < todayKey) ??
+    byDateAsc[byDateAsc.length - 1];
+  const latestIsToday = latestPiece?.date === todayKey;
 
   return (
     <main className="page library">
@@ -761,11 +933,9 @@ function Library({
             </button>
           </span>
         </div>
-        <h1>Read Japanese you actually want to finish.</h1>
+        <h1>A mochi a day.</h1>
         <p className="hero-sub">
-          Interesting stories, conversations, and articles — with furigana, romaji, and
-          explanations one tap away, and assistance you can fade as reading gets easier.
-          Ten quiet minutes is enough.
+          Daily Japanese stories, bite-sized.
         </p>
       </header>
 
@@ -786,7 +956,113 @@ function Library({
         </button>
       )}
 
-      <DailyCalendar state={state} onOpen={onOpen} />
+      <DailyCalendar
+        state={state}
+        onOpen={onOpen}
+        onViewChange={onCalendarViewChange}
+      />
+
+      {latestPiece && (
+        <section className="home-latest" aria-label={latestIsToday ? "Today's piece" : 'Latest piece'}>
+          <h2 className="home-section-title">
+            {latestIsToday ? "Today's piece" : 'Latest piece'}
+          </h2>
+          <PieceCard piece={latestPiece} state={state} onOpen={onOpen} />
+        </section>
+      )}
+
+      <button type="button" className="browse-button" onClick={onBrowse}>
+        Browse all pieces · {PIECES.length}
+      </button>
+
+      <footer className="library-footer">
+        <p>
+          Assistance fades with you: <strong>Independent</strong> (Japanese only),{' '}
+          <strong>Light</strong> (furigana), <strong>Guided</strong> (inline chunks with
+          romaji + meaning).
+          Tap any underlined word, or a whole sentence, whenever you want help.
+        </p>
+      </footer>
+    </main>
+  );
+}
+
+/* ---------------- Browse ---------------- */
+
+type BrowseViewMode = NonNullable<LearnerState['browseViewMode']>;
+
+function Browse({
+  state,
+  onOpen,
+  onViewModeChange,
+  onBack,
+  onWords,
+  onHelp,
+}: {
+  state: LearnerState;
+  onOpen: (pieceId: string) => void;
+  onViewModeChange: (mode: BrowseViewMode) => void;
+  onBack: () => void;
+  onWords: () => void;
+  onHelp: () => void;
+}) {
+  const [category, setCategory] = useState<string>('all');
+  const [serial, setSerial] = useState<string>('all');
+  const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
+  const [preview, setPreview] = useState<Piece | null>(null);
+  const mode = state.browseViewMode ?? 'detailed';
+  const wordCount = Object.keys(state.words).length;
+  const visible = PIECES.filter(
+    (p) =>
+      (category === 'all' || p.category === category) &&
+      (serial === 'all' || p.serial === serial),
+  ).sort((a, b) =>
+    sort === 'newest' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date),
+  );
+
+  return (
+    <main className="page browse">
+      <header className="browse-head">
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onBack}
+          aria-label="Back to home"
+        >
+          ‹
+        </button>
+        <h1 className="browse-title">Browse</h1>
+        <span className="hero-actions">
+          <button type="button" className="nav-button" onClick={onHelp}>
+            How it works
+          </button>
+          <button type="button" className="nav-button" onClick={onWords}>
+            Words &amp; progress
+            {wordCount > 0 && <span className="badge">{wordCount}</span>}
+          </button>
+        </span>
+      </header>
+
+      <nav className="category-chips" aria-label="Serials">
+        <button
+          type="button"
+          className={serial === 'all' ? 'chip active' : 'chip'}
+          onClick={() => setSerial('all')}
+        >
+          All serials
+        </button>
+        {SERIALS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={serial === s.id ? 'chip active' : 'chip'}
+            onClick={() => setSerial(s.id)}
+          >
+            <span className="serial-dot" style={{ background: s.color }} aria-hidden="true" />{' '}
+            {s.labelJa} · {s.label}
+          </button>
+        ))}
+      </nav>
 
       <nav className="category-chips" aria-label="Categories">
         <button
@@ -808,78 +1084,108 @@ function Library({
         ))}
       </nav>
 
-      <nav className="category-chips serial-chips" aria-label="Serials">
+      <div className="browse-controls">
+        <div className="browse-mode-toggle" role="group" aria-label="Browse view mode">
+          {(
+            [
+              ['detailed', 'Detailed'],
+              ['compact', 'Compact'],
+              ['grid', 'Grid'],
+            ] as [BrowseViewMode, string][]
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={mode === value ? 'browse-mode-button active' : 'browse-mode-button'}
+              aria-pressed={mode === value}
+              onClick={() => onViewModeChange(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
-          className={serial === 'all' ? 'chip active' : 'chip'}
-          onClick={() => setSerial('all')}
+          className="browse-sort-button"
+          aria-label={`Sort: ${sort === 'newest' ? 'newest first' : 'oldest first'}. Tap to switch.`}
+          onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
         >
-          All serials
+          {sort === 'newest' ? 'Newest ↓' : 'Oldest ↑'}
         </button>
-        {SERIALS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={serial === s.id ? 'chip active' : 'chip'}
-            onClick={() => setSerial(s.id)}
-          >
-            <span className="serial-dot" style={{ background: s.color }} aria-hidden="true" />{' '}
-            {s.labelJa} · {s.label}
-          </button>
-        ))}
-      </nav>
+      </div>
 
-      <section className="piece-grid">
-        {visible.map((piece) => {
-          const progress = state.pieces[piece.id];
-          const cat = CATEGORIES.find((c) => c.id === piece.category);
-          return (
-            <article key={piece.id} className="piece-card">
-              <p className="piece-eyebrow">
-                {formatPieceDate(piece.date)} · {cat?.labelJa} · {cat?.label}
-                {piece.series ? ` · ${piece.series}` : ''} <SerialChip piece={piece} />
-              </p>
-              <h2 className="piece-title">{piece.title}</h2>
-              <p className="piece-romaji">{piece.titleRomaji}</p>
-              <p className="piece-desc">{piece.description}</p>
-              <p className="piece-meta">
-                {piece.level} · ~{piece.estimatedMinutes} min · {piece.sentences.length} sentences
-                · {pieceVocabIds(piece).length} tappable words
-              </p>
-              {progress && progress.progress > 0.01 && (
-                <span className="progress-track" aria-hidden="true">
-                  <span
-                    className="progress-fill"
-                    style={{ width: `${Math.round(progress.progress * 100)}%` }}
-                  />
+      <p className="browse-count" aria-live="polite">
+        {visible.length} {visible.length === 1 ? 'piece' : 'pieces'}
+      </p>
+
+      {mode === 'detailed' && (
+        <section className="piece-grid">
+          {visible.map((piece) => (
+            <PieceCard key={piece.id} piece={piece} state={state} onOpen={onOpen} />
+          ))}
+        </section>
+      )}
+
+      {mode === 'compact' && (
+        <section className="browse-compact" aria-label="Pieces">
+          {visible.map((piece) => (
+            <button
+              key={piece.id}
+              type="button"
+              className="browse-row"
+              aria-haspopup="dialog"
+              onClick={() => setPreview(piece)}
+            >
+              <span className="browse-row-main">
+                <span className="browse-row-title">{piece.title}</span>
+                <span className="browse-row-meta">
+                  {formatPieceDate(piece.date)} · ~{piece.estimatedMinutes} min ·{' '}
+                  {readStateLabel(state, piece)}
                 </span>
-              )}
-              <button type="button" className="primary-button" onClick={() => onOpen(piece.id)}>
-                {progress?.completed
-                  ? 'Read again'
-                  : progress && progress.progress > 0.01
-                    ? `Continue · ${Math.round(progress.progress * 100)}%`
-                    : 'Start reading'}
-              </button>
-            </article>
-          );
-        })}
-        {visible.length === 0 && (
-          <p className="empty-note">
-            Nothing here yet — this shelf is waiting for its first piece. The library grows
-            one good text at a time.
-          </p>
-        )}
-      </section>
+              </span>
+              <SerialChip piece={piece} />
+            </button>
+          ))}
+        </section>
+      )}
 
-      <footer className="library-footer">
-        <p>
-          Assistance fades with you: <strong>Independent</strong> (Japanese only),{' '}
-          <strong>Light</strong> (furigana), <strong>Guided</strong> (inline chunks with
-          romaji + meaning).
-          Tap any underlined word, or a whole sentence, whenever you want help.
+      {mode === 'grid' && (
+        <section className="browse-grid" aria-label="Pieces">
+          {visible.map((piece) => (
+            <button
+              key={piece.id}
+              type="button"
+              className="browse-grid-card"
+              aria-haspopup="dialog"
+              onClick={() => setPreview(piece)}
+            >
+              <span className="browse-grid-date">{formatPieceDate(piece.date)}</span>
+              <span className="browse-grid-title">{piece.title}</span>
+              <span className="browse-grid-meta">
+                <SerialChip piece={piece} /> ~{piece.estimatedMinutes} min
+              </span>
+              <span className="browse-grid-status">{readStateLabel(state, piece)}</span>
+            </button>
+          ))}
+        </section>
+      )}
+
+      {visible.length === 0 && (
+        <p className="empty-note">
+          Nothing here yet — this shelf is waiting for its first piece. The library grows
+          one good text at a time.
         </p>
-      </footer>
+      )}
+
+      {preview && (
+        <PiecePreviewSheet
+          pieces={[preview]}
+          state={state}
+          eyebrow={formatPieceDate(preview.date)}
+          onClose={() => setPreview(null)}
+          onOpen={onOpen}
+        />
+      )}
     </main>
   );
 }
@@ -1977,8 +2283,7 @@ function NoteEditor({
         }}
       />
       <p className="note-hint">
-        In your own words — a mnemonic, a question, how you'd explain it. Saved on this
-        device and included in your exports and backup.
+        Saved on this device and included in your exports and backup.
       </p>
     </div>
   );
@@ -1991,7 +2296,7 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
     <SheetShell title="How Kotoba works" onClose={onClose}>
       <div className="help-sheet">
         <p className="sheet-eyebrow">言葉 · Kotoba</p>
-        <h2 className="help-title">Read Japanese you actually want to finish.</h2>
+        <h2 className="help-title">A mochi a day.</h2>
         <p>
           Short original stories, conversations, and articles — a new piece most days,
           following recurring characters. Ten quiet minutes is enough. No account:
@@ -2001,7 +2306,8 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         <div className="sheet-section">
           <h3>Daily pieces &amp; serials</h3>
           <p>
-            The calendar on the home screen shows each day's piece, coloured by serial:
+            The calendar on the home screen shows each day's piece (week view by
+            default; toggle to Month for the full grid), coloured by serial:
             ゆいとれん (the daily main story), 午前二時のコンビニ (a weekly mystery),
             喫茶つき (a Kyoto café, every other week), and 読みもの (articles and
             one-offs). Diary pieces appear after big moments. Read today's, or start

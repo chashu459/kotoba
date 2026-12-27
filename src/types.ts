@@ -395,6 +395,11 @@ export interface LearnerState {
    * later deliberate Chunks-off choice in Guided is preserved.
    */
   guidedChunksMigrated?: boolean;
+  /** Daily-pieces calendar layout. Default 'week' (current week row);
+   * 'month' expands to the full month grid. */
+  calendarView?: 'week' | 'month';
+  /** Browse view layout: full cards, compact rows, or a two-column grid. */
+  browseViewMode?: 'detailed' | 'compact' | 'grid';
   /** Grammar progress keyed by pattern (GrammarPoint.id). Unmarked = absent. */
   grammar?: Record<string, GrammarProgress>;
   /** Most recently opened piece, for "continue reading". */

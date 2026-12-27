@@ -8,7 +8,7 @@ export const bigCleaningDay: Piece = {
   title: '大掃除の日',
   titleRomaji: 'Ōsōji no hi',
   description:
-    'December 27: the plan from クリスマスの次の日 happens — leftover cake first, then the year-end big clean, a box with last year’s letter, a walk, New Year mikan, and warm tea. A continuation with Yui and Ren.',
+    'Leftover cake first, then the year-end big clean: a box with last year’s letter, a walk, New Year mikan, and warm tea.',
   category: 'conversation',
   level: 'N4-ish',
   estimatedMinutes: 4,

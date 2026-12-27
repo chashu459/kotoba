@@ -91,7 +91,7 @@ const vocabList: VocabEntry[] = [
   // Conversation / everyday
   V('shuumatsu', '週末', 'しゅうまつ', 'shūmatsu', 'weekend', 'noun', '週 (week) + 末 (end). 今週末 = this weekend.', ['週末は家でゆっくりしたい。', 'I want to relax at home this weekend.']),
   V('yotei', '予定', 'よてい', 'yotei', 'plans; schedule', 'noun', '予定がある = to have plans. Also used for scheduled events: 明日、出発する予定です。', ['明日の予定はまだ決まっていない。', "Tomorrow's plans aren't decided yet."]),
-  V('aru', 'ある', 'ある', 'aru', 'to exist; to have (inanimate)', 'godan verb (irregular negative ない)', 'Existence/possession for things: [place/person]に[thing]がある. 部屋に机がある = there is a desk in the room; 私には本がある = I have a book (literally "at me, a book exists"). 人には〜がある = a person has ~: 誰にでも悩みがある = everyone has worries. For living beings use いる instead. Negative is ない, not あらない. Experiencer-に verb — see the [person]には grammar point.', ['冷蔵庫にケーキがある。', 'There is cake in the fridge.']),
+  V('aru', 'ある', 'ある', 'aru', 'to exist; to have (inanimate)', 'godan verb (irregular negative ない)', 'Existence/possession for things: [place/person]に[thing]がある. 部屋に机がある = there is a desk in the room; 私には本がある = I have a book (literally "at me, a book exists"). 人には〜がある = a person has ~: 誰にでも悩みがある = everyone has worries. For living beings use いる instead. Negative is ない, not あらない.', ['冷蔵庫にケーキがある。', 'There is cake in the fridge.']),
   V('tokuni', '特に', 'とくに', 'toku ni', 'especially; in particular', 'adverb', '特にはない = "nothing in particular", a very common soft answer.', ['特に好きな食べ物はない。', "There's no food I especially like."]),
   V('kinou', '昨日', 'きのう', 'kinō', 'yesterday', 'noun', 'Read きのう, not さくじつ (that reading is formal/written).', ['昨日は雨だった。', 'It rained yesterday.']),
   V('tomodachi', '友達', 'ともだち', 'tomodachi', 'friend', 'noun', '友達と = with a friend. For one specific friend, 友達の〜 names whose friend.'),
@@ -119,7 +119,7 @@ const vocabList: VocabEntry[] = [
   V('issho', '一緒', 'いっしょ', 'issho', 'together', 'noun', '一緒に = together (with). 一緒に行こう = let\'s go together.', ['友達と一緒に勉強した。', 'I studied together with a friend.']),
   V('jouei', '上映', 'じょうえい', 'jōei', 'screening (of a film)', 'noun', '上映時間 = showtime. 上映中 = now showing.'),
   V('jikan', '時間', 'じかん', 'jikan', 'time; hour', 'noun', '時間がかかる = to take time. 時間がない = no time.'),
-  V('wakaru', '分かる', 'わかる', 'wakaru', 'to understand; to know', 'godan verb', 'Experiencer-に verb (like ある — see [person]には): 私にはわかる = I understand (it is clear to me); the thing understood takes が. 分からない can mean "I don\'t know" as much as "I don\'t understand".', ['日本語が少し分かる。', 'I understand a little Japanese.']),
+  V('wakaru', '分かる', 'わかる', 'wakaru', 'to understand; to know', 'godan verb', 'The person who understands is marked with に (like ある): 私にはわかる = I understand (it is clear to me); the thing understood takes が. 分からない can mean "I don\'t know" as much as "I don\'t understand".', ['日本語が少し分かる。', 'I understand a little Japanese.']),
   V('shiraberu', '調べる', 'しらべる', 'shiraberu', 'to look up; to check; to investigate', 'ichidan verb', 'The everyday word for googling/checking something.', ['電車の時間を調べる。', "I'll check the train times."]),
   V('ekimae', '駅前', 'えきまえ', 'ekimae', 'in front of the station; station area', 'noun', '駅前 is where shops and cafés cluster in Japanese towns.'),
   V('atarashii', '新しい', 'あたらしい', 'atarashii', 'new', 'i-adjective', '新しい店 = a new shop. Opposite: 古い (old).'),

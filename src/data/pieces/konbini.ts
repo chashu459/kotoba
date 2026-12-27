@@ -8,7 +8,7 @@ export const mystery: Piece = {
   title: '午前二時のコンビニ',
   titleRomaji: 'Gozen niji no konbini',
   description:
-    'Every night at 2 a.m., the same man buys the same pudding and leaves without a word. Tonight, for the first time, he speaks. Chapter one of a serialized story — Aoi, the night-shift clerk, will return.',
+    'Every night at 2 a.m., the same man buys the same pudding and leaves without a word.',
   category: 'mystery',
   level: 'N4–N3',
   estimatedMinutes: 6,

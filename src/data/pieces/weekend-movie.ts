@@ -8,7 +8,7 @@ export const conversation: Piece = {
   title: '週末、映画でもどう？',
   titleRomaji: 'Shūmatsu, eiga demo dō?',
   description:
-    'Yui saw a film that made her cry and wants to see it again. A natural, casual conversation between friends making weekend plans — full of expressions you will hear constantly.',
+    'Yui saw a film that made her cry and wants to see it again.',
   category: 'conversation',
   level: 'N4-ish',
   estimatedMinutes: 4,

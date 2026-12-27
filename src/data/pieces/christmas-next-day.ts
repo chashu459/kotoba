@@ -8,7 +8,7 @@ export const dayAfterChristmas: Piece = {
   title: 'クリスマスの次の日',
   titleRomaji: 'Kurisumasu no tsugi no hi',
   description:
-    'December 26: Yui has leftover cake, a room that needs tidying before the year ends, and a plan. Ren goes along, dryly, with conditions. Yui and Ren from 週末、映画でもどう？ return.',
+    'Yui has leftover cake, a room that needs tidying before the year ends, and a plan.',
   category: 'conversation',
   level: 'N4-ish',
   estimatedMinutes: 4,

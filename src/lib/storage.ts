@@ -22,6 +22,8 @@ export const defaultState: LearnerState = {
   notes: { words: {}, sentences: {} },
   onboarded: false,
   guidedChunksMigrated: true,
+  calendarView: 'week',
+  browseViewMode: 'detailed',
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -142,6 +144,11 @@ export function normalizeState(
       chunked,
     },
     guidedChunksMigrated: true,
+    calendarView: input.calendarView === 'month' ? 'month' : 'week',
+    browseViewMode:
+      input.browseViewMode === 'compact' || input.browseViewMode === 'grid'
+        ? input.browseViewMode
+        : 'detailed',
     speechRate: [0.7, 0.85, 1].includes(input.speechRate as number)
       ? (input.speechRate as number)
       : 0.85,

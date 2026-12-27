@@ -43,11 +43,13 @@ Pieces publish on a multi-serial slate (see the publishing slate in
 main streak piece, 午前二時のコンビニ chapters weekly, 喫茶つき every
 other week, a standalone/article weekly, and diary pieces after big
 beats — roughly 9–10 a week, one required per day, the rest optional
-depth. The home screen has a month calendar (today highlighted, one
-dot per piece coloured by serial — filled = read, ring = started) with
-a serial legend; tap a day to open its piece, or pick from the list
-when a day has several. Piece cards show their date and serial chip,
-and the library filters by category and serial.
+depth. The home screen has a calendar (week view by default, toggle to
+the full month; today highlighted, one dot per piece coloured by
+serial — filled = read, ring = started) with a serial legend; tap a
+day for a preview popup, then Read. Home also shows continue-reading
+and today's/latest piece; **Browse** (`#/browse`) holds the full
+library with serial/category filters, newest/oldest sort, and
+Detailed/Compact/Grid layouts (persisted).
 
 95 sentences, 242 vocabulary entries, vocabulary deliberately recurring across
 pieces （見る, 一緒, 話, 予定, 静か, 少しずつ…) so words are met again in new
