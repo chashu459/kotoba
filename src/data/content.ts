@@ -5,6 +5,7 @@ import { article } from './pieces/forgetting.ts';
 import { travel } from './pieces/kyoto-cafe.ts';
 import { christmas } from './pieces/christmas-morning.ts';
 import { dayAfterChristmas } from './pieces/christmas-next-day.ts';
+import { bigCleaningDay } from './pieces/big-cleaning-day.ts';
 
 export { VOCAB, sentenceText } from './vocab.ts';
 
@@ -23,7 +24,7 @@ export const CATEGORIES: Category[] = [
  * pieces/<slug>.ts exporting a Piece, add any new vocabulary entries to
  * vocab.ts, then import it here and add it to PIECES.
  */
-export const PIECES: Piece[] = [dayAfterChristmas, christmas, conversation, mystery, article, travel];
+export const PIECES: Piece[] = [bigCleaningDay, dayAfterChristmas, christmas, conversation, mystery, article, travel];
 
 export function pieceVocabIds(piece: Piece): string[] {
   const ids = new Set<string>();

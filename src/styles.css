@@ -1746,3 +1746,76 @@ button:disabled {
   background: var(--warm-soft);
   color: var(--warm);
 }
+
+/* Grammar marker after an anchored phrase in the reader. */
+.grammar-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 1px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--serif-ja);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: super;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.grammar-marker:active {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+/* Conjugation breakdown row in the word sheet. */
+.conjugation-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--warm) 40%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warm) 8%, transparent);
+}
+.conjugation-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--warm);
+}
+.conjugation-form {
+  font-weight: 700;
+}
+.conjugation-split {
+  font-family: var(--serif-ja);
+  font-size: 1.08rem;
+}
+.conjugation-ending {
+  color: var(--warm);
+  font-weight: 700;
+}
+
+/* Anchored grammar: anchor phrase + focused note. */
+.grammar-anchor {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.grammar-context {
+  font-family: var(--serif-ja);
+  font-size: 1.05rem;
+  line-height: 1.7;
+  margin-bottom: 6px !important;
+}
+.grammar-note.focused {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

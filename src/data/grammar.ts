@@ -1,5 +1,5 @@
 import type { GrammarPoint } from '../types';
-import { PIECES, sentenceText } from './content';
+import { PIECES, sentenceText } from './content.ts';
 
 /**
  * Grammar registry, derived from the per-sentence grammar notes in the
@@ -18,6 +18,9 @@ const CASUAL_PATTERNS = new Set([
   '〜かも', // short for かもしれない
   '〜けど', // trailing-off softener
   '〜たいな', // thinking-aloud wish
+  '〜てる', // contraction of 〜ている
+  '〜なあ', // feeling said aloud
+  '助詞の省略', // dropped particles in casual speech
 ]);
 
 function deriveGrammarPoints(): GrammarPoint[] {
@@ -45,6 +48,7 @@ function deriveGrammarPoints(): GrammarPoint[] {
           sentenceId: sentence.id,
           sentence: sentenceText(sentence),
           translation: sentence.translation,
+          anchor: note.anchor,
         });
       }
     }

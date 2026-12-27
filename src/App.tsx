@@ -5,6 +5,7 @@ import type {
   Chunk,
   Familiarity,
   GrammarLevel,
+  GrammarNote,
   LearnerState,
   Piece,
   Sentence,
@@ -16,6 +17,7 @@ import { ASSISTANCE_PRESETS, FAMILIARITY_LEVELS, GRAMMAR_LEVELS } from './types'
 import { CATEGORIES, PIECES, VOCAB, pieceVocabIds, sentenceText } from './data/content';
 import { GRAMMAR_POINTS } from './data/grammar';
 import { buildExport, copyText, downloadExport, exportToMarkdown } from './lib/export';
+import { conjugationOf } from './lib/conjugation';
 import { formatMinutes, loadState, saveState } from './lib/storage';
 import {
   VOICE_PREVIEW_TEXT,
@@ -85,8 +87,19 @@ type Sheet =
       surface?: string;
       contextMeaning?: string;
       contextSentence?: string;
+      /** Where it was tapped, for anchored grammar + conjugation context. */
+      piece?: Piece;
+      sentence?: Sentence;
+      token?: Token;
     }
-  | { type: 'sentence'; piece: Piece; sentence: Sentence; index: number }
+  | {
+      type: 'sentence';
+      piece: Piece;
+      sentence: Sentence;
+      index: number;
+      /** Grammar pattern to scroll to/highlight (from a reader 文 marker). */
+      focusPattern?: string;
+    }
   | { type: 'voice' }
   | null;
 
@@ -280,6 +293,9 @@ export default function App() {
         surface: token?.surface,
         contextMeaning: token?.contextMeaning,
         contextSentence: sentence ? sentenceText(sentence) : undefined,
+        piece,
+        sentence,
+        token,
       });
     },
     [recordEncounter],
@@ -380,8 +396,8 @@ export default function App() {
           onBack={() => navigate({ kind: 'library' })}
           onWords={() => navigate({ kind: 'words' })}
           onOpenWord={openWord}
-          onOpenSentence={(sentence, index) =>
-            setSheet({ type: 'sentence', piece: currentPiece, sentence, index })
+          onOpenSentence={(sentence, index, focusPattern) =>
+            setSheet({ type: 'sentence', piece: currentPiece, sentence, index, focusPattern })
           }
           onOpenVoice={() => setSheet({ type: 'voice' })}
         />
@@ -393,6 +409,7 @@ export default function App() {
           state={state}
           onClose={() => setSheet(null)}
           onSetFamiliarity={setFamiliarity}
+          onSetGrammarLevel={setGrammarLevel}
         />
       )}
       {sheet?.type === 'sentence' && (
@@ -578,7 +595,7 @@ function Reader({
   onBack: () => void;
   onWords: () => void;
   onOpenWord: (vocabId: string, piece: Piece, sentence: Sentence, token: Token) => void;
-  onOpenSentence: (sentence: Sentence, index: number) => void;
+  onOpenSentence: (sentence: Sentence, index: number, focusPattern?: string) => void;
   onOpenVoice: () => void;
 }) {
   const settings = state.assistance;
@@ -851,6 +868,7 @@ function Reader({
                     token.vocabId && onOpenWord(token.vocabId, piece, sentence, token)
                   }
                   onOpenSentence={() => onOpenSentence(sentence, index)}
+                  onOpenGrammar={(note) => onOpenSentence(sentence, index, note.pattern)}
                 />
               )}
               {settings.romaji && !settings.chunked && (
@@ -1030,6 +1048,37 @@ function Reader({
   );
 }
 
+/**
+ * Character range of a grammar note's anchor phrase in the sentence text,
+ * or null when unanchored/not found. Anchors are exact substrings.
+ */
+function anchorRange(sentence: Sentence, note: GrammarNote): [number, number] | null {
+  if (!note.anchor) return null;
+  const text = sentenceText(sentence);
+  const at = text.indexOf(note.anchor);
+  return at === -1 ? null : [at, at + note.anchor.length];
+}
+
+/** Grammar notes anchored on (overlapping) a given token of a sentence. */
+function grammarForToken(sentence: Sentence, token: Token): GrammarNote[] {
+  const text = sentenceText(sentence);
+  let pos = 0;
+  let range: [number, number] | null = null;
+  for (const t of sentence.tokens) {
+    if (t === token) range = [pos, pos + t.surface.length];
+    pos += t.surface.length;
+  }
+  if (!range) {
+    const at = text.indexOf(token.surface);
+    if (at === -1) return [];
+    range = [at, at + token.surface.length];
+  }
+  return (sentence.grammar ?? []).filter((note) => {
+    const anchor = anchorRange(sentence, note);
+    return anchor !== null && anchor[0] < range![1] && range![0] < anchor[1];
+  });
+}
+
 function SentenceText({
   sentence,
   furigana,
@@ -1037,6 +1086,7 @@ function SentenceText({
   state,
   onOpenWord,
   onOpenSentence,
+  onOpenGrammar,
 }: {
   sentence: Sentence;
   furigana: boolean;
@@ -1045,8 +1095,23 @@ function SentenceText({
   state: LearnerState;
   onOpenWord: (token: Token) => void;
   onOpenSentence: () => void;
+  onOpenGrammar: (note: GrammarNote) => void;
 }) {
   const tap = useTap(onOpenSentence);
+  // Grammar markers sit right after the token where their anchor phrase
+  // ends, so the note is attached to the phrase it explains.
+  const markersAfter = new Map<number, GrammarNote[]>();
+  {
+    let pos = 0;
+    const ends = sentence.tokens.map((t) => (pos += t.surface.length));
+    for (const note of sentence.grammar ?? []) {
+      const anchor = anchorRange(sentence, note);
+      if (!anchor) continue;
+      const idx = ends.findIndex((end) => end >= anchor[1]);
+      if (idx === -1) continue;
+      markersAfter.set(idx, [...(markersAfter.get(idx) ?? []), note]);
+    }
+  }
   return (
     <p
       className="sentence-text"
@@ -1055,28 +1120,46 @@ function SentenceText({
       aria-label="Sentence — tap for explanation"
       {...tap}
     >
-      {sentence.tokens.map((token, i) =>
-        token.vocabId ? (
-          <WordToken
-            key={i}
-            token={token}
-            furigana={
-              furigana &&
-              !(
-                hideFamiliarFurigana &&
-                (state.words[token.vocabId]?.level === 'familiar' ||
-                  state.words[token.vocabId]?.level === 'mastered')
-              )
-            }
-            level={state.words[token.vocabId]?.level}
-            onTap={() => onOpenWord(token)}
-          />
-        ) : (
-          <span key={i} className="token">
-            <RubyToken token={token} furigana={furigana} />
-          </span>
-        ),
-      )}
+      {sentence.tokens.map((token, i) => (
+        <span key={i}>
+          {token.vocabId ? (
+            <WordToken
+              token={token}
+              furigana={
+                furigana &&
+                !(
+                  hideFamiliarFurigana &&
+                  (state.words[token.vocabId]?.level === 'familiar' ||
+                    state.words[token.vocabId]?.level === 'mastered')
+                )
+              }
+              level={state.words[token.vocabId]?.level}
+              onTap={() => onOpenWord(token)}
+            />
+          ) : (
+            <span className="token">
+              <RubyToken token={token} furigana={furigana} />
+            </span>
+          )}
+          {(markersAfter.get(i) ?? []).map((note, j) => (
+            <button
+              key={j}
+              type="button"
+              className="grammar-marker"
+              aria-label={`Grammar: ${note.pattern}`}
+              title={`Grammar: ${note.pattern}`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenGrammar(note);
+              }}
+            >
+              文
+            </button>
+          ))}
+        </span>
+      ))}
     </p>
   );
 }
@@ -1348,11 +1431,13 @@ function WordSheet({
   state,
   onClose,
   onSetFamiliarity,
+  onSetGrammarLevel,
 }: {
   sheet: Extract<Sheet, { type: 'word' }>;
   state: LearnerState;
   onClose: () => void;
   onSetFamiliarity: (vocabId: string, level: Familiarity) => void;
+  onSetGrammarLevel: (pattern: string, level: GrammarLevel) => void;
 }) {
   const entry = VOCAB[sheet.vocabId];
   const { voices } = useJapaneseVoices();
@@ -1363,6 +1448,9 @@ function WordSheet({
   const dictionaryForm = entry.dictionaryForm ?? entry.word;
   const showDictionaryForm = sheet.surface && sheet.surface !== dictionaryForm;
   const candidates = highlightCandidates(entry, sheet.surface);
+  const conjugation = sheet.surface ? conjugationOf(sheet.surface, entry) : null;
+  const anchoredGrammar =
+    sheet.sentence && sheet.token ? grammarForToken(sheet.sentence, sheet.token) : [];
 
   return (
     <SheetShell
@@ -1407,6 +1495,44 @@ function WordSheet({
           </span>
         )}
       </p>
+
+      {conjugation && sheet.surface && (
+        <p className="conjugation-row">
+          <span className="conjugation-label">Form</span>
+          <span className="conjugation-form">{conjugation.form}</span>
+          <span className="conjugation-split">
+            {conjugation.ending ? (
+              <>
+                {conjugation.stem}
+                <span className="conjugation-ending">+{conjugation.ending}</span>
+              </>
+            ) : (
+              sheet.surface
+            )}{' '}
+            → {conjugation.dictionaryForm}
+          </span>
+        </p>
+      )}
+
+      {anchoredGrammar.length > 0 && (
+        <div className="sheet-section">
+          <h3>Grammar here</h3>
+          {anchoredGrammar.map((note, i) => (
+            <div key={i} className="grammar-note">
+              <p className="grammar-pattern">
+                {note.pattern}
+                {note.anchor && <span className="grammar-anchor"> · {note.anchor}</span>}
+              </p>
+              <p>{note.explanation}</p>
+              <GrammarLevelSelector
+                pattern={note.pattern}
+                level={state.grammar?.[note.pattern]?.level}
+                onSetGrammarLevel={onSetGrammarLevel}
+              />
+            </div>
+          ))}
+        </div>
+      )}
 
       {sheet.contextMeaning && (
         <div className="sheet-section highlight">
@@ -1533,6 +1659,12 @@ function SentenceSheet({
   const [playing, setPlaying] = useState(false);
   useEffect(() => () => sheetController.current?.stop(), []);
   const vocabTokens = sentence.tokens.filter((t) => t.vocabId);
+  const focusRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (sheet.focusPattern && focusRef.current) {
+      focusRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, [sheet.focusPattern]);
 
   return (
     <SheetShell
@@ -1608,8 +1740,20 @@ function SentenceSheet({
         <div className="sheet-section">
           <h3>Grammar notes</h3>
           {sentence.grammar.map((note, i) => (
-            <div key={i} className="grammar-note">
+            <div
+              key={i}
+              ref={note.pattern === sheet.focusPattern ? focusRef : undefined}
+              className={`grammar-note${note.pattern === sheet.focusPattern ? ' focused' : ''}`}
+            >
               <p className="grammar-pattern">{note.pattern}</p>
+              {note.anchor && (
+                <p className="grammar-context">
+                  <HighlightedText
+                    text={sentenceText(sentence)}
+                    candidates={[note.anchor]}
+                  />
+                </p>
+              )}
               <p>{note.explanation}</p>
               <GrammarLevelSelector
                 pattern={note.pattern}
@@ -2337,7 +2481,10 @@ function WordsView({
                 <p className="grammar-row-explanation">{point.explanation}</p>
                 {point.examples[0] && (
                   <p className="grammar-row-example">
-                    {point.examples[0].sentence}
+                    <HighlightedText
+                      text={point.examples[0].sentence}
+                      candidates={point.examples[0].anchor ? [point.examples[0].anchor] : []}
+                    />
                     <span className="grammar-row-example-en">
                       {point.examples[0].translation} · {point.examples[0].pieceTitle}
                     </span>

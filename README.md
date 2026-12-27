@@ -24,12 +24,13 @@ anywhere.
 
 ## What's inside
 
-**Library** — six original, manually annotated pieces across the categories
+**Library** — seven original, manually annotated pieces across the categories
 (everyday conversations, slice of life, mystery & suspense, travel & culture,
 interesting articles):
 
 | Piece | Category | Notes |
 |---|---|---|
+| 大掃除の日 | Conversation | Yui and Ren: cake first, then the year-end big clean |
 | クリスマスの次の日 | Slice of life | Yui and Ren, leftover cake, and the year-end deep clean |
 | 十二月二十五日の朝 | Slice of life | A quiet Christmas morning; snow, a friend's message, Christmas in Japan |
 | 週末、映画でもどう？ | Everyday conversation | Friends making weekend plans; casual speech patterns |
@@ -37,7 +38,7 @@ interesting articles):
 | なぜ、人は忘れるのか | Article (psychology) | Why forgetting is a feature; retrieval practice, applied to vocabulary |
 | 路地の奥の喫茶店 | Travel / slice of life | A Kyoto alley café and unplanned time |
 
-83 sentences, 228 vocabulary entries, vocabulary deliberately recurring across
+95 sentences, 242 vocabulary entries, vocabulary deliberately recurring across
 pieces （見る, 一緒, 話, 予定, 静か, 少しずつ…) so words are met again in new
 contexts.
 
@@ -49,8 +50,11 @@ contexts.
   translation, and chunked view sit next to them. Romaji is a transitional
   aid you can keep as long as it helps.
 - **Tap a word** → bottom sheet (side panel on desktop): reading, romaji,
-  meaning, dictionary form, part of speech, meaning *in this sentence*,
-  usage note, example sentence, and where you've met it before. Mark
+  meaning, dictionary form, part of speech, a **conjugation breakdown**
+  when the met form is inflected (form name + stem/ending split, e.g.
+  予約し+た → 予約する, 笑って+いた → 笑う), grammar notes anchored on
+  that word, meaning *in this sentence*, general usage note, example
+  sentence, and where you've met it before. Mark
   familiarity — Encountered / Recognized / Familiar / Mastered — which is
   reading recognition, not flashcard state. Underlines fade as familiarity
   grows. Judge by the weaker of meaning and reading: context-only
@@ -67,8 +71,9 @@ contexts.
   translation, chunk-by-chunk breakdown, vocabulary list, and concise
   grammar notes. Close and keep reading.
 - **Chunked reading**: sentences split at grammatical boundaries into
-  tappable chunks; tap to reveal each chunk's meaning, then return to the
-  uninterrupted sentence.
+  small phrase chunks (roughly one bunsetsu-ish phrase, ~4–9 characters)
+  shown as an interlinear list — Japanese chunk, romaji, and English
+  meaning directly beneath, always visible.
 - **Audio**: play a sentence or the whole passage (current sentence
   highlights, next line preloaded so dialogue flows without gaps),
   pause/stop, 0.7×/0.85×/1× speed. Two sources, toggled in the 声 voice
@@ -129,7 +134,12 @@ the tracker with no second list to maintain. Each point can be marked
 **Learning** (still need the note) / **Familiar** (recognize while reading)
 / **Mastered** (could use it yourself) — three levels, no "encountered",
 unmarked until you rate it. Mark from the Grammar section in Words &
-progress or directly in a sentence's grammar notes. Casual/spoken patterns
+progress, directly in a sentence's grammar notes, or from the word sheet.
+Grammar notes are **anchored** to the exact phrase they explain
+(`anchor` on the note): the reader shows a small 文 marker right after
+that phrase, tapping it opens the sentence sheet scrolled to the note
+with the anchor highlighted in context, and tapping a word in the phrase
+shows the note in the word sheet. Casual/spoken patterns
 （〜って, 〜ちゃった, 〜んだけど, 〜かも…) are tagged `casual`. Slang and set
 expressions in the vocabulary are tagged the same way, clear cases only
 （気になる・身につく = expression; すごく・コンビニ・レジ = slang/colloquial):
@@ -198,7 +208,7 @@ Stack: TypeScript + React + Vite. No backend, no auth, no external APIs.
 ### Audio generation
 
 Sentence audio lives in `public/audio/<voiceId>/<sentenceId>.mp3`
-(83 sentences × 8 voices when complete — the newest piece falls back to
+(95 sentences × 8 voices when complete — the newest piece falls back to
 device voice until its audio is generated; mono 96 kbps, silence-trimmed with an 80 ms
 fade-out and 200 ms trailing pad so endings don't stop suddenly,
 generated at VOICEVOX speedScale 0.92 with intonationScale 0.8 /
@@ -270,6 +280,24 @@ add it to `PIECES` (library order, newest first). Sentence ids must be
 unique across all pieces — they name the audio files. Pushing triggers
 the audio workflow above, which generates and commits the recordings.
 
+Annotation conventions for new pieces:
+
+- **Chunks stay small**: roughly one bunsetsu-ish phrase per chunk
+  (~4–9 characters; split noun phrases, relative clauses, and quotes at
+  phrase boundaries rather than whole clauses). Chunk Japanese must
+  concatenate back to the exact sentence text, with romaji and English
+  per chunk so the interlinear list reads well.
+- **Grammar notes anchor to a phrase**: pass the exact sentence substring
+  as the third argument, `g('〜では', '…', '写真の中では')`, so the reader
+  marker, word sheet, and sentence sheet can attach the note to its
+  context. Cover particle combinations and constructions a learner would
+  stumble on （では, には, ても, たら, てしまう…), not just headline
+  patterns; reuse the same pattern string so the tracker groups examples.
+- **Usage is general, context is specific**: a vocab entry's `usage` is
+  dictionary-level — patterns and nuance reusable in future pieces. What
+  the word means *in one sentence* goes in that token's
+  `contextMeaning`, never baked into `usage` as "here, …".
+
 ### Commit messages
 
 Bracket-tag conventional commits: `[story]` new/edited pieces,
@@ -318,12 +346,14 @@ A token may carry furigana segments (`ruby`), a reading, romaji, a link to a
 `VocabEntry`, and a `contextMeaning` when the word means something specific
 in that sentence (a word is never assumed to mean the same thing everywhere).
 Sentences also carry full romaji, a natural translation, grammatical `chunks`
-with meanings, and optional grammar notes.
+with meanings, and optional grammar notes with an `anchor` phrase. The word
+sheet derives its conjugation breakdown from the met surface form
+(`src/lib/conjugation.ts`, ending rules — no per-token form data).
 
 ## Limitations (honest ones)
 
 - **Annotation is manual.** Furigana, segmentation, dictionary forms, and
-  chunk boundaries for the six pieces were authored by hand, not produced by
+  chunk boundaries for the seven pieces were authored by hand, not produced by
   a morphological analyzer. That keeps the MVP reliable without an LLM, but
   new content is slow to add. The data model is deliberately shaped like the
   output of Sudachi/MeCab (tokenization, readings, bunsetsu chunks) + JMdict
