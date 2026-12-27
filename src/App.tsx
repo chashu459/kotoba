@@ -11,6 +11,7 @@ import type {
   Piece,
   ReaderTheme,
   ColorMode,
+  TapAction,
   Sentence,
   Serial,
   SerialId,
@@ -817,8 +818,8 @@ export default function App() {
           onOpenPiece={(pieceId) => openPiece(pieceId, view.from, view.serialId)}
           onOpenWord={openWord}
           onRecordWordEncounter={recordEncounter}
-          onOpenSentence={(sentence, index) =>
-            setSheet({ type: 'sentence', piece: currentPiece, sentence, index })
+          onOpenSentence={(sentence, index, focusPattern) =>
+            setSheet({ type: 'sentence', piece: currentPiece, sentence, index, focusPattern })
           }
           onOpenVoice={() => setSheet({ type: 'voice' })}
         />
@@ -1463,7 +1464,7 @@ function WeeklyMochi({
   );
 }
 
-/** One serial row on a home shelf: cover thumb, name, cadence, progress. */
+/** One serial row on a home shelf: cover thumb, name, progress. */
 function SerialShelfRow({
   serial,
   state,
@@ -2121,7 +2122,7 @@ function SerialPage({
           style={{ background: serial.color }}
           aria-hidden="true"
         />{' '}
-        {serial.cadence}
+        {serial.genre}
         {serial.status === 'complete' ? ' · 完結 Complete' : ''}
       </p>
       <h1 className="serial-title">{serial.labelJa}</h1>
@@ -2323,20 +2324,40 @@ function AssistanceToggles({
     ['translation', '訳'],
     ['chunked', 'Chunks'],
   ] as const;
+  const chunkAutoTranslation = state.chunkAutoTranslation ?? true;
   return (
-    <div className="dock-row">
-      {options.map(([key, label]) => (
+    <>
+      <div className="dock-row">
+        {options.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={settings[key] ? 'dock-toggle active' : 'dock-toggle'}
+            aria-pressed={settings[key]}
+            onClick={() => toggle(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="dock-row">
         <button
-          key={key}
           type="button"
-          className={settings[key] ? 'dock-toggle active' : 'dock-toggle'}
-          aria-pressed={settings[key]}
-          onClick={() => toggle(key)}
+          className={chunkAutoTranslation ? 'dock-toggle active' : 'dock-toggle'}
+          aria-pressed={chunkAutoTranslation}
+          aria-label="Chunking a sentence also shows its translation; unchunking hides both"
+          title="Chunking a sentence also shows its translation"
+          onClick={() =>
+            update((prev) => ({
+              ...prev,
+              chunkAutoTranslation: !(prev.chunkAutoTranslation ?? true),
+            }))
+          }
         >
-          {label}
+          区切り＋訳 Chunks bring translation
         </button>
-      ))}
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -2922,7 +2943,7 @@ function Reader({
   onOpenPiece: (pieceId: string) => void;
   onOpenWord: (vocabId: string, piece: Piece, sentence: Sentence, token: Token) => void;
   onRecordWordEncounter: (vocabId: string, piece: Piece, sentence: Sentence) => void;
-  onOpenSentence: (sentence: Sentence, index: number) => void;
+  onOpenSentence: (sentence: Sentence, index: number, focusPattern?: string) => void;
   onOpenVoice: () => void;
 }) {
   const settings = state.assistance;
@@ -2948,6 +2969,28 @@ function Reader({
   // Per-sentence chunking (区切り): session-only, one hard sentence at a
   // time without switching the whole piece to Guided.
   const [chunkedSentences, setChunkedSentences] = useState<Set<string>>(new Set());
+  // Word-tap action, cycled beside the settings handle and persisted:
+  // bubble -> sheet -> furigana toggle. Furigana mode flips one
+  // occurrence's furigana against the global/fade rule, session-only.
+  const tapAction: TapAction = state.tapAction ?? 'bubble';
+  const [furiganaOverrides, setFuriganaOverrides] = useState<Set<string>>(new Set());
+  const [tapToast, setTapToast] = useState<{ text: string; key: number } | null>(null);
+  const tapToastTimer = useRef<number | null>(null);
+  const cycleTapAction = () => {
+    const order: TapAction[] = ['bubble', 'sheet', 'furigana'];
+    const next = order[(order.indexOf(tapAction) + 1) % order.length];
+    setBubble(null);
+    update((prev) => ({ ...prev, tapAction: next }));
+    const label =
+      next === 'bubble'
+        ? '吹 Tap: Bubble 吹き出し'
+        : next === 'sheet'
+          ? '辞 Tap: Dictionary sheet'
+          : 'あ Tap: Toggle furigana';
+    setTapToast({ text: label, key: Date.now() });
+    if (tapToastTimer.current) window.clearTimeout(tapToastTimer.current);
+    tapToastTimer.current = window.setTimeout(() => setTapToast(null), 1600);
+  };
   // Reading bubble: anchored to the exact token
   // occurrence tapped — sentence + token index identify it, anchorRect
   // is that fragment's viewport rect (午前, not the 二時 beside it).
@@ -2995,6 +3038,18 @@ function Reader({
     anchorRect: { left: number; top: number; right: number; bottom: number },
   ) => {
     if (!token.vocabId) return;
+    if (tapAction === 'furigana') {
+      // Flip just this occurrence's furigana; no bubble, no sheet.
+      onRecordWordEncounter(token.vocabId, piece, sentence);
+      const key = `${sentence.id}:${tokenIndex}`;
+      setFuriganaOverrides((prev) => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+      return;
+    }
     if (bubble?.sentence.id === sentence.id && bubble.tokenIndex === tokenIndex) {
       setBubble(null);
       return;
@@ -3022,6 +3077,11 @@ function Reader({
           },
         };
       });
+    }
+    if (tapAction === 'sheet') {
+      setBubble(null);
+      onOpenWord(token.vocabId, piece, sentence, token);
+      return;
     }
     setBubble({ sentence, token, tokenIndex, anchorRect });
   };
@@ -3411,6 +3471,25 @@ function Reader({
     });
   };
 
+  // Per-sentence 区切り: with chunkAutoTranslation on (default),
+  // chunking also shows that sentence's translation (English in the
+  // chunks) and unchunking hides both. Translation visibility is
+  // global XOR override, so forcing it on/off means setting the
+  // override to match/mismatch the global setting. Setting off:
+  // the two toggles stay independent.
+  const toggleSentenceChunks = (sentenceId: string) => {
+    const chunking = !chunkedSentences.has(sentenceId);
+    toggleInSet(setChunkedSentences, sentenceId);
+    if (!(state.chunkAutoTranslation ?? true)) return;
+    setTranslationOverrides((prev) => {
+      const next = new Set(prev);
+      const overrideFor = (show: boolean) => show !== settings.translation;
+      if (overrideFor(chunking)) next.add(sentenceId);
+      else next.delete(sentenceId);
+      return next;
+    });
+  };
+
   return (
     <main className="page reader reader-themed" style={readerThemeStyle(state, piece)}>
       <header className="reader-header">
@@ -3493,6 +3572,7 @@ function Reader({
                 highlightedTokenIndex={
                   bubble?.sentence.id === sentence.id ? bubble.tokenIndex : undefined
                 }
+                furiganaOverrides={furiganaOverrides}
                 onOpenWord={(token, tokenIndex, anchorRect) =>
                   handleWordTap(sentence, token, tokenIndex, anchorRect)
                 }
@@ -3520,6 +3600,17 @@ function Reader({
                     訳<rt>やく</rt>
                   </ruby>
                 </button>
+                {!settings.chunked && (
+                  <button
+                    type="button"
+                    className={`sentence-action${chunkedSentences.has(sentence.id) ? ' active' : ''}`}
+                    aria-pressed={chunkedSentences.has(sentence.id)}
+                    aria-label="Chunk this sentence into phrases"
+                    onClick={() => toggleSentenceChunks(sentence.id)}
+                  >
+                    区切り Chunks
+                  </button>
+                )}
                 <button
                   type="button"
                   className="sentence-action"
@@ -3535,17 +3626,6 @@ function Reader({
                     <span className="note-dot" aria-hidden="true" />
                   )}
                 </button>
-                {!settings.chunked && (
-                  <button
-                    type="button"
-                    className={`sentence-action${chunkedSentences.has(sentence.id) ? ' active' : ''}`}
-                    aria-pressed={chunkedSentences.has(sentence.id)}
-                    aria-label="Chunk this sentence into phrases"
-                    onClick={() => toggleInSet(setChunkedSentences, sentence.id)}
-                  >
-                    区切り Chunks
-                  </button>
-                )}
                 <span className="sentence-listen">
                   <ListenIconButton
                     label="Listen to this sentence"
@@ -3649,6 +3729,7 @@ function Reader({
         <ReadingBubble
           key={`${bubble.sentence.id}:${bubble.tokenIndex}`}
           token={bubble.token}
+          grammarNotes={grammarForToken(bubble.sentence, bubble.token)}
           anchorRect={bubble.anchorRect}
           level={
             bubble.token.vocabId
@@ -3659,6 +3740,11 @@ function Reader({
             const { sentence, token } = bubble;
             setBubble(null);
             if (token.vocabId) onOpenWord(token.vocabId, piece, sentence, token);
+          }}
+          onOpenGrammar={(pattern) => {
+            const { sentence } = bubble;
+            setBubble(null);
+            onOpenSentence(sentence, piece.sentences.indexOf(sentence), pattern);
           }}
           onToggleFurigana={(furiganaOn) => {
             const vocabId = bubble.token.vocabId;
@@ -3685,6 +3771,24 @@ function Reader({
         />
       )}
 
+      {tapToast && (
+        <div key={tapToast.key} className="tap-action-toast" role="status" aria-live="polite">
+          {tapToast.text}
+        </div>
+      )}
+      {!dockVisible && (
+        <button
+          type="button"
+          className="tap-action-cycle floating"
+          onClick={cycleTapAction}
+          aria-label={`Word tap action: ${tapAction}. Tap to cycle: bubble, dictionary sheet, toggle furigana`}
+          title="Word tap action"
+        >
+          <span lang="ja" aria-hidden="true">
+            {tapAction === 'bubble' ? '吹' : tapAction === 'sheet' ? '辞' : 'あ'}
+          </span>
+        </button>
+      )}
       {!dockVisible && (
         <button
           type="button"
@@ -3727,6 +3831,18 @@ function Reader({
             onClick={() => { lastScrollY.current = window.scrollY; setDockCategory(dockCategory === 'theme' ? null : 'theme'); }}
           >
             <span className="dock-category-ja">色</span> Theme
+          </button>
+          <button
+            key="tap-action"
+            type="button"
+            className="tap-action-cycle in-dock"
+            onClick={cycleTapAction}
+            aria-label={`Word tap action: ${tapAction}. Tap to cycle: bubble, dictionary sheet, toggle furigana`}
+            title="Word tap action"
+          >
+            <span lang="ja" aria-hidden="true">
+              {tapAction === 'bubble' ? '吹' : tapAction === 'sheet' ? '辞' : 'あ'}
+            </span>
           </button>
         </div>
         {dockCategory === 'reading' && (
@@ -3863,23 +3979,44 @@ function grammarForToken(sentence: Sentence, token: Token): GrammarNote[] {
 }
 
 /**
+ * One-line gloss for a grammar note in the reading bubble: the
+ * explanation's lead clause (notes are written usage-first, so the
+ * text before the first colon/dash/semicolon/period is the gist —
+ * "Background state", "Place of action"). The full explanation lives
+ * one tap away in the sentence sheet.
+ */
+function grammarGloss(note: GrammarNote): string {
+  const lead = note.explanation.split(/[:;—]|\.\s/)[0].trim().replace(/\.$/, '');
+  return lead || note.explanation;
+}
+
+/**
  * Reading bubble: a small bubble anchored to the exact token
  * tapped — reading + short meaning at a glance, tap for the full word
- * sheet, plus a compact ふりがな toggle for the familiarity fade. The
- * bubble is clamped to the viewport edges and the caret offsets to
- * keep pointing at the word (午前, not the 二時 beside it).
+ * sheet, a compact ふりがな toggle for the familiarity fade, and —
+ * when grammar anchors on this word — a 文 gloss line under the
+ * meaning that opens the sentence sheet at that note. The
+ * bubble opens below the word by default (above only near the bottom
+ * of the viewport), is clamped to the viewport edges, and the caret
+ * offsets to keep pointing at the word (午前, not the 二時 beside it).
  */
 function ReadingBubble({
   token,
+  grammarNotes,
   anchorRect,
   level,
   onOpen,
+  onOpenGrammar,
   onToggleFurigana,
 }: {
   token: Token;
+  /** Grammar anchored on this exact token occurrence (usually 0 or 1). */
+  grammarNotes: GrammarNote[];
   anchorRect: { left: number; top: number; right: number; bottom: number };
   level?: Familiarity;
   onOpen: () => void;
+  /** Open the sentence sheet at this grammar note. */
+  onOpenGrammar: (pattern: string) => void;
   /** Set the familiarity fade directly: on = Recognized, off = Familiar. */
   onToggleFurigana: (furiganaOn: boolean) => void;
 }) {
@@ -3919,10 +4056,27 @@ function ReadingBubble({
       Math.max(anchorCenter - width / 2, margin),
       Math.max(margin, window.innerWidth - width - margin),
     );
-    const placement =
-      liveRect.top >= height + gap + margin ? 'above' : 'below';
-    const top =
+    // Below the tapped word by default, so the bubble never covers
+    // the line being read; flip above only when it would not fit
+    // between the word and the bottom of the viewport.
+    const fitsBelow =
+      liveRect.bottom + gap + height + margin <= window.innerHeight;
+    const fitsAbove = liveRect.top >= height + gap + margin;
+    const placement = fitsBelow
+      ? 'below'
+      : fitsAbove
+        ? 'above'
+        : // Neither side fits whole (very tall bubble): take the
+          // roomier side and clamp into the viewport below.
+          window.innerHeight - liveRect.bottom >= liveRect.top
+          ? 'below'
+          : 'above';
+    const rawTop =
       placement === 'above' ? liveRect.top - height - gap : liveRect.bottom + gap;
+    const top = Math.min(
+      Math.max(rawTop, margin),
+      Math.max(margin, window.innerHeight - height - margin),
+    );
     const caretLeft = Math.min(Math.max(anchorCenter - left, 18), width - 18);
     setPos({ left, top, caretLeft, placement });
     // Level flips move the anchored word; reposition against it.
@@ -3986,6 +4140,29 @@ function ReadingBubble({
           ›
         </span>
       </button>
+      {grammarNotes.map((note) => (
+        <button
+          key={note.pattern}
+          type="button"
+          className="reading-bubble-grammar"
+          aria-label={`Grammar ${note.pattern}: ${grammarGloss(note)}. Tap for the full grammar note`}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenGrammar(note.pattern);
+          }}
+        >
+          <span className="reading-bubble-grammar-mark" lang="ja" aria-hidden="true">
+            文
+          </span>
+          <span className="reading-bubble-grammar-text">
+            <strong lang="ja">{note.pattern}</strong> {grammarGloss(note)}
+          </span>
+          <span className="reading-bubble-grammar-more" aria-hidden="true">
+            ›
+          </span>
+        </button>
+      ))}
       <button
         type="button"
         role="switch"
@@ -4021,6 +4198,7 @@ function SentenceText({
   showChunkMeaning = false,
   state,
   highlightedTokenIndex,
+  furiganaOverrides,
   onOpenWord,
 }: {
   sentence: Sentence;
@@ -4039,6 +4217,11 @@ function SentenceText({
   state: LearnerState;
   /** Token occurrence with the reading bubble open, if in this sentence. */
   highlightedTokenIndex?: number;
+  /**
+   * Occurrences (`sentenceId:tokenIndex`) whose furigana flips against
+   * the global/fade rule — the furigana tap action, session-only.
+   */
+  furiganaOverrides?: Set<string>;
   onOpenWord: (
     token: Token,
     tokenIndex: number,
@@ -4051,13 +4234,17 @@ function SentenceText({
       <WordToken
         key={key}
         token={token}
-        furigana={
-          furigana &&
-          !(
-            state.words[token.vocabId]?.level === 'familiar' ||
-            state.words[token.vocabId]?.level === 'mastered'
-          )
-        }
+        furigana={(() => {
+          const base =
+            furigana &&
+            !(
+              state.words[token.vocabId]?.level === 'familiar' ||
+              state.words[token.vocabId]?.level === 'mastered'
+            );
+          return furiganaOverrides?.has(`${sentence.id}:${tokenIndex}`)
+            ? !base
+            : base;
+        })()}
         level={state.words[token.vocabId]?.level}
         hasNote={Boolean(state.notes?.words[token.vocabId])}
         highlighted={highlightedTokenIndex === tokenIndex}
@@ -4812,10 +4999,11 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
             The home screen's もちスケジュール (Mochi schedule) shows the
             week's pieces day by day — tap a day to preview its piece,
             or swipe sideways to change week.
-            ゆいとれん is the daily main story, 午前二時のコンビニ a weekly
-            mystery, 喫茶つき a Kyoto café every other week, and 読みもの
-            articles and one-offs. Diary pieces appear irregularly,
-            after big moments. Tap a serial's
+            ゆいとれん follows two friends through ordinary days,
+            午前二時のコンビニ is a quiet mystery at a convenience store,
+            喫茶つき visits a small Kyoto café, and 読みもの holds
+            articles and one-off pieces. Diary pieces appear now and
+            then, after big moments. Tap a serial's
             chip to open its home page — cover, cast, and episodes in order.
             The もちの棚 (Mochi shelf) on home holds the serials on your
             reading list; add or remove one from its home page.
@@ -4847,7 +5035,12 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
             Tap an underlined <strong>word</strong> for its reading, meaning, how it's
             used, and grammar anchored on it. A tap shows a
             吹き出し Bubble — reading and meaning anchored to the word;
-            tap the bubble for the full dictionary sheet. Its small
+            tap the bubble for the full dictionary sheet. The round button
+            beside the reading controls cycles what a word tap does:
+            吹 Bubble, 辞 dictionary sheet directly, or あ toggle that
+            word's furigana. When grammar
+            anchors on the word, the bubble also shows a 文 gloss line —
+            tap it to open the sentence sheet at that grammar note. Its small
             ふりがな toggle is the familiarity fade for that word:
             on = Recognized, off = Familiar, applied immediately.
             <strong>解説 Explain</strong> under a sentence
@@ -4856,7 +5049,9 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
             the way it does. One hard sentence? <strong>区切り Chunks</strong> under it
             breaks just that sentence into phrases, without switching the whole
             piece to Guided — romaji sits under each phrase when the Romaji
-            toggle is on, and English joins it when translation is on. The <strong>訳（やく）</strong> button toggles
+            toggle is on, and English joins it when translation is on.
+            Chunking a sentence brings its translation with it (unchunking
+            hides both) unless you turn that off under 読み方 Reading. The <strong>訳（やく）</strong> button toggles
             the English translation for just that sentence, against the global setting. Both sheets have a{' '}
             <strong>My note</strong> box for your own words — a small dot marks words and
             sentences you've noted.

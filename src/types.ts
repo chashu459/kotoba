@@ -37,8 +37,8 @@ export interface Serial {
   labelJa: string;
   /** Chip colour for this serial; also themes its serial home page. */
   color: string;
-  /** Publishing cadence shown on the serial home page, e.g. "Daily". */
-  cadence: string;
+  /** Reader-facing genre eyebrow on the serial home page, e.g. "会話 · Conversation". */
+  genre: string;
   /** Spoiler-free blurb for the serial home page. */
   blurb: string;
   /**
@@ -197,7 +197,7 @@ export interface Character {
   description: string;
   /** Personality traits, e.g. ["bright", "spontaneous"] — fits the default voice. */
   traits: string[];
-  /** One-line personality summary; a writing/casting guide for future pieces. */
+  /** Short reader-facing character description: habits, likes, relationships, no spoilers. */
   personality: string;
   /** VOICEVOX voice id used in Cast mode unless the learner changes it. */
   defaultVoiceId: string;
@@ -360,6 +360,14 @@ export type ReaderTheme = 'follow-serial' | 'mogumogu' | SerialId;
 /** Colour mode: follow the system (default), or pin light/dark. */
 export type ColorMode = 'auto' | 'light' | 'dark';
 
+/**
+ * What tapping a word does, cycled by the button beside the reader
+ * settings handle: 'bubble' (reading bubble, tap it for the sheet),
+ * 'sheet' (dictionary sheet directly), 'furigana' (toggle that
+ * occurrence's furigana inline, session-only).
+ */
+export type TapAction = 'bubble' | 'sheet' | 'furigana';
+
 export interface AssistanceSettings {
   level: AssistanceLevel;
   furigana: boolean;
@@ -441,6 +449,14 @@ export interface LearnerState {
   readerTheme?: ReaderTheme;
   /** Light/dark mode. Undefined = 'auto' (system). */
   colorMode?: ColorMode;
+  /** Word-tap action. Undefined = 'bubble'. */
+  tapAction?: TapAction;
+  /**
+   * Per-sentence 区切り chunking also turns that sentence's
+   * translation on (chunk English shows), and unchunking turns both
+   * off. Undefined = on; off makes the two toggles independent.
+   */
+  chunkAutoTranslation?: boolean;
   /**
    * Grammar exposure, keyed by pattern (GrammarPoint.id): distinct
    * sentence ids the learner has actually reached in the reader.

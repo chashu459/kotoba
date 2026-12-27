@@ -53,7 +53,7 @@ week's pieces as a vertical agenda (one row per day with title,
 serial label, and read state; today highlighted; prev/next week;
 tap a day for a preview popup), then もちの棚 (Mochi shelf): the ongoing
 serials on the learner's reading list (all of them by default; add or
-remove from a serial's home page), one row each with cover thumbnail, cadence, and
+remove from a serial's home page), one row each with cover thumbnail and
 read progress, tapping through to its home page. Finished serials
 (`status: 'complete'` in `src/data/content.ts`) retire to a muted
 完結 Completed shelf below it, shown only once one exists. **もちの保存庫 (Mochi storage)** (`#/browse`) holds the full

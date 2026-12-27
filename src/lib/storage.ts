@@ -4,6 +4,7 @@ import type {
   LearnerState,
   ReaderTheme,
   ColorMode,
+  TapAction,
   SerialId,
 } from '../types.ts';
 import { ASSISTANCE_PRESETS } from '../types.ts';
@@ -50,6 +51,7 @@ const ASSISTANCE_LEVELS: AssistanceLevel[] = ['independent', 'light', 'guided'];
 const SERIAL_IDS: SerialId[] = ['yui-ren', 'konbini', 'cafe', 'article'];
 const READER_THEMES: ReaderTheme[] = ['follow-serial', 'mogumogu', ...SERIAL_IDS];
 const COLOR_MODES: ColorMode[] = ['auto', 'light', 'dark'];
+const TAP_ACTIONS: TapAction[] = ['bubble', 'sheet', 'furigana'];
 
 /**
  * Validate + normalize an untrusted learner-state object (localStorage or
@@ -198,8 +200,17 @@ export function normalizeState(
     colorMode: COLOR_MODES.includes(input.colorMode as ColorMode)
       ? (input.colorMode as ColorMode)
       : undefined,
-    // Legacy tapMode ('bubble'/'furigana'/'sheet') is dropped: word
-    // taps always show the reading bubble now.
+    // Tap action; legacy tapMode from the old settings toggle maps
+    // straight across ('bubble'/'furigana'/'sheet' meant the same).
+    tapAction: TAP_ACTIONS.includes(input.tapAction as TapAction)
+      ? (input.tapAction as TapAction)
+      : TAP_ACTIONS.includes(input.tapMode as TapAction)
+        ? (input.tapMode as TapAction)
+        : undefined,
+    chunkAutoTranslation:
+      typeof input.chunkAutoTranslation === 'boolean'
+        ? input.chunkAutoTranslation
+        : undefined,
     speechRate: [0.7, 0.85, 1].includes(input.speechRate as number)
       ? (input.speechRate as number)
       : 0.85,

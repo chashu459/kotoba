@@ -29,10 +29,10 @@ export const SERIALS: Serial[] = [
     status: 'ongoing',
     label: 'Yui & Ren',
     labelJa: 'ゆいとれん',
+    genre: '会話 · Conversation',
     color: '#b4552d',
-    cadence: 'Daily · the main story',
     blurb:
-      'Two friends, one small plan at a time. A daily conversation about ordinary days — movies, leftover cake, year-end cleaning — and the things that are easier to show than to say.',
+      'Two friends, one small plan at a time. Short conversations about ordinary days — movies, leftover cake, year-end cleaning — and the things that are easier to show than to say.',
     cover: 'serials/yui-ren.webp',
   },
   {
@@ -40,8 +40,8 @@ export const SERIALS: Serial[] = [
     status: 'ongoing',
     label: 'Konbini',
     labelJa: 'コンビニ',
+    genre: '物語 · Story',
     color: '#2f5d62',
-    cadence: 'Weekly chapter',
     blurb:
       'Every night at 2 a.m., the same man buys the same pudding and leaves without a word. Aoi, working the night shift, has started to notice the pattern — and to wonder about the person inside it.',
     cover: 'serials/konbini.webp',
@@ -51,8 +51,8 @@ export const SERIALS: Serial[] = [
     status: 'ongoing',
     label: 'Café',
     labelJa: '喫茶つき',
+    genre: '物語 · Story',
     color: '#a16207',
-    cadence: 'Every other week',
     blurb:
       'A tiny café at the end of a Kyoto alley, found by following the smell of coffee. Slow, sensory pieces about regulars, seasonal menus, and the luxury of unplanned time.',
     cover: 'serials/cafe.webp',
@@ -62,8 +62,8 @@ export const SERIALS: Serial[] = [
     status: 'ongoing',
     label: 'Standalone & articles',
     labelJa: '読みもの',
+    genre: '記事 · Articles & standalones',
     color: '#6d5ba8',
-    cadence: 'Weekly · standalones',
     blurb:
       'Articles and one-off pieces with no plot to keep up with: how memory works, a quiet Christmas morning, and other small subjects worth ten minutes. Start anywhere.',
     cover: 'serials/article.webp',

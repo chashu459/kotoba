@@ -16,6 +16,10 @@
   --accent-soft: #e3eeec;
   --warm: #b4552d;
   --warm-soft: #f7e8df;
+  /* Grammar purple: fixed across serial themes so 文 marks always
+     read as grammar, never as the serial accent. */
+  --grammar: #6d5ba8;
+  --grammar-soft: rgba(109, 91, 168, 0.08);
   --highlight: #fdf3d8;
   --on-accent: #ffffff;
   color-scheme: light;
@@ -39,6 +43,8 @@
   --accent-soft: #24393b;
   --warm: #e08a5f;
   --warm-soft: #3d2a20;
+  --grammar: #b79ced;
+  --grammar-soft: rgba(183, 156, 237, 0.14);
   --highlight: #4a3d1e;
   --on-accent: #221a13;
   color-scheme: dark;
@@ -2095,6 +2101,56 @@ button.weekly-mochi-row:active {
   overflow: hidden;
 }
 
+/* 文 grammar gloss line (mock C): pattern + one-line gloss under the
+   meaning, its own full-width 44px button — separate from the bubble
+   open area above and the あ toggle in the top-right, so a tap meant
+   for grammar never opens the dictionary sheet or flips furigana. */
+.reading-bubble-grammar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 0 10px 10px;
+  padding: 6px 9px;
+  border: none;
+  border-left: 3px solid var(--grammar);
+  border-radius: 0 8px 8px 0;
+  background: var(--grammar-soft);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.reading-bubble-grammar:active {
+  background: color-mix(in srgb, var(--grammar) 16%, transparent);
+}
+.reading-bubble-grammar-mark {
+  flex: none;
+  font-family: var(--serif-ja);
+  font-weight: 700;
+  color: var(--grammar);
+}
+.reading-bubble-grammar-text {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reading-bubble-grammar-text strong {
+  font-family: var(--serif-ja);
+  color: var(--grammar);
+}
+.reading-bubble-grammar-more {
+  flex: none;
+  margin-left: auto;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--grammar);
+}
+
 .reading-bubble-more {
   align-self: flex-end;
   margin-bottom: 4px;
@@ -2736,6 +2792,58 @@ button.weekly-mochi-row:active {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 
+/* Tap-action cycle: 吹 bubble / 辞 sheet / あ furigana. Beside the
+   settings handle when the dock is hidden, at the end of the dock
+   category row when it is showing — same button, two homes. */
+.tap-action-cycle {
+  flex: none;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-family: var(--serif-ja);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.tap-action-cycle.floating {
+  position: fixed;
+  right: 72px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 30;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+.tap-action-cycle.in-dock {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-soft);
+}
+.reader-themed .tap-action-cycle.in-dock {
+  color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
+}
+.tap-action-toast {
+  position: fixed;
+  right: 14px;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  z-index: 46;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  animation: reading-bubble-in 0.14s ease;
+  pointer-events: none;
+}
+
+
 .segmented {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2777,7 +2885,7 @@ button.weekly-mochi-row:active {
 .dock-categories {
   order: 2;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr) 48px;
   gap: 6px;
   width: 100%;
   max-width: 560px;

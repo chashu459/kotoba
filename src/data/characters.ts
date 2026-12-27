@@ -9,11 +9,12 @@
  * and the learner's configured voice for them, which is stored per
  * character id, not per piece.
  *
- * Each character also carries a personality (traits + one line) that fits
- * their default voice. It is a casting/writing guide: recurring characters
- * should stay in character in future pieces, and it helps the learner pick
- * a voice that suits who the character is. It does not rewrite existing
- * stories — dialogue stays as written until reviewed.
+ * Each character also carries traits and a short personality line shown to
+ * the reader on serial pages and in voice settings, so they can get to
+ * know who someone is — concrete habits and relationships, no spoilers.
+ * The same line doubles as a guide for keeping recurring characters in
+ * character in future pieces. It does not rewrite existing stories —
+ * dialogue stays as written until reviewed.
  *
  * Only characters who already exist in the current pieces are registered
  * here. Adding a character later is: add an entry below, include the id in
@@ -34,7 +35,7 @@ export const CHARACTERS: Character[] = [
     nameRomaji: 'Narration',
     description: 'Narration and articles — lines with no speaker',
     traits: ['calm', 'observant', 'dry warmth'],
-    personality: 'A quiet observer who notices small details and lets scenes breathe — never in a hurry, never over-explaining.',
+    personality: 'Tells the stories and reads the articles. Fond of quiet mornings, warm tea, and whatever is happening outside the window.',
     defaultVoiceId: 'metan',
   },
   {
@@ -43,7 +44,7 @@ export const CHARACTERS: Character[] = [
     nameRomaji: 'Yui',
     description: 'Friend making weekend plans in 週末、映画でもどう？',
     traits: ['bright', 'energetic', 'spontaneous'],
-    personality: 'The friend who makes the plans: upbeat, quick to suggest something fun, and hard to say no to.',
+    personality: 'Makes the plans and sends the invitations. Cries at films, keeps cake in the fridge, and would rather celebrate something small than let a day go by.',
     defaultVoiceId: 'zundamon',
     speakerLabels: ['ゆい'],
   },
@@ -53,7 +54,7 @@ export const CHARACTERS: Character[] = [
     nameRomaji: 'Ren',
     description: 'Yui’s friend in 週末、映画でもどう？',
     traits: ['easygoing', 'dry', 'unhurried'],
-    personality: 'Easygoing and a little dry — goes along with Yui’s energy, answers in fewer words, lands the quiet joke.',
+    personality: 'Yui’s friend. Unhurried and dry-humoured, happy with a walk and warm tea — he shows up when asked, usually with one condition involving cake.',
     defaultVoiceId: 'kurono',
     speakerLabels: ['れん'],
   },
@@ -63,7 +64,7 @@ export const CHARACTERS: Character[] = [
     nameRomaji: 'Misaki',
     description: 'Yui’s friend; first appears by message in 年末の買い物',
     traits: ['fast', 'warm', 'slangy'],
-    personality: 'Yui’s friend first: quick, warm, a little slangy — her scenes are about the friendship, not about anyone else.',
+    personality: 'Yui’s friend — talks fast, texts faster, and is always up for tea. The one Yui goes to films with.',
     defaultVoiceId: 'ritsu',
     speakerLabels: ['美咲'],
   },
@@ -73,7 +74,7 @@ export const CHARACTERS: Character[] = [
     nameRomaji: 'Aoi',
     description: 'Night-shift clerk in 午前二時のコンビニ',
     traits: ['composed', 'observant', 'night owl'],
-    personality: 'Composed and watchful on the night shift; she notices patterns in people long before she says anything about them.',
+    personality: 'Works the night shift at the konbini. Quiet and observant; she remembers every regular’s usual order and notices when something changes.',
     defaultVoiceId: 'hau',
     speakerLabels: ['葵'],
   },
@@ -83,7 +84,7 @@ export const CHARACTERS: Character[] = [
     nameRomaji: 'The man',
     description: 'The 2 a.m. regular in 午前二時のコンビニ',
     traits: ['reserved', 'quiet', 'routine-bound'],
-    personality: 'Reserved and routine-bound: same time, same pudding, few words — what he doesn’t say carries the weight.',
+    personality: 'Comes in at 2 a.m. for one pudding, every night. Says very little — a small nod, and that’s most nights.',
     defaultVoiceId: 'kurono',
     speakerLabels: ['男'],
   },
@@ -93,7 +94,7 @@ export const CHARACTERS: Character[] = [
     nameRomaji: 'Café owner',
     description: 'Owner of the café in 路地の奥の喫茶店',
     traits: ['warm', 'unhurried', 'welcoming'],
-    personality: 'Warm and unhurried, the kind of owner who remembers your order and makes a small room feel like yours.',
+    personality: 'Runs 喫茶つき, a small café down a Kyoto alley. Writes the menu by hand each season and remembers how you take your tea.',
     defaultVoiceId: 'suzumatsu',
     speakerLabels: ['店主'],
   },
