@@ -1,15 +1,15 @@
 import type { Piece } from '../../types';
 import { c, g, p, s, w } from '../vocab.ts';
 
-export const travel: Piece = {
+export const kyotoCafe: Piece = {
   id: 'roji-cafe',
   date: '2026-12-24',
   serial: 'cafe',
   title: '路地の奥の喫茶店',
   titleRomaji: 'Roji no oku no kissaten',
   description:
-    'Lost in a Kyoto alley, following the smell of coffee. A quiet slice-of-life piece about an old café, its regulars, and the luxury of unplanned time.',
-  category: 'travel-culture',
+    'Lost in a Kyoto alley, following the smell of coffee. A quiet piece about an old café, its regulars, and the luxury of unplanned time.',
+  category: 'story',
   level: 'N4-ish',
   estimatedMinutes: 5,
   cast: ['narrator', 'cafe-owner'],

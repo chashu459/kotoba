@@ -49,6 +49,12 @@ missed day means one main piece behind, never a pile.
 | **Standalones & articles** (`article`) | Weekly | Articles and narrator one-offs, no plot cargo (§5.5). Explanatory register, vocab breadth |
 | **Diary / monologue** (category 日記） | Event-driven | First-person pieces inside their arc's serial, after big beats and before decisions (§5.4). A diary's `serial` is its arc's; 日記 is the category |
 
+**Category is format only** — Conversation （会話） / Story （物語） /
+Article （記事） / Diary （日記）. It says how a piece is written, not its
+topic or genre; strand/topic lives in the serial. (Yui & Ren pieces are
+Conversation; konbini/café/narrative one-offs are Story; explanatory
+standalones are Article.)
+
 That is roughly **9–10 pieces a week, one of them required per day**
 (a 10–15 minute session). Separate schedules give the main serial
 runway: it never has to carry every register or grammar point, because

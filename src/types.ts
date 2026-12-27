@@ -10,13 +10,11 @@
  * objects from it; the UI and learner-progress model do not change.
  */
 
-export type CategoryId =
-  | 'conversation'
-  | 'slice-of-life'
-  | 'mystery'
-  | 'travel-culture'
-  | 'articles'
-  | 'diary';
+/**
+ * Category is format only — how the piece is written, not its topic or
+ * genre. Topic/strand lives in the serial.
+ */
+export type CategoryId = 'conversation' | 'story' | 'article' | 'diary';
 
 /**
  * Which ongoing strand a piece belongs to (see docs/story-bible.md

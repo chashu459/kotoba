@@ -1,7 +1,7 @@
 import type { Piece } from '../../types';
 import { c, g, p, s, w } from '../vocab.ts';
 
-export const article: Piece = {
+export const forgetting: Piece = {
   id: 'why-we-forget',
   date: '2026-12-23',
   serial: 'article',
@@ -9,7 +9,7 @@ export const article: Piece = {
   titleRomaji: 'Naze, hito wa wasureru no ka',
   description:
     'You crammed vocabulary last night and it is gone by morning. Psychology says forgetting is not a defect — it might be the mechanism that makes words stick.',
-  category: 'articles',
+  category: 'article',
   level: 'N3-ish',
   estimatedMinutes: 6,
   cast: ['narrator'],

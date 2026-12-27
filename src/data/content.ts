@@ -1,20 +1,19 @@
 import type { Category, Piece, Serial } from '../types';
-import { conversation } from './pieces/weekend-movie.ts';
-import { mystery } from './pieces/konbini.ts';
-import { article } from './pieces/forgetting.ts';
-import { travel } from './pieces/kyoto-cafe.ts';
+import { weekendMovie } from './pieces/weekend-movie.ts';
+import { konbini } from './pieces/konbini.ts';
+import { forgetting } from './pieces/forgetting.ts';
+import { kyotoCafe } from './pieces/kyoto-cafe.ts';
 import { christmas } from './pieces/christmas-morning.ts';
 import { dayAfterChristmas } from './pieces/christmas-next-day.ts';
 import { bigCleaningDay } from './pieces/big-cleaning-day.ts';
 
 export { VOCAB, sentenceText } from './vocab.ts';
 
+// Format only: Conversation / Story / Article / Diary.
 export const CATEGORIES: Category[] = [
-  { id: 'conversation', label: 'Everyday conversations', labelJa: '会話' },
-  { id: 'slice-of-life', label: 'Slice of life', labelJa: '日常' },
-  { id: 'mystery', label: 'Mystery & suspense', labelJa: 'ミステリー' },
-  { id: 'travel-culture', label: 'Travel & culture', labelJa: '旅と文化' },
-  { id: 'articles', label: 'Interesting articles', labelJa: '読みもの' },
+  { id: 'conversation', label: 'Conversation', labelJa: '会話' },
+  { id: 'story', label: 'Story', labelJa: '物語' },
+  { id: 'article', label: 'Article', labelJa: '記事' },
   { id: 'diary', label: 'Diary', labelJa: '日記' },
 ];
 
@@ -37,7 +36,7 @@ export const SERIALS: Serial[] = [
  * pieces/<slug>.ts exporting a Piece, add any new vocabulary entries to
  * vocab.ts, then import it here and add it to PIECES.
  */
-export const PIECES: Piece[] = [bigCleaningDay, dayAfterChristmas, christmas, conversation, mystery, article, travel];
+export const PIECES: Piece[] = [bigCleaningDay, dayAfterChristmas, christmas, weekendMovie, konbini, forgetting, kyotoCafe];
 
 export function pieceVocabIds(piece: Piece): string[] {
   const ids = new Set<string>();

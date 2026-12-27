@@ -339,27 +339,122 @@ button:disabled {
   line-height: 1;
 }
 
-/* Week view: taller cells carrying the piece title (truncated) under
-   the serial dots, so the week reads at a glance. */
-.calendar-grid.week .calendar-cell {
-  min-height: 92px;
-  justify-content: flex-start;
-  padding: 6px 2px 4px;
-  gap: 3px;
+/* Week view is an agenda, not a calendar grid: one vertical row per
+   day, with the date on a quiet rail and the piece beside it. */
+.week-agenda {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
 }
 
-.calendar-cell-title {
-  font-family: var(--serif-ja);
+.week-agenda li + li {
+  border-top: 1px solid var(--line);
+}
+
+.week-agenda-row {
+  width: 100%;
+  min-height: 58px;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 9px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  text-align: left;
+}
+
+button.week-agenda-row:active,
+.week-agenda-row.selected {
+  background: var(--warm-soft);
+}
+
+.week-agenda-row.today {
+  background: var(--warm-soft);
+  border-color: var(--warm);
+  box-shadow: inset 3px 0 0 var(--warm);
+}
+
+.week-agenda-row.no-piece {
+  color: var(--ink-faint);
+}
+
+.week-agenda-date {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  line-height: 1.25;
+}
+
+.week-agenda-weekday {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.week-agenda-row.today .week-agenda-weekday {
+  color: var(--warm);
+}
+
+.week-agenda-day {
+  font-size: 0.92rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.week-agenda-today {
+  margin-top: 2px;
   font-size: 0.68rem;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--ink-soft);
-  text-align: center;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--warm);
+}
+
+.week-agenda-pieces {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.week-agenda-entry {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.week-agenda-entry + .week-agenda-entry {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+
+.week-agenda-entry-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.week-agenda-title {
+  font-family: var(--serif-ja);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.week-agenda-state {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.week-agenda-empty {
+  font-size: 0.88rem;
+  color: var(--ink-faint);
 }
 
 .calendar-legend {
@@ -412,6 +507,21 @@ button:disabled {
 
 .serial-chips {
   padding-top: 2px;
+}
+
+.category-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--warm-soft);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 /* Day preview popup: tapping a calendar day previews its piece(s) in a
@@ -573,9 +683,24 @@ button:disabled {
   padding: 18px 2px 8px;
 }
 
-/* Home: today's/latest piece + Browse entry */
+/* Home: today's/latest piece leads, then continue-reading, the week
+   agenda, and the Browse entry. */
 .home-latest {
-  margin-top: 18px;
+  margin-top: 14px;
+}
+
+.home-showcase {
+  display: grid;
+  gap: 12px;
+}
+
+.home-latest .piece-card {
+  border-color: var(--warm);
+  box-shadow: 0 10px 28px rgba(180, 85, 45, 0.12);
+}
+
+.home-latest .piece-title {
+  font-size: 1.72rem;
 }
 
 .home-section-title {
@@ -614,17 +739,40 @@ button:disabled {
   flex: 1;
 }
 
-.browse .category-chips {
-  padding-top: 10px;
-}
-
+/* One compact controls row: Filter (opens the panel below), view
+   mode, and sort all stay visible. */
 .browse-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 4px;
   margin-top: 12px;
+}
+
+.browse-controls > * {
+  flex: 0 0 auto;
+}
+
+.browse-filter-button,
+.browse-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.browse-filter-button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .browse-mode-toggle {
@@ -637,9 +785,9 @@ button:disabled {
 
 .browse-mode-button {
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 6px;
   border-radius: 999px;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -649,15 +797,54 @@ button:disabled {
   color: #fff;
 }
 
-.browse-sort-button {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
+.browse-filter-panel {
+  margin-top: 10px;
+  padding: 12px 14px 14px;
   border: 1px solid var(--line);
+  border-radius: var(--radius);
   background: var(--paper-raised);
+}
+
+.browse-filter-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-soft);
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--ink-soft);
+}
+
+.browse-clear-filters {
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.browse-clear-filters:disabled {
+  color: var(--ink-faint);
+}
+
+.browse-filter-heading {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.browse-filter-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 8px 0 4px;
+}
+
+.browse-filter-chips .chip {
+  min-height: 44px;
+  padding: 8px 13px;
+  font-size: 0.88rem;
 }
 
 .browse-count {

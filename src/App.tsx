@@ -562,6 +562,17 @@ function SerialChip({ piece }: { piece: Piece }) {
   );
 }
 
+/** Category label chip shown beside the serial chip on cards/previews. */
+function CategoryChip({ piece }: { piece: Piece }) {
+  const cat = CATEGORIES.find((c) => c.id === piece.category);
+  if (!cat) return null;
+  return (
+    <span className="category-chip">
+      {cat.labelJa} · {cat.label}
+    </span>
+  );
+}
+
 function readStateLabel(state: LearnerState, piece: Piece): string {
   const progress = state.pieces[piece.id];
   if (progress?.completed) return 'Read ✓';
@@ -589,12 +600,12 @@ function PieceCard({
   onOpen: (pieceId: string) => void;
 }) {
   const progress = state.pieces[piece.id];
-  const cat = CATEGORIES.find((c) => c.id === piece.category);
   return (
     <article className="piece-card">
       <p className="piece-eyebrow">
-        {formatPieceDate(piece.date)} · {cat?.labelJa} · {cat?.label}
-        {piece.series ? ` · ${piece.series}` : ''} <SerialChip piece={piece} />
+        {formatPieceDate(piece.date)}
+        {piece.series ? ` · ${piece.series}` : ''} <SerialChip piece={piece} />{' '}
+        <CategoryChip piece={piece} />
       </p>
       <h2 className="piece-title">{piece.title}</h2>
       <p className="piece-romaji">{piece.titleRomaji}</p>
@@ -644,11 +655,10 @@ function PiecePreviewSheet({
           const progress = state.pieces[piece.id];
           const started = (progress?.progress ?? 0) > 0.01;
           const percent = Math.round((progress?.progress ?? 0) * 100);
-          const cat = CATEGORIES.find((c) => c.id === piece.category);
           return (
             <article key={piece.id} className="calendar-preview-piece">
               <p className="piece-eyebrow">
-                <SerialChip piece={piece} /> {cat?.labelJa} · {cat?.label}
+                <SerialChip piece={piece} /> <CategoryChip piece={piece} />
                 {piece.series ? ` · ${piece.series}` : ''}
               </p>
               <h2 className="piece-title">{piece.title}</h2>
@@ -735,7 +745,7 @@ function DailyCalendar({
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(year, month, i + 1)),
   ];
   while (monthCells.length % 7 !== 0) monthCells.push(null);
-  const cells: (Date | null)[] = view === 'week' ? weekDays : monthCells;
+  const cells: (Date | null)[] = monthCells;
 
   const shortDate = (d: Date) =>
     d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -792,84 +802,157 @@ function DailyCalendar({
           ›
         </button>
       </div>
-      <div
-        className={`calendar-grid ${view}`}
-        role="grid"
-        aria-label={periodLabel}
-      >
-        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-          <span key={d} className="calendar-weekday" aria-hidden="true">
-            {d}
-          </span>
-        ))}
-        {cells.map((day, i) => {
-          if (!day) return <span key={`blank-${i}`} className="calendar-cell blank" />;
-          const key = dateKey(day);
-          const pieces = byDate.get(key) ?? [];
-          const isToday = key === dateKey(today);
-          const label =
-            pieces.length > 0
-              ? `${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`
-              : formatPieceDate(key);
-          return (
-            <button
-              key={key}
-              type="button"
-              role="gridcell"
-              className={[
-                'calendar-cell',
-                pieces.length > 0 ? 'has-piece' : 'no-piece',
-                isToday ? 'today' : '',
-                selected === key ? 'selected' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              disabled={pieces.length === 0}
-              aria-label={label}
-              aria-current={isToday ? 'date' : undefined}
-              aria-haspopup="dialog"
-              onClick={() => setSelected(key)}
-            >
-              <span className="calendar-day">{day.getDate()}</span>
-              {pieces.length > 0 && (
-                <span className="calendar-marks" aria-hidden="true">
-                  {pieces.slice(0, 4).map((piece) => {
-                    const progress = state.pieces[piece.id];
-                    const status = progress?.completed
-                      ? 'done'
-                      : (progress?.progress ?? 0) > 0.01
-                        ? 'started'
-                        : 'unread';
-                    return (
-                      <span
-                        key={piece.id}
-                        className={`calendar-dot ${status}`}
-                        style={{ ['--dot' as string]: serialOf(piece)?.color }}
-                      />
-                    );
-                  })}
-                  {pieces.length > 4 && <span className="calendar-more">+{pieces.length - 4}</span>}
+      {view === 'week' ? (
+        <ol className="week-agenda" aria-label={periodLabel}>
+          {weekDays.map((day) => {
+            const key = dateKey(day);
+            const pieces = byDate.get(key) ?? [];
+            const isToday = key === dateKey(today);
+            const weekday = day.toLocaleDateString(undefined, { weekday: 'short' });
+            const label =
+              pieces.length > 0
+                ? `${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`
+                : `${formatPieceDate(key)}: No piece`;
+            const content = (
+              <>
+                <span className="week-agenda-date">
+                  <span className="week-agenda-weekday">{weekday}</span>
+                  <span className="week-agenda-day">{shortDate(day)}</span>
+                  {isToday && <span className="week-agenda-today">Today</span>}
                 </span>
-              )}
-              {view === 'week' && pieces.length > 0 && (
-                <span className="calendar-cell-title" aria-hidden="true">
-                  {pieces[0].title}
-                  {pieces.length > 1 ? ` +${pieces.length - 1}` : ''}
+                <span className="week-agenda-pieces">
+                  {pieces.length === 0 ? (
+                    <span className="week-agenda-empty">No piece</span>
+                  ) : (
+                    pieces.map((piece) => (
+                      <span key={piece.id} className="week-agenda-entry">
+                        <span className="week-agenda-title">{piece.title}</span>
+                        <span className="week-agenda-entry-meta">
+                          <SerialChip piece={piece} />
+                          <span className="week-agenda-state">
+                            {readStateLabel(state, piece)}
+                          </span>
+                        </span>
+                      </span>
+                    ))
+                  )}
                 </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      <div className="calendar-legend" aria-label="Serial colours">
-        {SERIALS.map((serial) => (
-          <span key={serial.id} className="calendar-legend-item">
-            <span className="serial-dot" style={{ background: serial.color }} aria-hidden="true" />
-            {serial.labelJa}
-          </span>
-        ))}
-        <span className="calendar-legend-note">filled = read · ring = started</span>
-      </div>
+              </>
+            );
+            const className = [
+              'week-agenda-row',
+              pieces.length > 0 ? 'has-piece' : 'no-piece',
+              isToday ? 'today' : '',
+              selected === key ? 'selected' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            return (
+              <li key={key}>
+                {pieces.length > 0 ? (
+                  <button
+                    type="button"
+                    className={className}
+                    aria-label={label}
+                    aria-current={isToday ? 'date' : undefined}
+                    aria-haspopup="dialog"
+                    onClick={() => setSelected(key)}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div
+                    className={className}
+                    aria-label={label}
+                    aria-current={isToday ? 'date' : undefined}
+                  >
+                    {content}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <div
+          className="calendar-grid month"
+          role="grid"
+          aria-label={periodLabel}
+        >
+          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+            <span key={d} className="calendar-weekday" aria-hidden="true">
+              {d}
+            </span>
+          ))}
+          {cells.map((day, i) => {
+            if (!day) return <span key={`blank-${i}`} className="calendar-cell blank" />;
+            const key = dateKey(day);
+            const pieces = byDate.get(key) ?? [];
+            const isToday = key === dateKey(today);
+            const label =
+              pieces.length > 0
+                ? `${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`
+                : formatPieceDate(key);
+            return (
+              <button
+                key={key}
+                type="button"
+                role="gridcell"
+                className={[
+                  'calendar-cell',
+                  pieces.length > 0 ? 'has-piece' : 'no-piece',
+                  isToday ? 'today' : '',
+                  selected === key ? 'selected' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                disabled={pieces.length === 0}
+                aria-label={label}
+                aria-current={isToday ? 'date' : undefined}
+                aria-haspopup="dialog"
+                onClick={() => setSelected(key)}
+              >
+                <span className="calendar-day">{day.getDate()}</span>
+                {pieces.length > 0 && (
+                  <span className="calendar-marks" aria-hidden="true">
+                    {pieces.slice(0, 4).map((piece) => {
+                      const progress = state.pieces[piece.id];
+                      const status = progress?.completed
+                        ? 'done'
+                        : (progress?.progress ?? 0) > 0.01
+                          ? 'started'
+                          : 'unread';
+                      return (
+                        <span
+                          key={piece.id}
+                          className={`calendar-dot ${status}`}
+                          style={{ ['--dot' as string]: serialOf(piece)?.color }}
+                        />
+                      );
+                    })}
+                    {pieces.length > 4 && <span className="calendar-more">+{pieces.length - 4}</span>}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {view === 'month' && (
+        <div className="calendar-legend" aria-label="Serial colours">
+          {SERIALS.map((serial) => (
+            <span key={serial.id} className="calendar-legend-item">
+              <span
+                className="serial-dot"
+                style={{ background: serial.color }}
+                aria-hidden="true"
+              />
+              {serial.labelJa}
+            </span>
+          ))}
+          <span className="calendar-legend-note">filled = read · ring = started</span>
+        </div>
+      )}
       {selected && selectedPieces.length > 0 && (
         <PiecePreviewSheet
           pieces={selectedPieces}
@@ -915,6 +998,8 @@ function Library({
     [...byDateAsc].reverse().find((p) => p.date < todayKey) ??
     byDateAsc[byDateAsc.length - 1];
   const latestIsToday = latestPiece?.date === todayKey;
+  const todayPieces = byDateAsc.filter((p) => p.date === todayKey);
+  const showcasePieces = todayPieces.length > 0 ? todayPieces : latestPiece ? [latestPiece] : [];
 
   return (
     <main className="page library">
@@ -939,7 +1024,31 @@ function Library({
         </p>
       </header>
 
-      {lastPiece && lastProgress && !lastProgress.completed && lastProgress.progress > 0.01 && (
+      {showcasePieces.length > 0 && (
+        <section
+          className="home-latest"
+          aria-label={latestIsToday ? "Today's reading" : 'Latest piece'}
+        >
+          <h2 className="home-section-title">
+            {latestIsToday
+              ? showcasePieces.length > 1
+                ? "Today's pieces"
+                : "Today's piece"
+              : 'Latest piece'}
+          </h2>
+          <div className="home-showcase">
+            {showcasePieces.map((piece) => (
+              <PieceCard key={piece.id} piece={piece} state={state} onOpen={onOpen} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {lastPiece &&
+        lastProgress &&
+        !showcasePieces.some((piece) => piece.id === lastPiece.id) &&
+        !lastProgress.completed &&
+        lastProgress.progress > 0.01 && (
         <button type="button" className="continue-card" onClick={() => onOpen(lastPiece.id)}>
           <span className="continue-label">Continue reading</span>
           <span className="continue-title">{lastPiece.title}</span>
@@ -961,15 +1070,6 @@ function Library({
         onOpen={onOpen}
         onViewChange={onCalendarViewChange}
       />
-
-      {latestPiece && (
-        <section className="home-latest" aria-label={latestIsToday ? "Today's piece" : 'Latest piece'}>
-          <h2 className="home-section-title">
-            {latestIsToday ? "Today's piece" : 'Latest piece'}
-          </h2>
-          <PieceCard piece={latestPiece} state={state} onOpen={onOpen} />
-        </section>
-      )}
 
       <button type="button" className="browse-button" onClick={onBrowse}>
         Browse all pieces · {PIECES.length}
@@ -1009,8 +1109,10 @@ function Browse({
   const [category, setCategory] = useState<string>('all');
   const [serial, setSerial] = useState<string>('all');
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [preview, setPreview] = useState<Piece | null>(null);
   const mode = state.browseViewMode ?? 'detailed';
+  const activeFilterCount = (serial === 'all' ? 0 : 1) + (category === 'all' ? 0 : 1);
   const wordCount = Object.keys(state.words).length;
   const visible = PIECES.filter(
     (p) =>
@@ -1043,48 +1145,22 @@ function Browse({
         </span>
       </header>
 
-      <nav className="category-chips" aria-label="Serials">
-        <button
-          type="button"
-          className={serial === 'all' ? 'chip active' : 'chip'}
-          onClick={() => setSerial('all')}
-        >
-          All serials
-        </button>
-        {SERIALS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={serial === s.id ? 'chip active' : 'chip'}
-            onClick={() => setSerial(s.id)}
-          >
-            <span className="serial-dot" style={{ background: s.color }} aria-hidden="true" />{' '}
-            {s.labelJa} · {s.label}
-          </button>
-        ))}
-      </nav>
-
-      <nav className="category-chips" aria-label="Categories">
-        <button
-          type="button"
-          className={category === 'all' ? 'chip active' : 'chip'}
-          onClick={() => setCategory('all')}
-        >
-          All
-        </button>
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            className={category === cat.id ? 'chip active' : 'chip'}
-            onClick={() => setCategory(cat.id)}
-          >
-            {cat.labelJa} · {cat.label}
-          </button>
-        ))}
-      </nav>
-
       <div className="browse-controls">
+        <button
+          type="button"
+          className={filtersOpen ? 'browse-filter-button active' : 'browse-filter-button'}
+          aria-expanded={filtersOpen}
+          aria-controls="browse-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Filter
+          {activeFilterCount > 0 && (
+            <span className="badge" aria-label={`${activeFilterCount} active`}>
+              {activeFilterCount}
+            </span>
+          )}
+          <span aria-hidden="true">{filtersOpen ? '▴' : '▾'}</span>
+        </button>
         <div className="browse-mode-toggle" role="group" aria-label="Browse view mode">
           {(
             [
@@ -1110,9 +1186,74 @@ function Browse({
           aria-label={`Sort: ${sort === 'newest' ? 'newest first' : 'oldest first'}. Tap to switch.`}
           onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
         >
-          {sort === 'newest' ? 'Newest ↓' : 'Oldest ↑'}
+          {sort === 'newest' ? 'Newest ▾' : 'Oldest ▴'}
         </button>
       </div>
+
+      {filtersOpen && (
+        <section className="browse-filter-panel" id="browse-filters" aria-label="Filters">
+          <div className="browse-filter-panel-head">
+            <span>
+              {activeFilterCount === 0
+                ? 'No filters active'
+                : `${activeFilterCount} active ${activeFilterCount === 1 ? 'filter' : 'filters'}`}
+            </span>
+            <button
+              type="button"
+              className="browse-clear-filters"
+              disabled={activeFilterCount === 0}
+              onClick={() => {
+                setSerial('all');
+                setCategory('all');
+              }}
+            >
+              Clear all
+            </button>
+          </div>
+          <h2 className="browse-filter-heading">Serial</h2>
+          <nav className="category-chips browse-filter-chips" aria-label="Serials">
+            <button
+              type="button"
+              className={serial === 'all' ? 'chip active' : 'chip'}
+              onClick={() => setSerial('all')}
+            >
+              All serials
+            </button>
+            {SERIALS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={serial === s.id ? 'chip active' : 'chip'}
+                onClick={() => setSerial(s.id)}
+              >
+                <span className="serial-dot" style={{ background: s.color }} aria-hidden="true" />{' '}
+                {s.labelJa} · {s.label}
+              </button>
+            ))}
+          </nav>
+
+          <h2 className="browse-filter-heading">Category</h2>
+          <nav className="category-chips browse-filter-chips" aria-label="Categories">
+            <button
+              type="button"
+              className={category === 'all' ? 'chip active' : 'chip'}
+              onClick={() => setCategory('all')}
+            >
+              All
+            </button>
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={category === cat.id ? 'chip active' : 'chip'}
+                onClick={() => setCategory(cat.id)}
+              >
+                {cat.labelJa} · {cat.label}
+              </button>
+            ))}
+          </nav>
+        </section>
+      )}
 
       <p className="browse-count" aria-live="polite">
         {visible.length} {visible.length === 1 ? 'piece' : 'pieces'}
@@ -2306,8 +2447,8 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         <div className="sheet-section">
           <h3>Daily pieces &amp; serials</h3>
           <p>
-            The calendar on the home screen shows each day's piece (week view by
-            default; toggle to Month for the full grid), coloured by serial:
+            The home screen lists each day's piece for the week (toggle to Month
+            for the full calendar grid), coloured by serial:
             ゆいとれん (the daily main story), 午前二時のコンビニ (a weekly mystery),
             喫茶つき (a Kyoto café, every other week), and 読みもの (articles and
             one-offs). Diary pieces appear after big moments. Read today's, or start

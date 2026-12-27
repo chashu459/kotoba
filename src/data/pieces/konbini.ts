@@ -1,7 +1,7 @@
 import type { Piece } from '../../types';
 import { c, g, p, s, w } from '../vocab.ts';
 
-export const mystery: Piece = {
+export const konbini: Piece = {
   id: 'konbini-2am',
   date: '2026-12-22',
   serial: 'konbini',
@@ -9,7 +9,7 @@ export const mystery: Piece = {
   titleRomaji: 'Gozen niji no konbini',
   description:
     'Every night at 2 a.m., the same man buys the same pudding and leaves without a word.',
-  category: 'mystery',
+  category: 'story',
   level: 'N4–N3',
   estimatedMinutes: 6,
   cast: ['narrator', 'aoi', 'konbini-man'],

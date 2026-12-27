@@ -1,7 +1,7 @@
 import type { Piece } from '../../types';
 import { c, g, p, s, w } from '../vocab.ts';
 
-export const conversation: Piece = {
+export const weekendMovie: Piece = {
   id: 'weekend-movie',
   date: '2026-12-21',
   serial: 'yui-ren',

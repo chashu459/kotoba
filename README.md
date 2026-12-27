@@ -24,31 +24,35 @@ anywhere.
 
 ## What's inside
 
-**Library** — seven original, manually annotated pieces across the categories
-(everyday conversations, slice of life, mystery & suspense, travel & culture,
-interesting articles):
+**Library** — seven original, manually annotated pieces. Category is
+format only — Conversation / Story / Article / Diary; topic and strand
+live in the serial:
 
 | Piece | Category | Notes |
 |---|---|---|
 | 大掃除の日 | Conversation | Yui and Ren: cake first, then the year-end big clean |
-| クリスマスの次の日 | Slice of life | Yui and Ren, leftover cake, and the year-end deep clean |
-| 十二月二十五日の朝 | Slice of life | A quiet Christmas morning; snow, a friend's message, Christmas in Japan |
-| 週末、映画でもどう？ | Everyday conversation | Friends making weekend plans; casual speech patterns |
-| 午前二時のコンビニ (第1話) | Mystery, serialized | Night-shift clerk Aoi and the 2 a.m. regular — chapter one of a recurring story |
-| なぜ、人は忘れるのか | Article (psychology) | Why forgetting is a feature; retrieval practice, applied to vocabulary |
-| 路地の奥の喫茶店 | Travel / slice of life | A Kyoto alley café and unplanned time |
+| クリスマスの次の日 | Conversation | Yui and Ren, leftover cake, and the year-end deep clean |
+| 十二月二十五日の朝 | Story | A quiet Christmas morning; snow, a friend's message, Christmas in Japan |
+| 週末、映画でもどう？ | Conversation | Friends making weekend plans; casual speech patterns |
+| 午前二時のコンビニ (第1話) | Story | Night-shift clerk Aoi and the 2 a.m. regular — chapter one of a recurring story |
+| なぜ、人は忘れるのか | Article | Why forgetting is a feature; retrieval practice, applied to vocabulary |
+| 路地の奥の喫茶店 | Story | A Kyoto alley café and unplanned time |
 
 Pieces publish on a multi-serial slate (see the publishing slate in
 [`docs/story-bible.md`](docs/story-bible.md)): ゆい＆れん daily as the
 main streak piece, 午前二時のコンビニ chapters weekly, 喫茶つき every
 other week, a standalone/article weekly, and diary pieces after big
 beats — roughly 9–10 a week, one required per day, the rest optional
-depth. The home screen has a calendar (week view by default, toggle to
-the full month; today highlighted, one dot per piece coloured by
-serial — filled = read, ring = started) with a serial legend; tap a
-day for a preview popup, then Read. Home also shows continue-reading
-and today's/latest piece; **Browse** (`#/browse`) holds the full
-library with serial/category filters, newest/oldest sort, and
+depth. The home screen lists the week as a vertical agenda by default
+(one row per day with serial chip, title, and read state; today
+highlighted), with a toggle to the full month calendar grid (one dot
+per piece coloured by serial — filled = read, ring = started — plus a
+serial legend); tap a day for a preview popup, then Read. Home leads with today's piece
+(or the latest piece, labelled as such), then continue-reading when
+it is a different in-progress piece, the week agenda, and **Browse** (`#/browse`) holds the full
+library with serial/category filters behind a Filter button
+(collapsed by default, active-count badge, clear-all), newest/oldest
+sort, and
 Detailed/Compact/Grid layouts (persisted).
 
 95 sentences, 242 vocabulary entries, vocabulary deliberately recurring across
@@ -347,8 +351,9 @@ for recurring words. Then import the piece in `src/data/content.ts` and
 add it to `PIECES` (library order, newest first). Set the piece's
 `date` (`YYYY-MM-DD`, its story/publication day) and `serial`
 (`'yui-ren' | 'konbini' | 'cafe' | 'article'` — diary pieces take their
-arc's serial and use category `'diary'`; see the publishing slate in
-the story bible) — together they drive the home-screen calendar dots,
+arc's serial; see the publishing slate in the story bible) and
+`category` as format only (`'conversation' | 'story' | 'article' |
+'diary'`) — together they drive the home-screen calendar dots,
 the serial chip on the piece card, and the library serial filter.
 Several pieces may share a date. Sentence ids must be
 unique across all pieces — they name the audio files. Pushing triggers
