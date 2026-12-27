@@ -2969,7 +2969,7 @@ function Reader({
   // Per-sentence chunking (区切り): session-only, one hard sentence at a
   // time without switching the whole piece to Guided.
   const [chunkedSentences, setChunkedSentences] = useState<Set<string>>(new Set());
-  // Word-tap action, cycled beside the settings handle and persisted:
+  // Word-tap action, cycled above the settings handle/dock and persisted:
   // bubble -> sheet -> furigana toggle. Furigana mode flips one
   // occurrence's furigana against the global/fade rule, session-only.
   const tapAction: TapAction = state.tapAction ?? 'bubble';
@@ -3631,7 +3631,9 @@ function Reader({
                     label="Listen to this sentence"
                     disabled={!audioAvailable}
                     playing={playingIndex === index}
-                    onClick={() => playSentence(sentence, index)}
+                    onClick={() =>
+                      playingIndex === index ? stopPlayback() : playSentence(sentence, index)
+                    }
                   />
                 </span>
               </div>
@@ -3801,6 +3803,18 @@ function Reader({
         </button>
       )}
       <div className={`dock${dockVisible ? '' : ' dock-hidden'}`}>
+        <button
+          key="tap-action"
+          type="button"
+          className="tap-action-cycle in-dock"
+          onClick={cycleTapAction}
+          aria-label={`Word tap action: ${tapAction}. Tap to cycle: bubble, dictionary sheet, toggle furigana`}
+          title="Word tap action"
+        >
+          <span lang="ja" aria-hidden="true">
+            {tapAction === 'bubble' ? '吹' : tapAction === 'sheet' ? '辞' : 'あ'}
+          </span>
+        </button>
         <div className="dock-categories" role="group" aria-label="Reading settings">
           <button
             key="reading"
@@ -3831,18 +3845,6 @@ function Reader({
             onClick={() => { lastScrollY.current = window.scrollY; setDockCategory(dockCategory === 'theme' ? null : 'theme'); }}
           >
             <span className="dock-category-ja">色</span> Theme
-          </button>
-          <button
-            key="tap-action"
-            type="button"
-            className="tap-action-cycle in-dock"
-            onClick={cycleTapAction}
-            aria-label={`Word tap action: ${tapAction}. Tap to cycle: bubble, dictionary sheet, toggle furigana`}
-            title="Word tap action"
-          >
-            <span lang="ja" aria-hidden="true">
-              {tapAction === 'bubble' ? '吹' : tapAction === 'sheet' ? '辞' : 'あ'}
-            </span>
           </button>
         </div>
         {dockCategory === 'reading' && (
@@ -4795,13 +4797,15 @@ function ListenIconButton({
   playing?: boolean;
   onClick: () => void;
 }) {
+  const effectiveLabel = playing ? label.replace(/^Listen( to)?/, 'Stop') : label;
   return (
     <button
       type="button"
       className={`sheet-icon-button listen-icon-button${playing ? ' playing' : ''}`}
       disabled={disabled}
-      aria-label={label}
-      title={disabled ? 'No Japanese voice available on this device' : label}
+      aria-label={effectiveLabel}
+      aria-pressed={playing ? true : undefined}
+      title={disabled ? 'No Japanese voice available on this device' : effectiveLabel}
       onClick={onClick}
     >
       <svg
@@ -4816,9 +4820,15 @@ function ListenIconButton({
         aria-hidden="true"
         focusable="false"
       >
-        <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none" />
-        <path d="M14.5 9.5a3.5 3.5 0 0 1 0 5" />
-        <path d="M17 7a7 7 0 0 1 0 10" />
+        {playing ? (
+          <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none" />
+        ) : (
+          <>
+            <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none" />
+            <path d="M14.5 9.5a3.5 3.5 0 0 1 0 5" />
+            <path d="M17 7a7 7 0 0 1 0 10" />
+          </>
+        )}
       </svg>
     </button>
   );
@@ -5238,14 +5248,19 @@ function WordSheet({
           label="Listen"
           disabled={!ttsSupported() || !voiceReady}
           playing={playing}
-          onClick={() =>
+          onClick={() => {
+            if (playing) {
+              stopSpeaking();
+              setPlaying(false);
+              return;
+            }
             speak(entry.word, {
               rate: state.speechRate,
               voiceURI: state.speechVoiceURI,
               onStart: () => setPlaying(true),
               onEnd: () => setPlaying(false),
-            })
-          }
+            });
+          }}
         />
       }
       header={
@@ -5519,6 +5534,13 @@ function SentenceSheet({
           disabled={!voiceReady}
           playing={playing}
           onClick={() => {
+            if (playing) {
+              sheetController.current?.stop();
+              sheetController.current = null;
+              stopSpeaking();
+              setPlaying(false);
+              return;
+            }
             sheetController.current?.stop();
             stopSpeaking();
             setPlaying(true);

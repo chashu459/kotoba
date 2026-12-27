@@ -2791,9 +2791,9 @@ button.weekly-mochi-row:active {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 
-/* Tap-action cycle: 吹 bubble / 辞 sheet / あ furigana. Beside the
-   settings handle when the dock is hidden, at the end of the dock
-   category row when it is showing — same button, two homes. */
+/* Tap-action cycle: 吹 bubble / 辞 sheet / あ furigana. Above the
+   settings handle when the dock is hidden (vertical stack), above
+   the dock itself when it is showing — same button, two homes. */
 .tap-action-cycle {
   flex: none;
   width: 48px;
@@ -2810,8 +2810,8 @@ button.weekly-mochi-row:active {
 }
 .tap-action-cycle.floating {
   position: fixed;
-  right: 72px;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  right: 14px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
   z-index: 30;
   border: 1px solid var(--line);
   background: var(--paper-raised);
@@ -2819,16 +2819,21 @@ button.weekly-mochi-row:active {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 .tap-action-cycle.in-dock {
+  position: absolute;
+  right: 14px;
+  top: -58px;
+  z-index: 1;
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--paper-raised);
   color: var(--ink-soft);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 .reader-themed .tap-action-cycle.in-dock {
   color: color-mix(in srgb, var(--reader-color, #b4552d) 82%, var(--ink));
 }
 .tap-action-toast {
   position: fixed;
-  right: 14px;
+  right: 72px;
   bottom: calc(74px + env(safe-area-inset-bottom));
   z-index: 46;
   padding: 8px 14px;
@@ -2884,7 +2889,7 @@ button.weekly-mochi-row:active {
 .dock-categories {
   order: 2;
   display: grid;
-  grid-template-columns: repeat(3, 1fr) 48px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   width: 100%;
   max-width: 560px;

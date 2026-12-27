@@ -102,6 +102,6 @@ export const dayAfterChristmas: Piece = {
       'Futari wa sukoshi waratta. Mado no soto de wa, fuyu no machi ga shizuka datta.',
       'The two of them laughed a little. Outside the window, the winter town was quiet.',
       [c('二人は少し笑った。', 'futari wa sukoshi waratta.', 'The two of them laughed a little.'), c('窓の外では、', 'mado no soto de wa,', 'Outside the window,'), c('冬の町が静かだった。', 'fuyu no machi ga shizuka datta.', 'the winter town was quiet.')],
-      [g('〜では', '窓の外では: では switches the scene outside.', 'Scene-setting: で marks where something happens, は makes that place the topic — "in/at ~, …". 写真の中では = in the photo, as opposed to real life now; 窓の外では = outside the window; 日本では = in Japan. Not sentence-initial では ("well then") or ではない ("is not").', '窓の外では')]),
+      [g('〜では', 'meanwhile outside: a different scene', 'Scene-setting: で marks where something happens, は makes that place the topic — "in/at ~, …". 写真の中では = in the photo, as opposed to real life now; 窓の外では = outside the window; 日本では = in Japan. Not sentence-initial では ("well then") or ではない ("is not").', '窓の外では')]),
   ],
 };
