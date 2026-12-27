@@ -58,7 +58,7 @@ export const dayAfterChristmas: Piece = {
       'Wakatta. Demo, ōsōji no mae ni kēki ne.',
       'Okay. But cake before the big clean, deal?',
       [c('分かった。でも、', 'wakatta. demo,', 'Okay. But,'), c('大掃除の前にケーキね。', 'ōsōji no mae ni kēki ne.', 'cake before the big clean, deal?')],
-      [g('〜の前に', 'Before: noun + の前に = before ~; verb dictionary form + 前に = before doing ~. 大掃除の前に = before the big clean.', '大掃除の前に')], 'れん'),
+      [g('〜前に', '前（まえ） = front / before — の is just the noun linker, not part of the pattern. Time: noun + の前に = before an event （大掃除の前に, 試験の前に); verb dictionary form + 前に = before doing, with no の （寝る前に). Space: noun + の前で／に = in front of （店の前で, レジの前に). Opposite: 〜たあとで = after doing.', '大掃除の前に')], 'れん'),
     s('dac-8',
       [p('いいよ。'), w('heya', '部屋', 'へや', 'heya', [['部屋', 'へや']]), p('を'), w('katazukeru', '片付けたら', 'かたづけたら', 'katazuketara', [['片付', 'かたづ'], ['けたら']]), p('、'), w('issho', '一緒に', 'いっしょに', 'issho ni', [['一緒', 'いっしょ'], ['に']]), w('sanpo', '散歩', 'さんぽ', 'sanpo', [['散歩', 'さんぽ']]), p('に'), w('iku', '行こう', 'いこう', 'ikō', [['行', 'い'], ['こう']]), p('。')],
       'Ii yo. Heya o katazuketara, issho ni sanpo ni ikō.',

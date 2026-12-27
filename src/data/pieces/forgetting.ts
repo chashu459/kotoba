@@ -20,7 +20,7 @@ export const article: Piece = {
       'The words you memorized so hard before an exam — by the next day, you can\'t recall them anymore.',
       [c('試験の前に', 'shiken no mae ni', 'Before an exam,'), c('一生懸命', 'isshōkenmei', 'desperately'), c('覚えた単語が、', 'oboeta tango ga,', 'memorized words'), c('翌日には', 'yokujitsu ni wa', 'by the next day,'), c('もう思い出せない。', 'mō omoidasenai.', 'can no longer be recalled.')],
       [g('覚えた単語', 'Verb + noun: "the words [that I] memorized" — a relative clause, no who/that needed.', '覚えた単語'),
-       g('〜の前に', 'Before: noun + の前に = before ~; verb dictionary form + 前に = before doing ~. 大掃除の前に = before the big clean.', '試験の前に'),
+       g('〜前に', '前（まえ） = front / before — の is just the noun linker, not part of the pattern. Time: noun + の前に = before an event （大掃除の前に, 試験の前に); verb dictionary form + 前に = before doing, with no の （寝る前に). Space: noun + の前で／に = in front of （店の前で, レジの前に). Opposite: 〜たあとで = after doing.', '試験の前に'),
        g('〜には', '〜には: に + は — marks a place/recipient as topic, often scene-setting or contrastive. スマホには = on my phone; 翌日には = by the next day; 看板には = on the sign.', '翌日には'),
        g('〜(ら)れない', 'Potential negative: 〜(ら)れない / godan 〜えない = cannot ~. 思い出せない = cannot recall.', '思い出せない')]),
     s('wf-2',
