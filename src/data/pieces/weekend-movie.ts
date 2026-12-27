@@ -94,7 +94,7 @@ export const weekendMovie: Piece = {
       "Sounds good. But I don't know the showtimes yet, so I'll check later.",
       [c('いいね。でも、', 'ii ne. demo,', 'Sounds good. But,'), c('上映時間が', 'jōei jikan ga', 'the showtimes'), c('まだ分からないから、', 'mada wakaranai kara,', 'I don’t know yet, so'), c('あとで調べるね。', 'ato de shiraberu ne.', 'I’ll check later, okay?')],
       [g('〜から (because)', 'から: I don’t know yet, so… — reason first', 'Reason: 〜から = because ~, reason first, then what follows from it. Different from 〜から = from (place/time). Casual speech often ends the sentence at から, leaving the conclusion unsaid.', 'から'),
-       g('あとで', 'あとで: I’ll check later — no set time, just later', 'あとで = later, afterwards — on its own it just postpones: あとで調べる = I’ll check later. The family: noun + のあと(で) = after ~ （映画のあと), verb past + あとで = after doing ~ （食べたあとで), このあと／そのあと = after this/that. Not the same as 〜てから, which stresses the sequence starting from that point.', 'あとで')],
+       g('あとで', 'あとで: later, with no time pinned down', 'あとで = later, afterwards — on its own it just postpones: あとで調べる = I’ll check later. The family: noun + のあと(で) = after ~ （映画のあと), verb past + あとで = after doing ~ （食べたあとで), このあと／そのあと = after this/that. Not the same as 〜てから, which stresses the sequence starting from that point.', 'あとで')],
       'ゆい'),
     s('wm-11',
       [w('eiga', '映画', 'えいが', 'eiga', [['映画', 'えいが']]), p('のあとは、'), w('ekimae', '駅前', 'えきまえ', 'ekimae', [['駅前', 'えきまえ']]), p('の'), w('atarashii', '新しい', 'あたらしい', 'atarashii', [['新', 'あたら'], ['しい']]), p('カフェにも'), w('yoru', '寄りたい', 'よりたい', 'yoritai', [['寄', 'よ'], ['りたい']]), p('な。')],
