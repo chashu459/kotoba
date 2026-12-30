@@ -1,8 +1,8 @@
 # Mogumogu Story Bible
 
 Continuity, cast, arcs, and dated plans for Mogumogu's serial pieces.
-Established facts below come from the eight published pieces
-(2026-12-21 – 2026-12-28); everything after that is plan, not canon,
+Established facts below come from the ten published pieces
+(2026-12-21 – 2026-12-29); everything after that is plan, not canon,
 until a piece is published.
 
 ## 1. Premise and how to use this bible
@@ -138,7 +138,9 @@ it does not rush it.
   closes (§5.2).
 - Established: one of only two people who knew about the closing
   （店長と葵しか知らないはずだった). Her mother looks exactly like the
-  young woman in the man's 30-year-old photo.
+  young woman in the man's 30-year-old photo, and lives in the same
+  house as 葵 in town (Dec 29). 葵 has not yet asked her about
+  「プリンさん」.
 
 ### 男 (the man) — `konbini-man`, voice 玄野武宏
 
@@ -147,9 +149,12 @@ it does not rush it.
 - Speech: polite, few words, complete sentences when he finally talks.
   「三十年前、ここで働いていたんです。彼女と一緒に」
 - Established: worked at this store 30 years ago with the woman in the
-  photo. Knows about the closing before it is public. Promised the rest
-  of the story 「明日の午前二時に」. Name not yet given — the reveal is
-  a planned beat (§5.2), do not name him early.
+  photo. Knows about the closing before it is public. Returned as
+  promised and talked a little each night Dec 23–29: staff called the
+  woman 「プリンさん」 for the pudding she ate on breaks; not fond of
+  sweets, he always got half of hers. Asked whether 葵's mother still
+  lives in town; relieved she does. Name not yet given — 葵 still has
+  not asked; the reveal is a planned beat (§5.2), do not name him early.
 
 ### 店主 (café owner) — `cafe-owner`, voice 雀松朱司
 
@@ -251,6 +256,18 @@ the main cast doesn't cover. Mark introduced here once published.
   rescheduled in dialogue to Jan 3 (れん books the café, ゆい checks
   showtimes). 美咲's first appearance: a message inviting ゆい to tea
   over New Year — purely social.
+- **Dec 29** — 大晦日のリスト. ゆい's year-end list (そば、ねぎ、
+  たまご…ケーキ); れん recruited to cook 大晦日 at her room from the
+  evening (he cuts the ねぎ, she makes the そば), shopping together
+  that morning. Cake on the list is what gets him to help.
+- **Dec 23–29 (dated Dec 29)** — 午前二時のコンビニ 第2話. He returns
+  as promised and talks a little each night: 葵's mother was
+  「プリンさん」 to the staff, for the pudding she ate on breaks; he,
+  not fond of sweets, always got half. His name still unasked. On the
+  final night he asks whether her mother still lives in town — she
+  does, in the same house as 葵. 葵 goes home, sees her mother's smile
+  is そっくり to the photo, starts to ask 「プリンさんって、知って
+  る？」 — and does not ask.
 
 ## 5. Arcs and beat plans
 
@@ -425,7 +442,8 @@ makes a promise; tick it when depicted; reschedule only in-story.
 
 | Date | Promise | Made in | Status |
 |---|---|---|---|
-| Dec 23, 2 a.m. | Man returns: 「続きは、明日の午前二時に」 | Dec 22 konbini | To depict in 第2話 (covers Dec 23–29) |
+| Dec 23, 2 a.m. | Man returns: 「続きは、明日の午前二時に」 | Dec 22 konbini | Depicted in 第2話 (Dec 23–29) |
+| Dec 31 | 大晦日 cooking at ゆい's room from the evening （そば; れん cuts ねぎ, cake on the list); shopping together that morning | Dec 29 year-end list | Promised; depict Dec 31 |
 | Jan 3 (Sun) | Movie again + 駅前 café; れん reserves, ゆい checks showtimes | Dec 21 weekend-movie, rescheduled Dec 28 | Promised; depict Jan 3 |
 | Someday | Return to 喫茶つき: 「また、迷ったら寄ってくださいね」 | Dec 24 kyoto-cafe | Open; target Jan standalone |
 | Ongoing | れん helps again if there's cake | Dec 27 big-cleaning | Running gag / motif, reuse freely |
@@ -443,11 +461,15 @@ Open threads (check before writing; close deliberately):
 - [ ] Who sent last year's letter in ゆい's box? (Payoff early Mar.)
 - [ ] れん's spring transfer: real or rumour, where, when decided?
 - [ ] The man's name, and exactly what happened 30 years ago.
-- [ ] Why the pudding — whose favourite, what ritual?
+- [ ] Why the pudding — partly answered Dec 29: it was the mother's
+      break-time pudding (hence 「プリンさん」), and he always got
+      half. Why he now buys a whole one, alone, is still open.
 - [ ] How did the man know about the closing before it was public?
       (Answer should be mundane: he still knows someone / overheard /
       the building owner. No conspiracy.)
-- [ ] 葵's mother: where is she now, what does she remember?
+- [ ] 葵's mother: lives in the same house as 葵 in town (Dec 29).
+      What does she remember — and 葵 has not yet asked her about
+      「プリンさん」?
 - [ ] 葵's decision after Jan 31.
 - [ ] Narrator's quiet thread: alone-but-not-lonely, words becoming
       「自分のもの」 — echo in future seasonal narrator pieces.

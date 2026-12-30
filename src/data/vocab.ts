@@ -354,6 +354,36 @@ const vocabList: VocabEntry[] = [
   V('message', 'メッセージ', 'めっせーじ', 'messēji', 'message', 'noun', 'メッセージが届く = a message arrives; メッセージを送る = send a message.'),
   V('tanoshimi', '楽しみ', 'たのしみ', 'tanoshimi', 'something to look forward to; anticipation', 'noun / na-adjective', '楽しみだ = I am looking forward to it. From 楽しい (fun).'),
   V('warui', '悪い', 'わるい', 'warui', 'bad', 'i-adjective', '悪くない = not bad — often quiet praise. 悪くなかった = it was not bad.', ['大掃除も悪くなかった。', 'The big clean was not bad either.']),
+  // Year-end list (added Dec 29)
+  V('yoru', '夜', 'よる', 'yoru', 'night; evening', 'noun', '年末の夜 = a year-end night. 今夜 (kon’ya) = tonight; 毎晩 = every night.', ['夜、部屋でお茶を飲んだ。', 'At night, I drank tea in my room.']),
+  V('oomisoka', '大晦日', 'おおみそか', 'ōmisoka', 'New Year’s Eve (December 31)', 'noun', 'The last day of the year. Many people eat 年越しそば (toshikoshi soba) and hear temple bells at midnight.', ['大晦日にそばを食べる。', 'We eat soba on New Year’s Eve.']),
+  V('ryouri', '料理', 'りょうり', 'ryōri', 'cooking; a dish', 'noun / suru verb', '料理を作る = cook / make a dish. 料理する = to cook.', ['一緒に料理を作った。', 'We cooked together.']),
+  V('tsukuru', '作る', 'つくる', 'tsukuru', 'to make', 'godan verb', '料理を作る = make a dish; リストを作る = make a list. Past is 作った.', ['そばを作るつもりだ。', 'I plan to make soba.']),
+  V('soba', 'そば', 'そば', 'soba', 'soba (buckwheat noodles)', 'noun', '年越しそば is eaten on 大晦日 for a long life, like the long noodles.', ['大晦日の夜、そばを食べた。', 'On New Year’s Eve night, we ate soba.']),
+  V('negi', 'ねぎ', 'ねぎ', 'negi', 'spring onion; green onion', 'noun', 'ねぎを切る = cut spring onions. A common topping for soba and soup.', ['そばにねぎを入れた。', 'I put spring onions in the soba.']),
+  V('tamago', 'たまご', 'たまご', 'tamago', 'egg', 'noun', 'Also written 卵. たまごを食べる = eat an egg.', ['朝ごはんにたまごを食べた。', 'I ate an egg for breakfast.']),
+  V('tsumori', 'つもり', 'つもり', 'tsumori', 'intention; plan (to do)', 'noun (grammar)', '[dictionary-form verb] + つもりだ = intend / plan to ~. つもりだった = that was the plan. Softer and more personal than a fixed 予定.', ['明日、買い物に行くつもりだ。', 'I plan to go shopping tomorrow.']),
+  V('kiru', '切る', 'きる', 'kiru', 'to cut', 'godan verb', 'ねぎを切る = cut spring onions. Looks like 着る (to wear) — same sound, different kanji and pitch.', ['たまごを切った。', 'I cut the egg.']),
+  V('kantan', '簡単', 'かんたん', 'kantan', 'easy; simple', 'na-adjective', '簡単な料理 = an easy dish. Opposite: 難しい (difficult).', ['この料理は簡単だ。', 'This dish is easy.']),
+  V('yuugata', '夕方', 'ゆうがた', 'yūgata', 'evening; late afternoon', 'noun', '夕方から = from the evening. The time around sunset, before 夜 (night).', ['夕方、町を散歩した。', 'In the evening, I walked around town.']),
+  V('kimaru', '決まる', 'きまる', 'kimaru', 'to be decided; to be settled', 'godan verb', '予定が決まる = plans are settled. 決める = someone decides something.', ['大晦日の予定が決まった。', 'The New Year’s Eve plans are settled.']),
+  // Konbini chapter 2 (added Dec 29)
+  V('matsu', '待つ', 'まつ', 'matsu', 'to wait', 'godan verb', 'レジの前で待つ = wait at the register. 待っていた = was waiting.', ['駅前で友達を待った。', 'I waited for a friend by the station.']),
+  V('isshuukan', '一週間', 'いっしゅうかん', 'isshūkan', 'one week', 'noun', '一週間のあいだ = for a week; 一週間後 = a week later. 週間 counts weeks.', ['一週間、毎日散歩した。', 'For a week, I walked every day.']),
+  V('hanasu', '話す', 'はなす', 'hanasu', 'to speak; to talk', 'godan verb', '話 (story/talk) is the noun; 話す is the verb. 少しずつ話すようになった = gradually came to talk.', ['友達と話した。', 'I talked with a friend.']),
+  V('adana', 'あだ名', 'あだな', 'adana', 'nickname', 'noun', 'あだ名で呼ぶ = call someone by a nickname. 名前 is the real name; あだ名 is the name people actually use.', ['友達のあだ名はプリンさんだ。', "My friend's nickname is Purin-san."]),
+  V('kyuukei', '休憩', 'きゅうけい', 'kyūkei', 'a break; rest', 'noun / suru verb', '休憩の時間 = break time. 休憩する = take a break.', ['休憩の時間にお茶を飲んだ。', 'I drank tea on my break.']),
+  V('amai', '甘い', 'あまい', 'amai', 'sweet', 'i-adjective', '甘いもの = sweet things. Opposite taste: 苦い (bitter).', ['甘いケーキが好きだ。', 'I like sweet cake.']),
+  V('nigate', '苦手', 'にがて', 'nigate', 'not fond of; weak at', 'na-adjective', '甘いものが苦手 = not fond of sweet things. The thing you are weak at takes が, like 好き.', ['朝が苦手だ。', 'I am not a morning person.']),
+  V('hanbun', '半分', 'はんぶん', 'hanbun', 'half', 'noun', '半分もらう = get half. 半分のプリン = half a pudding.', ['ケーキを半分食べた。', 'I ate half the cake.']),
+  V('morau', 'もらう', 'もらう', 'morau', 'to receive', 'godan verb', '半分もらう = receive half. あげる = give (to others); くれる = give (to me).', ['友達から手紙をもらった。', 'I received a letter from a friend.']),
+  V('namae', '名前', 'なまえ', 'namae', 'name', 'noun', '名前を聞く = ask someone\'s name. あだ名 is a nickname.', ['男の名前はまだ聞いていない。', 'I still have not asked the man\'s name.']),
+  V('okaasan', 'お母さん', 'おかあさん', 'okāsan', 'mother (polite / someone else\'s)', 'noun', 'お母さん is polite, and how you refer to someone else\'s mother. Your own mother, humbly: 母. Narrative: 母親.', ['お母さんはこの町に住んでいますか。', 'Does your mother live in this town?']),
+  V('ie', '家', 'いえ', 'ie', 'house; home', 'noun', '家に帰る = go home. 同じ家に住む = live in the same house.', ['家でお茶を飲んだ。', 'I drank tea at home.']),
+  V('sumu', '住む', 'すむ', 'sumu', 'to live (in a place)', 'godan verb', '町に住む = live in a town. 住んでいる = lives there now (state).', ['この町に住んでいる。', 'I live in this town.']),
+  V('shigoto', '仕事', 'しごと', 'shigoto', 'work; job', 'noun', '仕事のあと = after work. 働く is the verb "to work".', ['仕事のあと、家に帰った。', 'After work, I went home.']),
+  V('yameru', 'やめる', 'やめる', 'yameru', 'to stop; to give up (doing)', 'ichidan verb', '聞こうとしてやめた = started to ask, then stopped. Also written 止める for stopping a thing.', ['話すのをやめた。', 'I stopped talking.']),
+
 ];
 
 /**

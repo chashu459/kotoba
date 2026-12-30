@@ -1274,39 +1274,164 @@ function WeeklyMochi({
     return d;
   });
   const periodLabel = `${days[0].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${days[6].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
-  const shiftWeek = (delta: number) => {
-    const next = new Date(weekStart);
-    next.setDate(next.getDate() + delta * 7);
-    setWeekStart(next);
-  };
   const selectedPieces = selected ? (byDate.get(selected) ?? []) : [];
 
-  // Side swipe changes week: left = next, right = previous. The list
-  // follows the finger (damped) once the gesture reads horizontal;
-  // vertical movement is left to native scroll (touch-action: pan-y
+  // Side swipe changes week: left = next, right = previous. A
+  // three-panel pager (previous / current / next week side by side)
+  // follows the finger 1:1 via direct DOM transforms — no React
+  // re-render per pointermove, so no jank. Release decides by
+  // projected position (distance + velocity), then a spring with
+  // the finger's velocity snaps to the neighbouring week or back.
+  // Vertical movement is left to native scroll (touch-action: pan-y
   // in CSS, so the browser takes over and fires pointercancel). A
   // recognised swipe suppresses the click that follows pointerup so
   // it never also opens the day preview; plain taps pass through.
-  const [dragX, setDragX] = useState(0);
-  const [dragging, setDragging] = useState(false);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const panelRefs = useRef<(HTMLOListElement | null)[]>([]);
+  const offsetRef = useRef(0); // px from centre panel, + = toward previous
+  const animRef = useRef<number | null>(null);
   const swipeRef = useRef<{
     pointerId: number;
     startX: number;
     startY: number;
     horizontal: boolean | null;
+    lockDx: number;
+    baseOffset: number;
+    samples: { x: number; t: number }[];
   } | null>(null);
   const suppressNextClickRef = useRef(false);
+
+  const panelWidth = () => viewportRef.current?.clientWidth ?? 0;
+
+  // Paint an offset: track transform plus viewport height eased
+  // toward the panel being revealed (weeks differ in height when a
+  // day holds two pieces). Past one panel, rubber-band.
+  const applyOffset = (raw: number) => {
+    const track = trackRef.current;
+    const viewport = viewportRef.current;
+    const width = panelWidth();
+    if (!track || !viewport || width === 0) return;
+    let x = raw;
+    if (x > width) x = width + (x - width) * 0.35;
+    if (x < -width) x = -width + (x + width) * 0.35;
+    offsetRef.current = x;
+    track.style.transform = `translate3d(calc(-100% + ${x}px), 0, 0)`;
+    const centre = panelRefs.current[1]?.offsetHeight;
+    const side = panelRefs.current[x < 0 ? 2 : 0]?.offsetHeight;
+    if (centre && side) {
+      const progress = Math.min(1, Math.abs(x) / width);
+      viewport.style.height = `${centre + (side - centre) * progress}px`;
+    }
+  };
+
+  const cancelAnim = () => {
+    if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+    animRef.current = null;
+  };
+
+  // Spring to a snap target (-width / 0 / +width) carrying the
+  // release velocity, so a flick keeps its momentum into the snap.
+  const settle = (target: number, velocity: number) => {
+    cancelAnim();
+    const finish = () => {
+      applyOffset(target);
+      if (target !== 0) {
+        // The revealed panel becomes the centre one; the layout
+        // effect below resets the offset before paint, so the swap
+        // is invisible.
+        const delta = target < 0 ? 1 : -1;
+        setWeekStart((prev) => {
+          const next = new Date(prev);
+          next.setDate(next.getDate() + delta * 7);
+          return next;
+        });
+      }
+    };
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      Math.abs(offsetRef.current - target) < 0.5
+    ) {
+      finish();
+      return;
+    }
+    let x = offsetRef.current;
+    let v = velocity; // px/s
+    let last = performance.now();
+    const stiffness = 190;
+    const damping = 2 * 0.95 * Math.sqrt(stiffness); // near-critical
+    const step = (now: number) => {
+      const dt = Math.min(0.032, (now - last) / 1000);
+      last = now;
+      const sub = Math.max(1, Math.ceil(dt / 0.008));
+      const h = dt / sub;
+      for (let i = 0; i < sub; i++) {
+        v += (-stiffness * (x - target) - damping * v) * h;
+        x += v * h;
+      }
+      if (Math.abs(x - target) < 0.5 && Math.abs(v) < 14) {
+        animRef.current = null;
+        finish();
+        return;
+      }
+      applyOffset(x);
+      animRef.current = requestAnimationFrame(step);
+    };
+    animRef.current = requestAnimationFrame(step);
+  };
+
+  const nearestTarget = () => {
+    const width = panelWidth();
+    if (width === 0) return 0;
+    if (offsetRef.current < -width / 2) return -width;
+    if (offsetRef.current > width / 2) return width;
+    return 0;
+  };
+
+  // Week changed (snap finished or arrow): recentre before paint.
+  useLayoutEffect(() => {
+    offsetRef.current = 0;
+    applyOffset(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weekStart]);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (!swipeRef.current && animRef.current === null) applyOffset(offsetRef.current);
+    };
+    window.addEventListener('resize', onResize);
+    // Font swap can change row heights after first paint.
+    document.fonts?.ready.then(onResize).catch(() => {});
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnim();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const shiftWeekBy = (delta: number) => {
+    cancelAnim();
+    setWeekStart((prev) => {
+      const next = new Date(prev);
+      next.setDate(next.getDate() + delta * 7);
+      return next;
+    });
+  };
 
   const onSwipePointerDown = (event: React.PointerEvent<HTMLElement>) => {
     if (!event.isPrimary || selected) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     suppressNextClickRef.current = false;
     if ((event.target as HTMLElement).closest('.weekly-mochi-nav')) return;
+    cancelAnim(); // grabbing mid-snap takes over from where it is
     swipeRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       horizontal: null,
+      lockDx: 0,
+      baseOffset: offsetRef.current,
+      samples: [],
     };
   };
   const onSwipePointerMove = (event: React.PointerEvent<HTMLElement>) => {
@@ -1315,32 +1440,60 @@ function WeeklyMochi({
     const dx = event.clientX - swipe.startX;
     const dy = event.clientY - swipe.startY;
     if (swipe.horizontal === null) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
       swipe.horizontal = Math.abs(dx) > Math.abs(dy);
       if (!swipe.horizontal) {
         swipeRef.current = null;
+        if (offsetRef.current !== 0) settle(nearestTarget(), 0);
         return;
       }
+      swipe.lockDx = Math.sign(dx) * 6; // offset counts from the lock threshold
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
       } catch {
         /* capture is best-effort; move/up still tracked without it */
       }
-      setDragging(true);
     }
-    setDragX(Math.max(-72, Math.min(72, dx * 0.55)));
+    const offset = swipe.baseOffset + (dx - swipe.lockDx);
+    swipe.samples.push({ x: offset, t: event.timeStamp });
+    while (swipe.samples.length > 2 && event.timeStamp - swipe.samples[0].t > 120) {
+      swipe.samples.shift();
+    }
+    applyOffset(offset);
   };
   const endSwipe = (event: React.PointerEvent<HTMLElement>, cancelled = false) => {
     const swipe = swipeRef.current;
     if (!swipe || swipe.pointerId !== event.pointerId) return;
     swipeRef.current = null;
-    setDragging(false);
-    setDragX(0);
-    if (cancelled || !swipe.horizontal) return;
-    const dx = event.clientX - swipe.startX;
-    if (Math.abs(dx) < 56) return;
+    if (!swipe.horizontal) {
+      // Plain tap; if it interrupted a snap, let the snap finish.
+      if (offsetRef.current !== 0) settle(nearestTarget(), 0);
+      return;
+    }
     suppressNextClickRef.current = true;
-    shiftWeek(dx < 0 ? 1 : -1);
+    if (cancelled) {
+      settle(0, 0);
+      return;
+    }
+    // Release velocity from the last ~100ms of movement; a finger
+    // held still before lifting has no momentum to carry.
+    let velocity = 0;
+    const samples = swipe.samples;
+    if (samples.length >= 2) {
+      const lastSample = samples[samples.length - 1];
+      const firstSample = samples[0];
+      const span = lastSample.t - firstSample.t;
+      if (span >= 20 && event.timeStamp - lastSample.t < 80) {
+        velocity = ((lastSample.x - firstSample.x) / span) * 1000;
+      }
+    }
+    const width = panelWidth();
+    const offset = offsetRef.current;
+    const projected = offset + velocity * 0.16;
+    let target = 0;
+    if (projected < -width * 0.32 || (velocity < -350 && offset < -18)) target = -width;
+    else if (projected > width * 0.32 || (velocity > 350 && offset > 18)) target = width;
+    settle(target, velocity);
   };
   const onSwipeClickCapture = (event: React.MouseEvent<HTMLElement>) => {
     if (suppressNextClickRef.current) {
@@ -1348,6 +1501,86 @@ function WeeklyMochi({
       event.preventDefault();
       event.stopPropagation();
     }
+  };
+
+  const renderWeek = (offset: number) => {
+    const start = new Date(weekStart);
+    start.setDate(start.getDate() + offset * 7);
+    const weekDays = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(d.getDate() + i);
+      return d;
+    });
+    return (
+      <ol
+        key={offset}
+        ref={(el) => {
+          panelRefs.current[offset + 1] = el;
+        }}
+        className="weekly-mochi-list"
+        aria-hidden={offset !== 0 || undefined}
+      >
+        {weekDays.map((day) => {
+      const key = dateKey(day);
+      const pieces = byDate.get(key) ?? [];
+      const isToday = key === todayKey;
+      const weekdayJa = '日月火水木金土'[day.getDay()];
+      const inner = (
+        <>
+          <span className="weekly-mochi-day">
+            <span className="weekly-mochi-weekday-ja">{weekdayJa}</span>
+            <span className="weekly-mochi-date">
+              {day.getMonth() + 1}/{day.getDate()}
+            </span>
+            {isToday && <span className="weekly-mochi-today">Today</span>}
+          </span>
+          <span className="weekly-mochi-pieces">
+            {pieces.length === 0 ? (
+              <span className="weekly-mochi-empty">{key > todayKey ? '仕込み中 · in the oven' : '—'}</span>
+            ) : (
+              pieces.map((piece) => (
+                <span key={piece.id} className="weekly-mochi-piece">
+                  <span className="weekly-mochi-piece-title">{piece.title}</span>
+                  <span className="weekly-mochi-piece-meta">
+                    <SerialChip piece={piece} />
+                    <LevelLabel piece={piece} />
+                    <span className="weekly-mochi-state">
+                      {readStateLabel(state, piece)}
+                    </span>
+                  </span>
+                </span>
+              ))
+            )}
+          </span>
+        </>
+      );
+      const className = `weekly-mochi-row${isToday ? ' today' : ''}${pieces.length === 0 ? ' empty' : ''}`;
+      return (
+        <li key={key}>
+          {pieces.length > 0 ? (
+            <button
+              type="button"
+              tabIndex={offset === 0 ? undefined : -1}
+              className={className}
+              aria-current={isToday ? 'date' : undefined}
+              aria-label={`${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`}
+              onClick={() => setSelected(key)}
+            >
+              {inner}
+            </button>
+          ) : (
+            <div
+              className={className}
+              aria-current={isToday ? 'date' : undefined}
+            >
+              {inner}
+            </div>
+          )}
+        </li>
+      );
+    })}
+      </ol>
+    );
   };
 
   return (
@@ -1370,7 +1603,7 @@ function WeeklyMochi({
             className="icon-button"
             aria-label="Previous week"
             title="Previous week"
-            onClick={() => shiftWeek(-1)}
+            onClick={() => shiftWeekBy(-1)}
           >
             <Icon name="chevron-left" />
           </button>
@@ -1380,75 +1613,17 @@ function WeeklyMochi({
             className="icon-button"
             aria-label="Next week"
             title="Next week"
-            onClick={() => shiftWeek(1)}
+            onClick={() => shiftWeekBy(1)}
           >
             <Icon name="chevron-right" />
           </button>
         </div>
       </div>
-      <ol
-        className={`weekly-mochi-list${dragging ? ' dragging' : ''}`}
-        style={{ transform: `translateX(${dragX}px)` }}
-      >
-        {days.map((day) => {
-          const key = dateKey(day);
-          const pieces = byDate.get(key) ?? [];
-          const isToday = key === todayKey;
-          const weekdayJa = '日月火水木金土'[day.getDay()];
-          const inner = (
-            <>
-              <span className="weekly-mochi-day">
-                <span className="weekly-mochi-weekday-ja">{weekdayJa}</span>
-                <span className="weekly-mochi-date">
-                  {day.getMonth() + 1}/{day.getDate()}
-                </span>
-                {isToday && <span className="weekly-mochi-today">Today</span>}
-              </span>
-              <span className="weekly-mochi-pieces">
-                {pieces.length === 0 ? (
-                  <span className="weekly-mochi-empty">{key > todayKey ? '仕込み中 · in the oven' : '—'}</span>
-                ) : (
-                  pieces.map((piece) => (
-                    <span key={piece.id} className="weekly-mochi-piece">
-                      <span className="weekly-mochi-piece-title">{piece.title}</span>
-                      <span className="weekly-mochi-piece-meta">
-                        <SerialChip piece={piece} />
-                        <LevelLabel piece={piece} />
-                        <span className="weekly-mochi-state">
-                          {readStateLabel(state, piece)}
-                        </span>
-                      </span>
-                    </span>
-                  ))
-                )}
-              </span>
-            </>
-          );
-          const className = `weekly-mochi-row${isToday ? ' today' : ''}${pieces.length === 0 ? ' empty' : ''}`;
-          return (
-            <li key={key}>
-              {pieces.length > 0 ? (
-                <button
-                  type="button"
-                  className={className}
-                  aria-current={isToday ? 'date' : undefined}
-                  aria-label={`${formatPieceDate(key)}: ${pieces.map((piece) => piece.title).join(', ')}`}
-                  onClick={() => setSelected(key)}
-                >
-                  {inner}
-                </button>
-              ) : (
-                <div
-                  className={className}
-                  aria-current={isToday ? 'date' : undefined}
-                >
-                  {inner}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <div className="weekly-mochi-viewport" ref={viewportRef}>
+        <div className="weekly-mochi-track" ref={trackRef}>
+          {[-1, 0, 1].map(renderWeek)}
+        </div>
+      </div>
       {selected && selectedPieces.length > 0 && (
         <PiecePreviewSheet
           pieces={selectedPieces}
