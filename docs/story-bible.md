@@ -1,8 +1,9 @@
 # Mogumogu Story Bible
 
 Continuity, cast, arcs, and dated plans for Mogumogu's serial pieces.
-Established facts below come from the ten published pieces
-(2026-12-21 – 2026-12-29); everything after that is plan, not canon,
+Established facts below come from the twelve pieces
+(2026-12-21 – 2026-12-30; the Dec 30 pair is written and local, not
+yet pushed); everything after that is plan, not canon,
 until a piece is published.
 
 ## 1. Premise and how to use this bible
@@ -268,6 +269,16 @@ the main cast doesn't cover. Mark introduced here once published.
   does, in the same house as 葵. 葵 goes home, sees her mother's smile
   is そっくり to the photo, starts to ask 「プリンさんって、知って
   る？」 — and does not ask.
+- **Dec 30** — 仕事納めの日. れん's last work day of the year; warm
+  tea and mikan at ゆい's room, no particular plans for the break
+  (relax, walks — that is enough). Dec 31 shopping/soba plan reminded
+  in dialogue; れん repeats the cake condition for next year.
+- **Dec 30 (diary)** — 葵の日記. Written before her shift: a week of
+  2 a.m. visits, one pudding a night, his name still unasked. She
+  guesses 「プリンさん」 was her mother's nickname — and guesses,
+  wrongly (reader-side), that her mother has surely forgotten the
+  old story. She still cannot ask her mother, and expects she may
+  not be able to ask him his name tomorrow either.
 
 ## 5. Arcs and beat plans
 
@@ -443,7 +454,7 @@ makes a promise; tick it when depicted; reschedule only in-story.
 | Date | Promise | Made in | Status |
 |---|---|---|---|
 | Dec 23, 2 a.m. | Man returns: 「続きは、明日の午前二時に」 | Dec 22 konbini | Depicted in 第2話 (Dec 23–29) |
-| Dec 31 | 大晦日 cooking at ゆい's room from the evening （そば; れん cuts ねぎ, cake on the list); shopping together that morning | Dec 29 year-end list | Promised; depict Dec 31 |
+| Dec 31 | 大晦日 cooking at ゆい's room from the evening （そば; れん cuts ねぎ, cake on the list); shopping together that morning | Dec 29 year-end list | Promised; reminded Dec 30; depict Dec 31 |
 | Jan 3 (Sun) | Movie again + 駅前 café; れん reserves, ゆい checks showtimes | Dec 21 weekend-movie, rescheduled Dec 28 | Promised; depict Jan 3 |
 | Someday | Return to 喫茶つき: 「また、迷ったら寄ってくださいね」 | Dec 24 kyoto-cafe | Open; target Jan standalone |
 | Ongoing | れん helps again if there's cake | Dec 27 big-cleaning | Running gag / motif, reuse freely |
@@ -469,7 +480,8 @@ Open threads (check before writing; close deliberately):
       the building owner. No conspiracy.)
 - [ ] 葵's mother: lives in the same house as 葵 in town (Dec 29).
       What does she remember — and 葵 has not yet asked her about
-      「プリンさん」?
+      「プリンさん」? (Dec 30 diary: 葵 guesses her mother has surely
+      forgotten — a wrong guess, reader-side; still unasked.)
 - [ ] 葵's decision after Jan 31.
 - [ ] Narrator's quiet thread: alone-but-not-lonely, words becoming
       「自分のもの」 — echo in future seasonal narrator pieces.
@@ -523,7 +535,7 @@ extra where scheduled. Two-piece days are marked with **+**.
 |---|---|---|---|
 | Dec 28 (Mon) | 年末 shopping for New Year; movie rescheduled to Jan 3 in dialogue (ledger honoured); 美咲 short call/message at the end, purely social, no teasing | — | 年末, 買い物, お正月準備 |
 | Dec 29 (Tue) | Short beat: ゆい's year-end list, れん recruited for 大晦日 cooking | **+ Konbini 第2話** — nights of Dec 23–29: he returns as promised, nickname for 葵's mother, pudding hint; 葵 almost asks her mother | 夜, 仕事, 家族 |
-| Dec 30 (Wed) | れん's last work day of the year; small plans, warm tea | **+ 葵の日記** — after a week of 2 a.m. conversations: the man, the photo, her mother's face, questions she can't ask aloud. Reveal-withholding — she guesses wrong about one thing | 思う, かもしれない, 家族 (recycle) |
+| Dec 30 (Wed) | れん's last work day of the year; small plans, warm tea. **Written (local, unpushed)** | **+ 葵の日記** — after a week of 2 a.m. conversations: the man, the photo, her mother's face, questions she can't ask aloud. Reveal-withholding — she guesses wrong about one thing (that her mother has surely forgotten). **Written (local, unpushed)** | 思う, かもしれない, 家族 (recycle) |
 | Dec 31 (Thu) | 大晦日: cooking 年越しそば together, 除夜の鐘 or first snow, 初詣 promised for tomorrow; a wish not said | — | 大晦日, 年越し, そば, 鐘 |
 | Jan 1 (Fri) | 初詣: おみくじ (her 大吉, his 末吉 kept), shrine food, New Year greetings register | — | 初詣, 神社, おみくじ, あけましておめでとう |
 | Jan 2 (Sat) | Quiet New Year day: leftover おせち-ish food, a walk, no plans on purpose | **+ ゆい's New Year diary** — resolutions, the year she wants, one line about れん she crosses out mentally | お正月, 目標, 今年 |

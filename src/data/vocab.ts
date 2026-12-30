@@ -383,6 +383,18 @@ const vocabList: VocabEntry[] = [
   V('sumu', '住む', 'すむ', 'sumu', 'to live (in a place)', 'godan verb', '町に住む = live in a town. 住んでいる = lives there now (state).', ['この町に住んでいる。', 'I live in this town.']),
   V('shigoto', '仕事', 'しごと', 'shigoto', 'work; job', 'noun', '仕事のあと = after work. 働く is the verb "to work".', ['仕事のあと、家に帰った。', 'After work, I went home.']),
   V('yameru', 'やめる', 'やめる', 'yameru', 'to stop; to give up (doing)', 'ichidan verb', '聞こうとしてやめた = started to ask, then stopped. Also written 止める for stopping a thing.', ['話すのをやめた。', 'I stopped talking.']),
+  // Last work day + Aoi diary (added Dec 30)
+  V('shigotoosame', '仕事納め', 'しごとおさめ', 'shigotoosame', 'last work day of the year', 'noun', '仕事 (work) + 納め (finishing/putting away). The day work wraps up for the year, usually around Dec 28–30; 仕事始め is the first work day of the new year.', ['今日は仕事納めだ。', 'Today is the last work day of the year.']),
+  V('otsukaresama', 'お疲れ様', 'おつかれさま', 'otsukaresama', 'good work; thanks for your effort', 'expression', 'Said to someone who has worked: at the end of a workday, after a task, or as a greeting among coworkers. Roughly "you must be tired — good work." Casual form: お疲れ.', ['仕事のあと、「お疲れ様」と言った。', 'After work, I said "good work."']),
+  V('tsukareru', '疲れる', 'つかれる', 'tsukareru', 'to get tired', 'ichidan verb', '疲れた = I am tired (the change has happened). お疲れ様 is the set phrase said to someone who has worked.', ['今日は少し疲れた。', 'I am a little tired today.']),
+  V('yasumi', '休み', 'やすみ', 'yasumi', 'a day off; break; holiday', 'noun', '明日から休み = off from tomorrow. 休む is the verb "to rest / take time off"; 休憩 is a short break during work.', ['明日は休みだ。', 'Tomorrow is a day off.']),
+  V('yukkuri', 'ゆっくり', 'ゆっくり', 'yukkuri', 'slowly; taking it easy', 'adverb', 'ゆっくりする = take it easy / relax. Also "slowly": ゆっくり話す = speak slowly. A close cousin of のんびり.', ['休みの日はゆっくりしたい。', 'On my day off, I want to take it easy.']),
+  V('rainen', '来年', 'らいねん', 'rainen', 'next year', 'noun', 'Pair with 今年 (kotoshi, this year) and 去年 (kyonen, last year).', ['来年もケーキを食べたい。', 'I want to eat cake next year, too.']),
+  V('omou', '思う', 'おもう', 'omou', 'to think; to feel', 'godan verb', '[plain form] + と思う = I think that ~. 思う is opinion/feeling; 考える is deliberate thinking something through.', ['明日は休みだと思う。', 'I think tomorrow is a day off.']),
+  V('kamoshirenai', 'かもしれない', 'かもしれない', 'kamo shirenai', 'might; maybe', 'expression', '[plain form] + かもしれない = might / maybe ~. Casual speech shortens it to 〜かも: 行くかも = I might go.', ['明日、雨かもしれない。', 'It might rain tomorrow.']),
+  V('naze', 'なぜ', 'なぜ', 'naze', 'why', 'adverb', 'なぜだろう = why, I wonder. どうして is the more casual everyday "why"; なぜ is a little more written.', ['なぜだろう、気になる。', 'Why, I wonder — it is on my mind.']),
+  V('mukashi', '昔', 'むかし', 'mukashi', 'long ago; the old days', 'noun', '昔の話 = stories of the old days. 昔々 (mukashi mukashi) = "once upon a time" in folktales.', ['母親は昔の話をしない。', 'My mother never talks about the old days.']),
+  V('kitto', 'きっと', 'きっと', 'kitto', 'surely; certainly', 'adverb', 'Strong expectation: きっと〜と思う = I am sure ~. It says how certain the speaker feels, which is not the same as being right.', ['きっと明日も来ると思う。', 'I am sure he will come tomorrow, too.']),
 
 ];
 
@@ -396,6 +408,8 @@ const KIND_TAGS: Record<string, VocabEntry['kind']> = {
   ki: 'expression', // 気がする
   kininaru: 'expression', // 気になる
   minitsuku: 'expression', // 身につく
+  otsukaresama: 'expression', // お疲れ様 — set phrase
+  kamoshirenai: 'expression', // かもしれない — set phrase
   sugoku: 'slang', // すごく — casual intensifier
   konbini: 'slang', // コンビニ — spoken abbreviation
   reji: 'slang', // レジ — spoken abbreviation
