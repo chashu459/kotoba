@@ -396,6 +396,13 @@ const vocabList: VocabEntry[] = [
   V('mukashi', '昔', 'むかし', 'mukashi', 'long ago; the old days', 'noun', '昔の話 = stories of the old days. 昔々 (mukashi mukashi) = "once upon a time" in folktales.', ['母親は昔の話をしない。', 'My mother never talks about the old days.']),
   V('kitto', 'きっと', 'きっと', 'kitto', 'surely; certainly', 'adverb', 'Strong expectation: きっと〜と思う = I am sure ~. It says how certain the speaker feels, which is not the same as being right.', ['きっと明日も来ると思う。', 'I am sure he will come tomorrow, too.']),
 
+  // New Year's Eve night (added Dec 31)
+  V('toshikoshisoba', '年越しそば', 'としこしそば', 'toshikoshi soba', 'New Year\'s Eve soba', 'noun', '年越し = crossing into the new year. The long noodles are eaten on 大晦日 as a wish for a long life.', ['大晦日の夜、年越しそばを食べた。', 'On New Year\'s Eve night, we ate toshikoshi soba.']),
+  V('oishii', 'おいしい', 'おいしい', 'oishii', 'delicious; tasty', 'i-adjective', 'Past is おいしかった = it was delicious. 温かくて、おいしかった = warm and delicious.', ['そばがおいしかった。', 'The soba was delicious.']),
+  V('joyanokane', '除夜の鐘', 'じょやのかね', 'joya no kane', 'New Year\'s Eve temple bell', 'noun', 'Temple bells rung on 大晦日 night, traditionally 108 times around midnight. 鐘 (kane) is a large bell; 除夜 is the night of the last day of the year.', ['除夜の鐘の音が聞こえた。', 'The sound of the New Year\'s Eve bell could be heard.']),
+  V('hatsumode', '初詣', 'はつもうで', 'hatsumōde', 'first shrine or temple visit of the new year', 'noun / suru verb', '初 = first, 詣 = visit to a shrine or temple. 初詣に行く = go for the first visit of the year, usually Jan 1–3.', ['明日、初詣に行こう。', 'Let\'s go to hatsumode tomorrow.']),
+  V('negai', '願い', 'ねがい', 'negai', 'a wish', 'noun', 'From 願う (to wish for). 来年の願い = a wish for next year; 願いを言う = say a wish aloud.', ['願いを言わなかった。', 'I did not say my wish.']),
+
 ];
 
 /**

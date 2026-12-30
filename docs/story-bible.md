@@ -1,8 +1,8 @@
 # Mogumogu Story Bible
 
 Continuity, cast, arcs, and dated plans for Mogumogu's serial pieces.
-Established facts below come from the twelve pieces
-(2026-12-21 – 2026-12-30; the Dec 30 pair is written and local, not
+Established facts below come from the thirteen pieces
+(2026-12-21 – 2026-12-31; the Dec 31 piece is written and local, not
 yet pushed); everything after that is plan, not canon,
 until a piece is published.
 
@@ -279,6 +279,13 @@ the main cast doesn't cover. Mark introduced here once published.
   wrongly (reader-side), that her mother has surely forgotten the
   old story. She still cannot ask her mother, and expects she may
   not be able to ask him his name tomorrow either.
+- **Dec 31** — 大晦日の夜. Shopping together in the morning (cake
+  last on the list, not forgotten); evening at ゆい's room — れん cuts
+  the ねぎ, ゆい makes the 年越しそば, each calling the other's half
+  their 仕事. 除夜の鐘 heard from outside the window; a quiet moment,
+  no near-moment. ゆい invites him to 初詣 tomorrow morning; he accepts
+  with a condition (朝はゆっくりね). Her wish for next year stays
+  unsaid.
 
 ## 5. Arcs and beat plans
 
@@ -454,11 +461,11 @@ makes a promise; tick it when depicted; reschedule only in-story.
 | Date | Promise | Made in | Status |
 |---|---|---|---|
 | Dec 23, 2 a.m. | Man returns: 「続きは、明日の午前二時に」 | Dec 22 konbini | Depicted in 第2話 (Dec 23–29) |
-| Dec 31 | 大晦日 cooking at ゆい's room from the evening （そば; れん cuts ねぎ, cake on the list); shopping together that morning | Dec 29 year-end list | Promised; reminded Dec 30; depict Dec 31 |
+| Dec 31 | 大晦日 cooking at ゆい's room from the evening （そば; れん cuts ねぎ, cake on the list); shopping together that morning | Dec 29 year-end list | Depicted Dec 31 （大晦日の夜, local, unpushed) |
 | Jan 3 (Sun) | Movie again + 駅前 café; れん reserves, ゆい checks showtimes | Dec 21 weekend-movie, rescheduled Dec 28 | Promised; depict Jan 3 |
 | Someday | Return to 喫茶つき: 「また、迷ったら寄ってくださいね」 | Dec 24 kyoto-cafe | Open; target Jan standalone |
 | Ongoing | れん helps again if there's cake | Dec 27 big-cleaning | Running gag / motif, reuse freely |
-| Jan 1 | 初詣 together (to be promised Dec 31) | planned | Beat §5.1 |
+| Jan 1 | 初詣 together in the morning, slowly （朝はゆっくり) | Dec 31 大晦日の夜 | Promised; depict Jan 1 |
 | Jan 31 | Konbini closes; last night Jan 30→31 | planned reveal | Beat §5.2 |
 
 Format for new entries: date, promise in one line, piece that made it,
@@ -536,7 +543,7 @@ extra where scheduled. Two-piece days are marked with **+**.
 | Dec 28 (Mon) | 年末 shopping for New Year; movie rescheduled to Jan 3 in dialogue (ledger honoured); 美咲 short call/message at the end, purely social, no teasing | — | 年末, 買い物, お正月準備 |
 | Dec 29 (Tue) | Short beat: ゆい's year-end list, れん recruited for 大晦日 cooking | **+ Konbini 第2話** — nights of Dec 23–29: he returns as promised, nickname for 葵's mother, pudding hint; 葵 almost asks her mother | 夜, 仕事, 家族 |
 | Dec 30 (Wed) | れん's last work day of the year; small plans, warm tea. **Written (local, unpushed)** | **+ 葵の日記** — after a week of 2 a.m. conversations: the man, the photo, her mother's face, questions she can't ask aloud. Reveal-withholding — she guesses wrong about one thing (that her mother has surely forgotten). **Written (local, unpushed)** | 思う, かもしれない, 家族 (recycle) |
-| Dec 31 (Thu) | 大晦日: cooking 年越しそば together, 除夜の鐘 or first snow, 初詣 promised for tomorrow; a wish not said | — | 大晦日, 年越し, そば, 鐘 |
+| Dec 31 (Thu) | 大晦日: cooking 年越しそば together, 除夜の鐘, 初詣 promised for tomorrow; a wish not said. **Written (local, unpushed)** | — | 年越しそば, 除夜の鐘, 初詣, 願い |
 | Jan 1 (Fri) | 初詣: おみくじ (her 大吉, his 末吉 kept), shrine food, New Year greetings register | — | 初詣, 神社, おみくじ, あけましておめでとう |
 | Jan 2 (Sat) | Quiet New Year day: leftover おせち-ish food, a walk, no plans on purpose | **+ ゆい's New Year diary** — resolutions, the year she wants, one line about れん she crosses out mentally | お正月, 目標, 今年 |
 | Jan 3 (Sun) | The movie, finally + 駅前 café reservation payoff; a friends' outing, plan kept | — (weekly article slides to Jan 4–5: お正月 explainer) | 映画館 (recycle), カフェ, 予約 (recycle) |

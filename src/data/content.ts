@@ -11,6 +11,7 @@ import { yearEndList } from './pieces/year-end-list.ts';
 import { konbini2 } from './pieces/konbini-2.ts';
 import { shigotoosame } from './pieces/shigotoosame.ts';
 import { aoiDiary } from './pieces/aoi-diary.ts';
+import { oomisokaNight } from './pieces/oomisoka-night.ts';
 
 export { VOCAB, sentenceText } from './vocab.ts';
 
@@ -81,7 +82,7 @@ export const SERIALS: Serial[] = [
  * pieces/<slug>.ts exporting a Piece, add any new vocabulary entries to
  * vocab.ts, then import it here and add it to PIECES.
  */
-export const PIECES: Piece[] = [shigotoosame, aoiDiary, yearEndList, konbini2, yearEndShopping, bigCleaningDay, dayAfterChristmas, christmas, weekendMovie, konbini, forgetting, kyotoCafe];
+export const PIECES: Piece[] = [oomisokaNight, shigotoosame, aoiDiary, yearEndList, konbini2, yearEndShopping, bigCleaningDay, dayAfterChristmas, christmas, weekendMovie, konbini, forgetting, kyotoCafe];
 
 export function pieceVocabIds(piece: Piece): string[] {
   const ids = new Set<string>();
