@@ -403,6 +403,20 @@ const vocabList: VocabEntry[] = [
   V('hatsumode', '初詣', 'はつもうで', 'hatsumōde', 'first shrine or temple visit of the new year', 'noun / suru verb', '初 = first, 詣 = visit to a shrine or temple. 初詣に行く = go for the first visit of the year, usually Jan 1–3.', ['明日、初詣に行こう。', 'Let\'s go to hatsumode tomorrow.']),
   V('negai', '願い', 'ねがい', 'negai', 'a wish', 'noun', 'From 願う (to wish for). 来年の願い = a wish for next year; 願いを言う = say a wish aloud.', ['願いを言わなかった。', 'I did not say my wish.']),
 
+  // Hatsumode morning (added Jan 1)
+  V('jinja', '神社', 'じんじゃ', 'jinja', 'shrine (Shinto)', 'noun', '神 (god/spirit) + 社 (shrine). 神社でお参りする = pay respects at a shrine. A Buddhist temple is お寺 (otera) — 初詣 can be either.', ['町の小さな神社へ行った。', 'We went to the town’s small shrine.']),
+  V('akemashiteomedetou', 'あけましておめでとう', 'あけましておめでとう', 'akemashite omedetō', 'Happy New Year', 'expression', 'The New Year greeting, said from Jan 1. Often paired with 今年もよろしく (let’s have a good year again). Polite form adds ございます.', ['あけましておめでとう！今年もよろしくね。', 'Happy New Year! Let’s have a good year again.']),
+  V('yoroshiku', 'よろしく', 'よろしく', 'yoroshiku', 'please treat me well; let’s get along', 'expression', '今年もよろしく = let’s have a good year again / I’m in your care this year too. Also ends self-introductions: よろしくお願いします.', ['今年もよろしくね。', 'Let’s have a good year again.']),
+  V('omari', 'お参り', 'おまいり', 'omairi', 'visiting a shrine or temple to pray', 'noun / suru verb', 'お参りをする = pay one’s respects / pray at a shrine. The お is polite and standard here.', ['神社でお参りをした。', 'We paid our respects at the shrine.']),
+  V('omikuji', 'おみくじ', 'おみくじ', 'omikuji', 'fortune slip (at a shrine or temple)', 'noun', 'おみくじを引く = draw a fortune slip. Results run from 大吉 (best luck) down to 凶 (bad luck).', ['おみくじを引いてみない？', 'Want to try drawing a fortune slip?']),
+  V('hiku', '引く', 'ひく', 'hiku', 'to pull; to draw (a fortune, a lot)', 'godan verb', 'おみくじを引く = draw a fortune slip. Also 風邪を引く = catch a cold — the same verb, pulled in.', ['二人はおみくじを引いた。', 'The two of them drew fortune slips.']),
+  V('daikichi', '大吉', 'だいきち', 'daikichi', 'best luck (top omikuji result)', 'noun', '大 (big) + 吉 (luck). The scale runs 大吉 → 吉 → 中吉 → 小吉 → 末吉 → 凶, though shrines vary.', ['ゆいのおみくじは大吉だった。', 'Yui’s fortune slip was daikichi.']),
+  V('suekichi', '末吉', 'すえきち', 'suekichi', 'slight luck (low omikuji result)', 'noun', '末 (end/future) + 吉 (luck): near the bottom of the scale, but still 吉 — luck that comes later, if you read it kindly.', ['末吉か。悪くない。', 'Suekichi, huh. Not bad.']),
+  V('suteru', '捨てる', 'すてる', 'suteru', 'to throw away', 'ichidan verb', '捨てないで = without throwing (it) away. ごみを捨てる = throw out the trash.', ['おみくじを捨てなかった。', 'I did not throw the fortune slip away.']),
+  V('saifu', '財布', 'さいふ', 'saifu', 'wallet; purse', 'noun', '財布に入れる = put (something) in one’s wallet. 財布を忘れる = forget one’s wallet.', ['おみくじを財布に入れた。', 'I put the fortune slip in my wallet.']),
+  V('yatai', '屋台', 'やたい', 'yatai', 'food stall; street stall', 'noun', '屋台が並ぶ = stalls line up. Common at shrines and festivals (お祭り), selling warm food and drinks.', ['神社の前に屋台があった。', 'There were food stalls in front of the shrine.']),
+  V('amazake', '甘酒', 'あまざけ', 'amazake', 'amazake (sweet, warm rice drink)', 'noun', '甘い (sweet) + 酒 (sake), but usually low- or non-alcoholic. Drunk warm at shrines in winter, especially at お正月.', ['甘酒をゆっくり飲んだ。', 'We drank amazake slowly.']),
+
 ];
 
 /**
@@ -416,6 +430,8 @@ const KIND_TAGS: Record<string, VocabEntry['kind']> = {
   kininaru: 'expression', // 気になる
   minitsuku: 'expression', // 身につく
   otsukaresama: 'expression', // お疲れ様 — set phrase
+  akemashiteomedetou: 'expression', // あけましておめでとう — set greeting
+  yoroshiku: 'expression', // よろしく — set phrase
   kamoshirenai: 'expression', // かもしれない — set phrase
   sugoku: 'slang', // すごく — casual intensifier
   konbini: 'slang', // コンビニ — spoken abbreviation

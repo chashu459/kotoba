@@ -1,9 +1,9 @@
 # Mogumogu Story Bible
 
 Continuity, cast, arcs, and dated plans for Mogumogu's serial pieces.
-Established facts below come from the thirteen pieces
-(2026-12-21 – 2026-12-31; the Dec 31 piece is written and local, not
-yet pushed); everything after that is plan, not canon,
+Established facts below come from the fourteen pieces
+(2026-12-21 – 2027-01-01; the Dec 31 and Jan 1 pieces are written and
+local, not yet pushed); everything after that is plan, not canon,
 until a piece is published.
 
 ## 1. Premise and how to use this bible
@@ -286,6 +286,13 @@ the main cast doesn't cover. Mark introduced here once published.
   no near-moment. ゆい invites him to 初詣 tomorrow morning; he accepts
   with a condition (朝はゆっくりね). Her wish for next year stays
   unsaid.
+- **Jan 1** — 初詣の朝. Slow morning kept: hatsumode at the town's
+  small shrine, New Year greetings exchanged （今年もよろしく; れん's
+  cake condition renewed for the year). おみくじ: ゆい draws 大吉 and
+  believes it （今年はきっといいことがあるよ); れん draws 末吉, calls
+  it 悪くない, and keeps it in his wallet instead of throwing it
+  away. Her wish still unsaid at the shrine. Warm 甘酒 from the
+  屋台 in front of the shrine; Jan 3 movie looked forward to.
 
 ## 5. Arcs and beat plans
 
@@ -465,7 +472,7 @@ makes a promise; tick it when depicted; reschedule only in-story.
 | Jan 3 (Sun) | Movie again + 駅前 café; れん reserves, ゆい checks showtimes | Dec 21 weekend-movie, rescheduled Dec 28 | Promised; depict Jan 3 |
 | Someday | Return to 喫茶つき: 「また、迷ったら寄ってくださいね」 | Dec 24 kyoto-cafe | Open; target Jan standalone |
 | Ongoing | れん helps again if there's cake | Dec 27 big-cleaning | Running gag / motif, reuse freely |
-| Jan 1 | 初詣 together in the morning, slowly （朝はゆっくり) | Dec 31 大晦日の夜 | Promised; depict Jan 1 |
+| Jan 1 | 初詣 together in the morning, slowly （朝はゆっくり) | Dec 31 大晦日の夜 | Depicted Jan 1 （初詣の朝, local, unpushed) |
 | Jan 31 | Konbini closes; last night Jan 30→31 | planned reveal | Beat §5.2 |
 
 Format for new entries: date, promise in one line, piece that made it,
@@ -544,7 +551,7 @@ extra where scheduled. Two-piece days are marked with **+**.
 | Dec 29 (Tue) | Short beat: ゆい's year-end list, れん recruited for 大晦日 cooking | **+ Konbini 第2話** — nights of Dec 23–29: he returns as promised, nickname for 葵's mother, pudding hint; 葵 almost asks her mother | 夜, 仕事, 家族 |
 | Dec 30 (Wed) | れん's last work day of the year; small plans, warm tea. **Written (local, unpushed)** | **+ 葵の日記** — after a week of 2 a.m. conversations: the man, the photo, her mother's face, questions she can't ask aloud. Reveal-withholding — she guesses wrong about one thing (that her mother has surely forgotten). **Written (local, unpushed)** | 思う, かもしれない, 家族 (recycle) |
 | Dec 31 (Thu) | 大晦日: cooking 年越しそば together, 除夜の鐘, 初詣 promised for tomorrow; a wish not said. **Written (local, unpushed)** | — | 年越しそば, 除夜の鐘, 初詣, 願い |
-| Jan 1 (Fri) | 初詣: おみくじ (her 大吉, his 末吉 kept), shrine food, New Year greetings register | — | 初詣, 神社, おみくじ, あけましておめでとう |
+| Jan 1 (Fri) | 初詣: おみくじ (her 大吉, his 末吉 kept), shrine food, New Year greetings register. **Written (local, unpushed)** | — | 初詣, 神社, おみくじ, あけましておめでとう |
 | Jan 2 (Sat) | Quiet New Year day: leftover おせち-ish food, a walk, no plans on purpose | **+ ゆい's New Year diary** — resolutions, the year she wants, one line about れん she crosses out mentally | お正月, 目標, 今年 |
 | Jan 3 (Sun) | The movie, finally + 駅前 café reservation payoff; a friends' outing, plan kept | — (weekly article slides to Jan 4–5: お正月 explainer) | 映画館 (recycle), カフェ, 予約 (recycle) |
 
