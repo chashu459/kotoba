@@ -417,6 +417,34 @@ const vocabList: VocabEntry[] = [
   V('yatai', '屋台', 'やたい', 'yatai', 'food stall; street stall', 'noun', '屋台が並ぶ = stalls line up. Common at shrines and festivals (お祭り), selling warm food and drinks.', ['神社の前に屋台があった。', 'There were food stalls in front of the shrine.']),
   V('amazake', '甘酒', 'あまざけ', 'amazake', 'amazake (sweet, warm rice drink)', 'noun', '甘い (sweet) + 酒 (sake), but usually low- or non-alcoholic. Drunk warm at shrines in winter, especially at お正月.', ['甘酒をゆっくり飲んだ。', 'We drank amazake slowly.']),
 
+  // A day with no plans (added Jan 2)
+  V('tabemono', '食べ物', 'たべもの', 'tabemono', 'food', 'noun', '食べる (to eat) + 物 (thing). お正月の食べ物 = New Year food.', ['お正月の食べ物が少し残っていた。', 'A little of the New Year food was still left.']),
+  V('osechi', 'おせち', 'おせち', 'osechi', 'osechi (New Year dishes)', 'noun', 'The set of New Year dishes, made ahead and eaten over the first days of January, traditionally from stacked boxes. 残りのおせち = leftover osechi.', ['残りのおせちを食べた。', 'We ate the leftover osechi.']),
+  V('gohan', 'ご飯', 'ごはん', 'gohan', 'cooked rice; a meal', 'noun', 'ご飯を食べる can mean eat rice, or simply have a meal. 朝ご飯 = breakfast, 晩ご飯 = dinner.', ['おせちとご飯を食べた。', 'We ate osechi and rice.']),
+  V('hi', '日', 'ひ', 'hi', 'day', 'noun', 'いい日 = a good day; 予定がない日 = a day with no plans. Also read にち in dates: 一月二日.', ['予定がない日も、悪くない。', 'A day with no plans isn’t bad, either.']),
+  V('ato', 'あと', 'あと', 'ato', 'after; later', 'noun', 'Noun + のあとで = after (an event): 散歩のあとで = after the walk. Opposite: 前 (mae, before).', ['散歩のあとで買わない？', 'Want to buy some after a walk?']),
+  V('sora', '空', 'そら', 'sora', 'sky', 'noun', '空が明るい = the sky is bright. Also read くう in compounds like 空気 (air).', ['空は明るかった。', 'The sky was bright.']),
+  V('akarui', '明るい', 'あかるい', 'akarui', 'bright; cheerful', 'i-adjective', 'For light and for people: 明るい空 = a bright sky, 明るい人 = a cheerful person. Opposite: 暗い (kurai, dark).', ['空は明るくて、風は冷たかった。', 'The sky was bright, and the wind was cold.']),
+  V('kaze', '風', 'かぜ', 'kaze', 'wind', 'noun', '風が冷たい = the wind is cold. Careful: 風邪 (also kaze) is a cold you catch — 風邪を引く.', ['風は少し冷たかった。', 'The wind was a little cold.']),
+  V('tsumetai', '冷たい', 'つめたい', 'tsumetai', 'cold (to the touch); chilly', 'i-adjective', 'Cold things and air on skin: 冷たい風 = a cold wind, 冷たいお茶 = cold tea. Weather being cold is 寒い (samui).', ['風は少し冷たかった。', 'The wind was a little cold.']),
+  V('tooru', '通る', 'とおる', 'tōru', 'to pass by; to go through', 'godan verb', '店の前を通る = pass in front of the shops. The route takes を: この道を通る = go along this road.', ['駅前の店の前を通った。', 'We passed in front of the shops by the station.']),
+  V('kafe', 'カフェ', 'かふぇ', 'kafe', 'café', 'noun', '駅前のカフェ = the café by the station. An older, more traditional coffee shop is 喫茶店 (kissaten).', ['カフェの予約も、もうしてある？', 'And the café reservation — is it already done?']),
+  V('kaeri', '帰り', 'かえり', 'kaeri', 'the way back; return', 'noun', '帰りに = on the way back. Pair with 行きに = on the way there. From 帰る (to go home).', ['帰りに、ケーキを一つ買った。', 'On the way back, we bought a cake.']),
+
+  // Yui's diary (added Jan 2)
+  V('mokuhyou', '目標', 'もくひょう', 'mokuhyō', 'goal; target', 'noun', '今年の目標 = this year’s goals. 目標を立てる = set a goal.', ['今年の目標を書いてみる！', 'I’ll try writing down this year’s goals!']),
+  V('hayaku', '早く', 'はやく', 'hayaku', 'early; quickly', 'adverb', 'Adverb form of 早い (early/fast). 朝、早く起きる = get up early in the morning.', ['朝、少し早く起きること。', 'Get up a little earlier in the morning.']),
+  V('okiru', '起きる', 'おきる', 'okiru', 'to get up; to wake up', 'ichidan verb', '朝起きる = get up in the morning. Opposite: 寝る (neru, go to bed / sleep).', ['明日は早く起きる。', 'Tomorrow I’ll get up early.']),
+  V('neru', '寝る', 'ねる', 'neru', 'to sleep; to go to bed', 'ichidan verb', 'ゆっくり寝る = sleep in / sleep without hurrying. Opposite: 起きる (okiru, get up).', ['休みの日はゆっくり寝たい。', 'On days off, I want to sleep in.']),
+  V('tsugi', '次', 'つぎ', 'tsugi', 'next', 'noun', '次は = next (in a list or plan). 次の日 = the next day.', ['次は、友達とたくさん笑うこと。', 'Next: laugh a lot with my friends.']),
+  V('takusan', 'たくさん', 'たくさん', 'takusan', 'a lot; many', 'adverb / noun', 'たくさん笑う = laugh a lot; たくさんの本 = many books (with の before a noun).', ['今年もたくさん歩きたい。', 'This year too, I want to walk a lot.']),
+  V('hon', '本', 'ほん', 'hon', 'book', 'noun', '本を読む = read a book. Also a counter for long thin things, read the same way.', ['映画も、本も。', 'Movies, and books.']),
+  V('ooi', '多い', 'おおい', 'ōi', 'many; much', 'i-adjective', '人が多い = there are many people. 多すぎる = too many. Opposite: 少ない (sukunai, few).', ['やりたいことが多すぎて。', 'There are too many things I want to do.']),
+  V('nagai', '長い', 'ながい', 'nagai', 'long', 'i-adjective', '長いリスト = a long list. Opposite: 短い (mijikai, short).', ['リストが長くなりそう。', 'The list looks like it’ll get long.']),
+  V('yaru', 'やる', 'やる', 'yaru', 'to do', 'godan verb', 'Casual counterpart of する. やりたいこと = things I want to do.', ['やりたいことが多い。', 'There are many things I want to do.']),
+  V('naru-become', 'なる', 'なる', 'naru', 'to become', 'godan verb', '〜になる = become ~ (nouns/na-adjectives); 〜くなる for i-adjectives; 〜ようになる = become able to ~. Written in kanji as 成る, but usually kana.', ['言えるようになりたい。', 'I want to become able to say it.']),
+  V('daijoubu', '大丈夫', 'だいじょうぶ', 'daijōbu', 'all right; fine; okay', 'na-adjective', 'きっと大丈夫 = I’m sure it’ll be fine. Also a soft refusal: 大丈夫です = no thank you, I’m fine.', ['きっと大丈夫！', 'I’m sure it’ll be fine!']),
+
 ];
 
 /**
